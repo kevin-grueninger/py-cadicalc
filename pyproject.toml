@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools >= 61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+dynamic = ["version"]
+name = "cadicalc"
+requires-python = ">= 3.12"
+description = "Calculator and GUI for Cardiovascular risk scores"
+authors = [{ name = "thoraxe" }]
+dependencies = ["pyside6==6.7.0"]
+
+[project.urls]
+
+[project.optional-dependencies]
+dev = [
+    "build==1.2.1",
+    "black==24.4.0",
+    "ruff==0.3.7",
+    "pytest==8.2.0",
+    "pytest-cov==5.0.0",
+]
+
+
+[tool.setuptools]
+py-modules = ["cadicalc"]
+
+[tool.pytest.ini_options]
+pythonpath = ["cadicalc"]
+addopts = "-n4 --cov=src --cov-report=lcov,html --cov-report=lcov:.coverage-dir/lcov.info --cov-report=html:.coverage-dir/html"
+testpaths = ["tests/"]
