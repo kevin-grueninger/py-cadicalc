@@ -8,7 +8,7 @@ name = "cadicalc"
 requires-python = ">= 3.12"
 description = "Calculator and GUI for Cardiovascular risk scores"
 authors = [{ name = "thoraxe" }]
-dependencies = ["pyside6==6.7.0"]
+dependencies = ["pyside6==6.7.0", "pandas==2.2.2", "openpyxl==3.1.5"]
 
 [project.urls]
 
