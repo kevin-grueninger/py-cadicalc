@@ -1,0 +1,78 @@
+Parameter,Werte/Einheiten/Datentyp    1. Ebene
+Alter,interger [Geburstdatum-Aufnahmedatum YYYY= Alter] + Einheit [Jahre]
+"Geschlecht, biologisches Geschlecht",Kategorien: weiblich männlich
+Region (Wohnort/Land) Anmerkung: Wohnort Deutschland sollte angegeben werden können und über Menu als Westeuropa gespreichert werden. ,Kategorien: Deutschland (Westeuropa) Westeuropa Niederlande Nordamerika Andere
+Größe, integer + Einheit [cm] 
+Gewicht, integer + Einheit [kg]
+(BMI),interger [Gewicht/Größe^2]
+Ethnie ,Kategorien: schwarzafrikanisch kaukasisch(europäisch) andere
+Raucher,Kategorien: ja nein Ex-Raucher (>6m)
+Arterielle Hypertonie (behandelt),Kategorien: ja nein unbekannt
+Blutdruck systolisch,integer + Einheit [mmHg]
+Blutdruck diastolisch,integer + Einheit [mmHg]
+Diabetes Mellitus,Kategorien: ja nein unbekannt
+Alkoholkonsum,Kategorien: ja nein unbekannt
+"Zeit (Jahre) seit dem ersten kardio-vaskulären Event (KHK, cAVK, pAVK, BAA)",integer Berechnung: [Datum-Eventdatum=Zeit seit dem ersten Event] + Einheit [Monate]
+Koronare Herzerkrankung (KHK),Kategorien: ja nein unbekannt
+Myokardinfarkt,Kategorien: ja nein unbekannt
+Herzinsuffizienz,Kategorien: ja nein unbekannt
+Erstdiagnose Herzinsuffizienz (nach Frage nach Herzinsuff),Date [TT/MM/YYYY]
+Krankenhausaufnahme wegen Verschlechterung der Herzinsuffizienz in den letzen 12 Monaten,Kategorien: ja nein unbekannt
+Herzinsuffizienzstadium (NYHA-Klasse)/Dyspnoe (nach Erstdiagnose Herzinsuff-Frage),"Kategorien: NYHA I, Nein und ich bin gut belastbar. NYHA II, Nur bei stärkerer Belastung, sonst nicht. NYHA III, Ja, schon bei leichten Belastungen. Ich fühle mich eingeschränkt. NYHA IV, Ja, bei jeder Belastung und auch schon in Ruhe. "
+LVEF,integer + Einheit [%]
+Vorhofflimmern,Kategorien: ja nein unbekannt
+pAVK,Kategorien: ja nein unbekannt
+Embolischer Gefäßverschluss peripher (nicht-cerebral),Kategorien: ja nein unbekannt
+Embolischer Gefäßverschluss cerebro vascular,Kategorien: ja nein unbekannt
+Schlaganfall (Gefäßverschluss),Kategorien: ja nein unbekannt
+"TIA (Jahr) (in Bezug auf Frage 30, wenn ja)",Kategorien: ja nein unbekannt
+Hirnblutung,Kategorien: ja nein unbekannt
+Aortenplaques,Kategorien: ja nein unbekannt
+Bauchaortenaneurysma ,Kategorien: ja nein unbekannt
+Lungenarterienembolie (Jahr),Kategorien: ja nein unbekannt
+Stattgehabter Blutung oder Blutungsneigung,Kategorien: ja nein unbekannt
+Chronische Niereninsuffizienz,Kategorien: ja nein unbekannt
+Chronische Lungenerkrankung,Kategorien: ja nein unbekannt
+Chronische Leberinsuffizienz oder - zirrhose,Kategorien: ja nein unbekannt
+Kardiale Deviceimplantation,Kategorien: ja nein unbekannt
+Thrombozytenaggregationshemmer ,varchar; Name
+Aspirin plus dual antiplatelet (Mehrfachauswahl zu 42),varchar; Name
+Aspirin plus low dose DOAC (Mehrfachauswahl zu 42),varchar; Name
+Aspirin or equvalent (Mehrfachauswahl zu 42),varchar; Name
+Marcumar/Falithrom ,varchar; Name
+ACE-Inhibitor,varchar; Name
+Angiotensin-Rezeptor Blocker,varchar; Name
+Mineralokortikoidrezeptor-Antagonist (MRA),varchar; Name
+Sacubitril/Valsartan (ARNI),varchar; Name
+SGLT-Inhibitor (SGLT2i),varchar; Name
+Betablocker,varchar; Name
+Schleifendiuretika ,Kategorien: ja nein 
+Torasemid,Dosis [in mg/d]
+Furosemid,Dosis [in mg/d]
+Thiazid Diuretika -> antihypert. Therapie (Charge AF),varchar; Name
+Calcium-Canal Blocker -> antihypert. Therapie (Charge AF),varchar; Name
+Statine,Kategorien: ja nein 
+Fluvastatin ,Kategorien: ja nein 
+Pravastatin,Kategorien: ja nein 
+Simvastatin,Kategorien: ja nein 
+Atorvastatin,Kategorien: ja nein 
+Lovastatin,Kategorien: ja nein 
+Rosuvastatin,Kategorien: ja nein 
+Ezetimibe,Dosis [in mg/d]
+PCSK9-Inhibitor ,varchar; Name 
+Natrium,integer; [mmol/L] 
+Kreatinin,"integer; [µmol/L, mg/dL] "
+eGFR,"integer; [ml/min/1,73m2]"
+Cystatin C (als Ersatz für GDF-15),integer; [mg/L]
+GDF-15,integer; [ng/L]
+Gesamt Bilirubin,integer; [mg/dL]
+ALT,integar; [U/L]
+AST,integar; [U/L]
+Troponin T (hs-cTnT ),integer; [ng/L] = [pg/ml]
+Nt-proBNP ,integer; [ng/L]
+ST2,integer; [ng/ml]]
+hsCRP,integer; [mg/dL]
+Gesamtcholesterin,integer; [mg/ml]
+HDL-Cholesterin,integer; [mg/ml]
+LDL-Cholesterin,integer; [mg/ml]
+Hämoglobin,"integer, [g/dL]"
