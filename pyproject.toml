@@ -16,7 +16,7 @@ dependencies = ["pyside6==6.7.0", "pandas==2.2.2", "openpyxl==3.1.5"]
 dev = [
     "build==1.2.1",
     "black==24.4.0",
-    "ruff==0.3.7",
+    "ruff==0.5.7",
     "pytest==8.2.0",
     "pytest-cov==5.0.0",
 ]
@@ -29,3 +29,25 @@ py-modules = ["cadicalc"]
 pythonpath = ["cadicalc"]
 addopts = "-n4 --cov=src --cov-report=lcov,html --cov-report=lcov:.coverage-dir/lcov.info --cov-report=html:.coverage-dir/html"
 testpaths = ["tests/"]
+
+[tool.ruff]
+line-length = 100
+indent-width = 4
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+line-ending = "auto"
+
+[tool.ruff.lint]
+select = [
+    "F",   # pyflakes
+    "E",   # pycodestyle
+    "I",   # isort
+    "ANN", # flake8 type annotations
+    "RUF", # ruff-specific rules
+]
+fixable = ["ALL"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
