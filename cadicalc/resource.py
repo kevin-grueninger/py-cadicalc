@@ -1,9 +1,8 @@
 import logging
-from os import listdir
 import os
-from pathlib import Path
 import sys
-from typing import Callable
+from pathlib import Path
+from typing import Callable, Self
 
 
 class ResourceType:
@@ -27,55 +26,58 @@ class LaterType(ResourceType):
 class ResourceManager:
     _instance = None
 
-    def __init__(self):
+    def __init__(self) -> None:
         if ResourceManager._instance is not None:
             raise Exception("This class is a singleton!")
         else:
-            ResourceManager._instance = self
-            logging.info("ResourceManager initialized.")
-        self._resources = {}
-
-    @classmethod
-    def instance(cls):
-        if cls._instance is None:
-            cls._instance = ResourceManager()
-        return cls._instance
-
-    def add_resource(self, key, resource):
-        """Add a resource to the manager."""
-        self._resources[key] = resource
-
-    def add_later(self, key, loader):
-        """Add a resource that will be lazily loaded when accessed."""
-        self._resources[key] = LaterType(loader)
-
-    def get_resource(self, key):
-        """Retrieve a resource from the manager."""
-        if key not in self._resources:
+            """Initialize a new instance of the ResourceManager."""
+            self._resources = {}
             resource_dir = (
                 Path(sys.modules["__main__"].__file__).parent.parent / "resources"
             )
             # walk the resources directory and add all files to the manager
             for root, _, files in os.walk(resource_dir):
                 for file in files:
-                    self.add_later(file, lambda: (Path(root).absolute() / file).as_uri())
+                    self.add_later(
+                        file, lambda: (Path(root).absolute() / file).as_uri()
+                    )
                     logging.info(f"Added resource: {file}")
+            ResourceManager._instance = self
+            logging.info("ResourceManager initialized.")
 
+    @classmethod
+    def instance(cls: Self) -> Self:
+        if cls._instance is None:
+            cls._instance = ResourceManager()
+        return cls._instance
+
+    def add_resource(self, key: str, resource: ResourceType) -> None:
+        """Add a resource to the manager."""
+        self._resources[key] = resource
+
+    def add_later(self, key: str, loader: Callable[[], ResourceType]) -> None:
+        """Add a resource that will be lazily loaded when accessed."""
+        self._resources[key] = LaterType(loader)
+
+    def get_resource(self, key: str) -> ResourceType | None:
+        """Retrieve a resource from the manager."""
+        if key not in self._resources:
+            return None
         resource = self._resources.get(key)
         if isinstance(resource, LaterType):
             return resource.value
         return resource
 
-    def remove_resource(self, key):
+    def remove_resource(self, key: str) -> None:
         """Remove a resource from the manager."""
         if key in self._resources:
             del self._resources[key]
 
-    def __getitem__(self, key):
+    def __getitem__(self, key: str) -> ResourceType | None:
         """Override the subscript operator for getting a resource."""
         return self.get_resource(key)
 
-    def __setitem__(self, key, resource):
+    def __setitem__(self, key: str, resource: ResourceType) -> None:
         """Override the subscript operator for setting a resource."""
         self.add_resource(key, resource)
 
