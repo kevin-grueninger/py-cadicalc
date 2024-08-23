@@ -1,0 +1,93 @@
+import logging
+from os import listdir
+import os
+from pathlib import Path
+import sys
+from typing import Callable
+
+
+class ResourceType:
+    """Base class for resources that can be managed by ResourceManager."""
+
+
+class LaterType(ResourceType):
+    """Resource type that will be lazily loaded when accessed."""
+
+    def __init__(self, loader: Callable[[], ResourceType]) -> None:
+        self._loader = loader
+        self._value: ResourceType | None = None
+
+    @property
+    def value(self) -> ResourceType:
+        if self._value is None:
+            self._value = self._loader()
+        return self._value
+
+
+class ResourceManager:
+    _instance = None
+
+    def __init__(self):
+        if ResourceManager._instance is not None:
+            raise Exception("This class is a singleton!")
+        else:
+            ResourceManager._instance = self
+            logging.info("ResourceManager initialized.")
+        self._resources = {}
+
+    @classmethod
+    def instance(cls):
+        if cls._instance is None:
+            cls._instance = ResourceManager()
+        return cls._instance
+
+    def add_resource(self, key, resource):
+        """Add a resource to the manager."""
+        self._resources[key] = resource
+
+    def add_later(self, key, loader):
+        """Add a resource that will be lazily loaded when accessed."""
+        self._resources[key] = LaterType(loader)
+
+    def get_resource(self, key):
+        """Retrieve a resource from the manager."""
+        if key not in self._resources:
+            resource_dir = (
+                Path(sys.modules["__main__"].__file__).parent.parent / "resources"
+            )
+            # walk the resources directory and add all files to the manager
+            for root, _, files in os.walk(resource_dir):
+                for file in files:
+                    self.add_later(file, lambda: (Path(root).absolute() / file).as_uri())
+                    logging.info(f"Added resource: {file}")
+
+        resource = self._resources.get(key)
+        if isinstance(resource, LaterType):
+            return resource.value
+        return resource
+
+    def remove_resource(self, key):
+        """Remove a resource from the manager."""
+        if key in self._resources:
+            del self._resources[key]
+
+    def __getitem__(self, key):
+        """Override the subscript operator for getting a resource."""
+        return self.get_resource(key)
+
+    def __setitem__(self, key, resource):
+        """Override the subscript operator for setting a resource."""
+        self.add_resource(key, resource)
+
+
+class StringResource(ResourceType):
+    """Resource for storing a string value that might be null. For use with ResourceManager."""
+
+    def __init__(self, value: str | None) -> None:
+        self._value = value
+
+    def __str__(self) -> str:
+        return self._value or ValueError("No value set for this resource.")
+
+    def __repr__(self) -> str:
+        return self.__str__()

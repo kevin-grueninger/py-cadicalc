@@ -1,30 +1,30 @@
-import sys
 import os
+import sys
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
-from table import TableModel
-from file import FileWindow
 from PySide6 import QtWidgets
 from PySide6.QtCore import Slot
 from PySide6.QtWidgets import (
-    QHBoxLayout,
-    QSizePolicy,
-    QPushButton,
     QFileDialog,
-    QWidget,
+    QHBoxLayout,
+    QPushButton,
+    QSizePolicy,
     QTableView,
+    QWidget,
 )
 
+from cadicalc.gui.file import FileWindow
+from cadicalc.gui.table import TableModel
 
 if __name__ == "__main__":
 
     class Widget(QWidget):
-        def open_fd(self):
+        def open_fd(self) -> None:
             self.file_window = FileWindow()
             self.file_window.show()
 
-        def __init__(self):
+        def __init__(self) -> None:
             QWidget.__init__(self)
             self.table = QTableView()
 
@@ -60,7 +60,7 @@ if __name__ == "__main__":
 
     class MainWindow(QtWidgets.QMainWindow):
 
-        def __init__(self):
+        def __init__(self) -> None:
             super().__init__()
 
             # self.setCentralWidget(self.table)

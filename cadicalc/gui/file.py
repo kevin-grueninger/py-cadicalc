@@ -1,14 +1,13 @@
+
 from PySide6 import QtCore
-from PySide6.QtWidgets import QMainWindow, QFileDialog, QApplication, QDialog
+from PySide6.QtWidgets import QApplication, QDialog, QFileDialog, QMainWindow
 
 
 class FileWindow(QMainWindow):
-
     def __init__(self) -> None:
-        QMainWindow.__init__(self, mode=QFileDialog.Directory)  # type: ignore
+        QMainWindow.__init__(self)  # type: ignore
         self.dialog = QFileDialog(self)
-
-        self.mode = mode # type: ignore
+        self.mode: QFileDialog.FileMode = QFileDialog.FileMode.Directory
         self.dialog.setFileMode(self.mode)
         self.dialog.setWindowTitle("Open folder...")
 
