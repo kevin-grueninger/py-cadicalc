@@ -1,5 +1,10 @@
+# Reference for this pyproject
+# https://gist.github.com/GhostofGoes/75051c4aeb215bc3cf48c10f5454b399
+
+
+
 [build-system]
-requires = ["setuptools >= 61.0"]
+requires = ["setuptools >= 62.0", "pip>=21.3"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -15,12 +20,17 @@ dependencies = ["pyside6==6.7.0", "pandas==2.2.2", "openpyxl==3.1.5"]
 [project.optional-dependencies]
 dev = [
     "build==1.2.1",
-    "black==24.4.0",
+    "black==24.8.0",
     "ruff==0.6.2",
-    "pytest==8.2.0",
+    "pytest==8.3.2",
     "pytest-cov==5.0.0",
 ]
 
+[project.scripts]
+cadicalc = "cadicalc.__main__:main"
+
+[project.gui-scripts]
+cadicalc = "cadicalc.__main__:main"
 
 [tool.setuptools]
 py-modules = ["cadicalc"]
@@ -29,6 +39,12 @@ py-modules = ["cadicalc"]
 pythonpath = ["cadicalc"]
 addopts = "-n4 --cov=src --cov-report=lcov,html --cov-report=lcov:.coverage-dir/lcov.info --cov-report=html:.coverage-dir/html"
 testpaths = ["tests/"]
+
+[tool.coverage.run]
+branch = true
+source = ["cadicalc"]
+ignore = ["tests/**"]
+
 
 [tool.ruff]
 line-length = 100
@@ -53,3 +69,7 @@ ignore = ["ANN101"]
 
 [tool.ruff.lint.pydocstyle]
 convention = "google"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["cadicalc"]

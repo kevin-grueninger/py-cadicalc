@@ -24,7 +24,7 @@ class LaterType(ResourceType):
 
 
 class ResourceManager:
-    _instance = None
+    _instance: Self | None = None
 
     def __init__(self) -> None:
         if ResourceManager._instance is not None:

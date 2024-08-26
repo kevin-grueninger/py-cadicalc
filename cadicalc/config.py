@@ -1,0 +1,36 @@
+import tomllib as toml
+from dataclasses import dataclass
+from enum import Enum
+from typing import Literal
+
+
+class Time(Enum):
+    """Time enum for cadicalc. Base value is in seconds."""
+
+    SECOND = 1
+    MINUTE = 60
+    HOUR = 3600
+
+
+@dataclass
+class Config:
+    """Config for cadicalc with default values."""
+
+    VERSION: str = "0.1.0"
+    DEFAULT_SAVE_PATH: str = "cadicalc/data"
+    AUTOSAVE_INTERVAL: int = 5 * Time.MINUTE.value
+    AUTOSAVE: bool = True
+    VERBOSE: bool = True
+    DEBUG: bool = False
+    LOGGING: bool = True
+    LOG_PATH: str = "cadicalc/logs"
+    LOG_LEVEL: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "DEBUG"
+    LOG_FILE: str = "cadicalc.log"
+
+    @staticmethod
+    def from_dict(data: dict) -> "Config":
+        return Config(**data)
+
+    @staticmethod
+    def from_toml(filename: str) -> "Config":
+        return Config.from_dict(toml.loads(open(filename).read()))
