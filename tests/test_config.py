@@ -1,4 +1,4 @@
-import pytest
+import os
 
 from cadicalc.config import Config
 
@@ -28,13 +28,37 @@ def test_config_from_dict() -> None:
 
 
 def test_config_from_toml() -> None:
-    config = Config.from_toml("config.toml")
-    assert config.DEFAULT_SAVE_PATH == "cadicalc/data"
-    assert config.AUTOSAVE_INTERVAL == 300
-    assert config.AUTOSAVE
-    assert config.VERBOSE
-    assert not config.DEBUG
-    assert config.LOGGING
-    assert config.LOG_PATH == "cadicalc/logs"
-    assert config.LOG_LEVEL == "DEBUG"
-    assert config.LOG_FILE == "cadicalc.log"
+    try:
+        # create a dummy config.toml file
+        config_file = "test_dummy_config.toml"
+        with open(config_file, "w") as f:
+            f.write(
+                """
+                DEFAULT_SAVE_PATH = "cadicalc/data"
+                AUTOSAVE_INTERVAL = 300
+                AUTOSAVE = true
+                VERBOSE = true
+                DEBUG = false
+                LOGGING = true
+                LOG_PATH = "cadicalc/logs"
+                LOG_LEVEL = "DEBUG"
+                LOG_FILE = "cadicalc.log"
+                """
+            )
+
+        config = Config.from_toml(config_file)
+        assert config.DEFAULT_SAVE_PATH == "cadicalc/data"
+        assert config.AUTOSAVE_INTERVAL == 300
+        assert config.AUTOSAVE
+        assert config.VERBOSE
+        assert not config.DEBUG
+        assert config.LOGGING
+        assert config.LOG_PATH == "cadicalc/logs"
+        assert config.LOG_LEVEL == "DEBUG"
+        assert config.LOG_FILE == "cadicalc.log"
+    except Exception as e:
+        raise e
+    finally:
+        # remove the dummy config.toml file
+        if os.path.exists(config_file):
+            os.remove(config_file)
