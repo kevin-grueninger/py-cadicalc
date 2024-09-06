@@ -1,81 +1,101 @@
-// Main Window Pane
 import QtQuick 2.0
-import QtQuick.Controls 2.0
-import QtQuick.Layouts 1.3
+import QtQuick.Controls 2.15
+import "."  // Import the TopBar component
 
-Pane {
-    id: mainPane
-
+ApplicationWindow {
+    visible: true
     width: 800
     height: 600
-    visible: true
+    title: "Main Window"
 
-    // Main Pane Top Bar
-    Rectangle {
+    // Define the menu bar
+    menuBar: MenuBar {
+        Menu {
+            title: "File"
+            MenuItem {
+                text: "Save"
+                onTriggered: {
+                    // Implement Save functionality
+                }
+            }
+            MenuItem {
+                text: "Load"
+                onTriggered: {
+                    // Implement Load functionality
+                }
+            }
+            MenuItem {
+                text: "Open"
+                onTriggered: {
+                    // Implement Open functionality
+                }
+            }
+            MenuItem {
+                text: "Create New Patient"
+                onTriggered: {
+                    // Implement Create New Patient functionality
+                }
+            }
+            MenuItem {
+                text: "Close File"
+                onTriggered: {
+                    // Implement Close File functionality
+                }
+            }
+            MenuItem {
+                text: "Print"
+                onTriggered: {
+                    // Implement Print functionality
+                }
+            }
+            MenuItem {
+                text: "Exit"
+                onTriggered: {
+                    // Implement Exit functionality
+                }
+            }
+        }
+
+        Menu {
+            title: "Settings"
+            MenuItem {
+                text: "Settings Submenu"
+                onTriggered: {
+                    // Implement Settings Submenu functionality
+                }
+            }
+        }
+
+        Menu {
+            title: "Help"
+            MenuItem {
+                text: "Help Page"
+                onTriggered: {
+                    // Implement Help Page functionality
+                }
+            }
+            MenuItem {
+                text: "About"
+                onTriggered: {
+                    // Implement About Page functionality
+                }
+            }
+        }
+    }
+
+    // Add the top bar
+    TopBar {
         id: topBar
-
+        anchors.top: menuBar.bottom
         width: parent.width
-        height: 50
-        color: "lightblue"
-
-        Text {
-            id: title
-
-            text: "Main Window"
-            anchors.centerIn: parent
-        }
-
     }
 
-    // Main Pane Content
+    // Load the main content
     Rectangle {
-        id: content
-
         width: parent.width
-        height: parent.height - topBar.height
+        height: parent.height
+        // minimumHeight: 600
+        color: "#ffffff"
         anchors.top: topBar.bottom
-        color: "lightgray"
-
-        // Main Pane Content Layout
-        ColumnLayout {
-            id: contentLayout
-
-            anchors.fill: parent
-            spacing: 10
-
-            // Main Pane Content Buttons
-            Button {
-                id: button1
-
-                text: "Button 1"
-                Layout.fillWidth: true
-                onClicked: {
-                    console.log("Button 1 Clicked");
-                }
-            }
-
-            Button {
-                id: button2
-
-                text: "Button 2"
-                Layout.fillWidth: true
-                onClicked: {
-                    console.log("Button 2 Clicked");
-                }
-            }
-
-            Button {
-                id: button3
-
-                text: "Button 3"
-                Layout.fillWidth: true
-                onClicked: {
-                    console.log("Button 3 Clicked");
-                }
-            }
-
-        }
-
     }
-
 }

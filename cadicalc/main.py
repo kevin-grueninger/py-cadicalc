@@ -1,36 +1,31 @@
-"""
-Main Window Pane using PySide6 with QtQuick
-"""
+import logging
+import sys
+from pathlib import Path
 
-from PySide6.QtCore import QUrl
+from PySide6.QtCore import QCoreApplication, QUrl
+from PySide6.QtGui import QGuiApplication
+from PySide6.QtQml import QQmlApplicationEngine
 from PySide6.QtQuick import QQuickView
 
-import cadicalc.resource as resource
-
-
-class MainPane(QQuickView):
-    """
-    Main Pane showing following components outlined in the
-    """
-
-    def __init__(self) -> None:
-        QQuickView.__init__(self)
-        self.setSource(QUrl(resource.ResourceManager.instance()["main.qml"]))
-        self.show()
-
+from cadicalc.resource import ResourceManager
 
 if __name__ == "__main__":
-    import logging
-    import sys
 
     logging.basicConfig(level=logging.DEBUG)
-    logger = logging.getLogger(__name__)
 
-    from PySide6.QtWidgets import QApplication
+    logger = logging.getLogger()
+    logger.setLevel(logging.DEBUG)
+    # set logger format
+    formatter = logging.Formatter("[%(asctime)s][%(levelname)s] %(message)s")
+    for handler in logger.handlers:
+        handler.setFormatter(formatter)
 
-    app = QApplication(sys.argv)
+    app = QGuiApplication(sys.argv)
+    engine = QQmlApplicationEngine()
 
-    window = MainPane()
-    window.show()
-
+    topbar_import = ResourceManager.instance()["gui/topbar"]
+    engine.addImportPath(topbar_import)
+    engine.load(ResourceManager.instance()["gui/main"])
+    if not engine.rootObjects():
+        sys.exit(-1)
     sys.exit(app.exec())

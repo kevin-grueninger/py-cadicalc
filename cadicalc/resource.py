@@ -5,6 +5,13 @@ from pathlib import Path
 from typing import Callable, Self
 
 
+class ResourceManagerError(Exception):
+    """Base class for exceptions raised by ResourceManager."""
+
+    def __init__(self, message: str) -> None:
+        super().__init__(message)
+
+
 class ResourceType:
     """Base class for resources that can be managed by ResourceManager."""
 
@@ -28,25 +35,18 @@ class ResourceManager:
 
     def __init__(self) -> None:
         if ResourceManager._instance is not None:
-            raise Exception("This class is a singleton!")
+            raise ResourceManagerError("This class is a singleton!")
         else:
             """Initialize a new instance of the ResourceManager."""
             self._resources = {}
             resource_dir = (
                 Path(sys.modules["__main__"].__file__).parent.parent / "resources"
             )
-            # walk the resources directory and add all files to the manager
-            for root, _, files in os.walk(resource_dir):
-                for file in files:
-                    self.add_later(
-                        file, lambda: (Path(root).absolute() / file).as_uri()
-                    )
-                    logging.info(f"Added resource: {file}")
             ResourceManager._instance = self
             logging.info("ResourceManager initialized.")
 
     @classmethod
-    def instance(cls: Self) -> Self:
+    def instance(cls: Self) -> Self | ResourceManagerError:
         if cls._instance is None:
             cls._instance = ResourceManager()
         return cls._instance
@@ -55,12 +55,16 @@ class ResourceManager:
         """Add a resource to the manager."""
         self._resources[key] = resource
 
-    def add_later(self, key: str, loader: Callable[[], ResourceType]) -> None:
+    def add_later(self, key: str, loader: Callable[[], ResourceType]) -> LaterType:
         """Add a resource that will be lazily loaded when accessed."""
-        self._resources[key] = LaterType(loader)
+        logging.debug(f"Adding lazy resource: `{key}`")
+        lazy_resource = LaterType(loader)
+        self._resources[key] = lazy_resource
+        return lazy_resource
 
     def get_resource(self, key: str) -> ResourceType | None:
         """Retrieve a resource from the manager."""
+        logging.debug(f"Getting resource: `{key}`")
         if key not in self._resources:
             return None
         resource = self._resources.get(key)
@@ -93,3 +97,14 @@ class StringResource(ResourceType):
 
     def __repr__(self) -> str:
         return self.__str__()
+
+
+###
+
+import cadicalc.gui.gui as gui  # noqa: E402
+
+# add the resources lazily to the resource manager
+ResourceManager.instance().add_later("gui/main", lambda: gui.ComponentKey.MAIN.value)
+ResourceManager.instance().add_later("gui/topbar", lambda: gui.ComponentKey.TOPBAR.value)
+ResourceManager.instance().add_later("gui/file", lambda: gui.ComponentKey.FILE.value)
+ResourceManager.instance().add_later("gui/table", lambda: gui.ComponentKey.TABLE.value)

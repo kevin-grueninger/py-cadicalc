@@ -1,55 +1,29 @@
+// The programs top bar as described in the design document
+
 // The top par for the main panel with fake menu bar and user profile icon
-import QtQuick 2.0
-import QtQuick.Controls 2.0
+import QtQuick 2.15
+import QtQuick.Controls 2.15
 
-Pane {
-    // color: "lightblue"
-
+Rectangle {
     id: topBar
+    height: 50
+    color: "#333333"
 
-    width: parent.width
-
-    // Top Bar Menu
+    // User profile icon
     Rectangle {
-        // color: "lightgreen"
+        id: userProfile
+        width: 30
+        height: 30
+        color: "#ffffff"
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
 
-        id: menu
-
-        width: 50
-        height: parent.height
-
-        Text {
-            id: menuText
-
-            text: "Menu"
+        // User profile icon image
+        Image {
+            // source: "user_profile_icon.png"
             anchors.centerIn: parent
+            width: 20
+            height: 20
         }
-
     }
-
-    // Top Bar Title
-    Text {
-        id: title
-
-        text: "Main Window"
-        anchors.centerIn: parent
-    }
-
-    // Top Bar User Profile
-    Rectangle {
-        id: profile
-
-        width: 50
-        height: parent.height
-        color: "lightgreen"
-
-        Text {
-            id: profileText
-
-            text: "User"
-            anchors.centerIn: parent
-        }
-
-    }
-
 }
