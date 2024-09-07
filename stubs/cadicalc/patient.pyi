@@ -1,5 +1,14 @@
-from cadicalc.resource import ResourceManager as ResourceManager, ResourceManagerError as ResourceManagerError, ResourceType as ResourceType
 from dataclasses import dataclass
+
+from cadicalc.resource import (
+    ResourceManager as ResourceManager,
+)
+from cadicalc.resource import (
+    ResourceManagerError as ResourceManagerError,
+)
+from cadicalc.resource import (
+    ResourceType as ResourceType,
+)
 
 @dataclass
 class RiskData(ResourceType):

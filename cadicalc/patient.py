@@ -32,9 +32,7 @@ class RiskData(ResourceType):
         - Exception: If there is an error loading the data.
 
         """
-        resource_manager: ResourceManager | ResourceManagerError = (
-            ResourceManager.instance()
-        )
+        resource_manager: ResourceManager | ResourceManagerError = ResourceManager.instance()
         if isinstance(resource_manager, ResourceManagerError):
             raise resource_manager
         _id = data.get("id")

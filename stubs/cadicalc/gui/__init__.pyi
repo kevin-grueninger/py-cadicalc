@@ -1,1 +1,3 @@
-from . import file as file, gui as gui, table as table
+from . import file as file
+from . import gui as gui
+from . import table as table

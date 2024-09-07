@@ -1,6 +1,6 @@
-from cadicalc.patient import RiskData
 from enum import Enum, auto
 
+from cadicalc.patient import RiskData
 
 
 class Score(Enum):

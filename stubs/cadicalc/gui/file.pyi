@@ -1,5 +1,5 @@
-from PySide6.QtWidgets import QDialog, QMainWindow
 from _typeshed import Incomplete
+from PySide6.QtWidgets import QDialog, QMainWindow
 
 class FileWindow(QMainWindow):
     dialog: Incomplete

@@ -1,21 +1,16 @@
-from enum import Enum
+import logging
 import os
-from pathlib import Path
 import sys
+from enum import Enum
+from pathlib import Path
 from typing import Callable
-
-from cadicalc.resource import ResourceManager
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 from PySide6 import QtWidgets
-from PySide6.QtCore import Property, QObject
-from PySide6.QtGui import QAction
-from PySide6.QtQml import QmlElement
+from PySide6.QtCore import Property, QObject, Slot
 from PySide6.QtWidgets import (
     QHBoxLayout,
-    QMenu,
-    QMenuBar,
     QPushButton,
     QSizePolicy,
     QTableView,
@@ -24,7 +19,6 @@ from PySide6.QtWidgets import (
 
 from cadicalc.gui.file import FileWindow
 from cadicalc.gui.table import TableModel
-
 
 # package root dir of cadicalc
 _GUI_RESOURCE_ROOT = Path(sys.modules["cadicalc"].__file__).parent / ".." / "resources" / "gui"
@@ -36,12 +30,10 @@ class ComponentKey(Enum):
     The keys for the resource manager
     """
 
-    MAIN: str = (_GUI_RESOURCE_ROOT / "Main.qml").as_posix()
-    TOPBAR: str = (_GUI_RESOURCE_ROOT / "TopBar.qml").as_posix()
-    FILE: str = (_GUI_RESOURCE_ROOT / "File.qml").as_posix()
-    TABLE: str = (_GUI_RESOURCE_ROOT / "Table.qml").as_posix()
-
-
+    MAIN = (_GUI_RESOURCE_ROOT / "Main.qml").as_posix()
+    TOPBAR = (_GUI_RESOURCE_ROOT / "TopBar.qml").as_posix()
+    FILE = (_GUI_RESOURCE_ROOT / "File.qml").as_posix()
+    TABLE = (_GUI_RESOURCE_ROOT / "Table.qml").as_posix()
 
 
 class TopbarBridge(QWidget):
@@ -49,12 +41,8 @@ class TopbarBridge(QWidget):
     The programs header containing the menu bar and status displays
     """
 
-    def __init__(self, parent: QWidget | None) -> None:
+    def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
-        self.menu_bar = QMenuBar()
-        self.menu_bar.addMenu("ABCD")
-        self.file_button = QMenu("File", self.menu_bar)
-        self.file_button.triggered.connect(self.file_button_pressed)
         self.main_layout = QHBoxLayout()
         size = QSizePolicy(
             QSizePolicy.Policy.Expanding,
@@ -62,13 +50,10 @@ class TopbarBridge(QWidget):
         )
         self.setSizePolicy(size)
 
-    def file_button_pressed(self, action: QAction) -> None:
-        if action.text() == "Open":
-            self.open_fd()
-
-    def open_fd(self) -> None:
-        self.file_window = FileWindow()
-        self.file_window.show()
+    @Slot()
+    def open_profile(self) -> None:
+        logging.debug("Open profile")
+        pass
 
     @Property(QObject, constant=True)
     def topbarModel(self) -> Callable[[], None]:
@@ -117,7 +102,6 @@ if __name__ == "__main__":
             self.setFixedSize(geometry.width() * 0.8, geometry.height() * 0.7)  # type: ignore
 
     class MainWindow(QtWidgets.QMainWindow):
-
         def __init__(self) -> None:
             super().__init__()
 

@@ -1,6 +1,7 @@
-from PySide6.QtCore import Qt as Qt
-from PySide6.QtWidgets import QPushButton as QPushButton, QToolBar, QWidget
 from _typeshed import Incomplete
+from PySide6.QtCore import Qt as Qt
+from PySide6.QtWidgets import QPushButton as QPushButton
+from PySide6.QtWidgets import QToolBar, QWidget
 
 class Header(QToolBar):
     menu_bar: Incomplete

@@ -1,16 +1,13 @@
 import logging
 import sys
-from pathlib import Path
 
-from PySide6.QtCore import QCoreApplication, QUrl
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtQml import QQmlApplicationEngine
-from PySide6.QtQuick import QQuickView
 
+from cadicalc.gui.gui import TopbarBridge
 from cadicalc.resource import ResourceManager
 
 if __name__ == "__main__":
-
     logging.basicConfig(level=logging.DEBUG)
 
     logger = logging.getLogger()
@@ -26,6 +23,8 @@ if __name__ == "__main__":
     topbar_import = ResourceManager.instance()["gui/topbar"]
     engine.addImportPath(topbar_import)
     engine.load(ResourceManager.instance()["gui/main"])
+
+    engine.rootContext().setContextProperty("topbarBridge", TopbarBridge(engine.rootObjects()[0]))
     if not engine.rootObjects():
         sys.exit(-1)
     sys.exit(app.exec())

@@ -1,5 +1,6 @@
-from cadicalc.patient import Patient as Patient
 from os import PathLike
+
+from cadicalc.patient import Patient as Patient
 
 def import_xslx(filename: PathLike[str]): ...
 def import_patient_data(filename: PathLike[str]) -> Patient | None: ...

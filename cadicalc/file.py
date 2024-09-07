@@ -1,11 +1,14 @@
 from os import PathLike
 
-import pandas as pd
-
 from cadicalc.patient import Patient
 
 
-def import_xslx(filename: PathLike[str]):
+# TODO Table data format
+class XslxData:
+    pass
+
+
+def import_xslx(filename: PathLike[str]) -> XslxData | None:
     pass
 
 

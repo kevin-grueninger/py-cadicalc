@@ -1,8 +1,9 @@
-from PySide6 import QtCore
 from _typeshed import Incomplete
+from PySide6 import QtCore
 
 class TableModel(QtCore.QAbstractTableModel):
     """Table model to display tabular data and also set the header text"""
+
     header: Incomplete
     def __init__(self, data, header: list) -> None: ...
     def data(self, index, role): ...

@@ -1,7 +1,4 @@
 import logging
-import os
-import sys
-from pathlib import Path
 from typing import Callable, Self
 
 
@@ -39,9 +36,6 @@ class ResourceManager:
         else:
             """Initialize a new instance of the ResourceManager."""
             self._resources = {}
-            resource_dir = (
-                Path(sys.modules["__main__"].__file__).parent.parent / "resources"
-            )
             ResourceManager._instance = self
             logging.info("ResourceManager initialized.")
 
