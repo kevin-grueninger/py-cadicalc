@@ -52,6 +52,7 @@ ignore = ["tests/**"]
 line-length = 100
 indent-width = 4
 exclude = ["stub/**"]
+ignore = ["ANN101", "ANN102"]
 
 [tool.ruff.format]
 quote-style = "double"
@@ -67,8 +68,8 @@ select = [
     "RUF", # ruff-specific rules
 ]
 fixable = ["ALL"]
-
-ignore = ["ANN101"]
+ignore = ["ANN101", "ANN102"]
+exclude = ["stub/**"]
 
 [tool.ruff.lint.pydocstyle]
 convention = "google"
