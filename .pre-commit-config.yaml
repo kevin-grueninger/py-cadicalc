@@ -8,6 +8,6 @@ repos:
         args:
           - "--config=pyproject.toml"
           - "--exclude=stubs/**" # ?CHECK this is a hotfix, because ruff-pre-commit seems to be ignoring the pyproject.toml file
-        pass_filenames: false
+        pass_filenames: true
       # Run the formatter.
       # - id: ruff-format # TODO figure out how to use this without breaking the commit
