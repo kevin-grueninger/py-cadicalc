@@ -5,5 +5,9 @@ repos:
     hooks:
       # Run the linter.
       - id: ruff
+        args:
+          - "--config=pyproject.toml"
+          - "--exclude=stubs/**" # ?CHECK this is a hotfix, because ruff-pre-commit seems to be ignoring the pyproject.toml file
+        pass_filenames: false
       # Run the formatter.
-      # - id: ruff-format
+      # - id: ruff-format # TODO figure out how to use this without breaking the commit
