@@ -45,8 +45,7 @@ testpaths = ["tests/"]
 [tool.coverage.run]
 branch = true
 source = ["cadicalc"]
-ignore = ["tests/**"]
-
+omit = ["cadicalc/__main__.py", "tests/**"]
 
 [tool.ruff]
 line-length = 100
