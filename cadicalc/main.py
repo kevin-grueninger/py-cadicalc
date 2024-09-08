@@ -1,13 +1,16 @@
 import logging
 import sys
+from typing import Never
 
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtQml import QQmlApplicationEngine
 
+from cadicalc.config import Config
 from cadicalc.gui.gui import TopbarBridge
 from cadicalc.resource import ResourceManager
 
-if __name__ == "__main__":
+
+def run_cadicalc(config: Config) -> Never:
     logging.basicConfig(level=logging.DEBUG)
 
     logger = logging.getLogger()
@@ -24,7 +27,14 @@ if __name__ == "__main__":
     engine.addImportPath(topbar_import)
     engine.load(ResourceManager.instance()["gui/main"])
 
-    engine.rootContext().setContextProperty("topbarBridge", TopbarBridge(engine.rootObjects()[0]))
+    engine.rootContext().setContextProperty(
+        "topbarBridge", TopbarBridge(engine.rootObjects()[0])
+    )
     if not engine.rootObjects():
         sys.exit(-1)
     sys.exit(app.exec())
+
+
+if __name__ == "__main__":
+    config = Config()
+    run_cadicalc(config)

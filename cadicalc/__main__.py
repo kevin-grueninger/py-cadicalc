@@ -1,6 +1,7 @@
 import argparse
 
 from cadicalc.config import Config, read_config
+from cadicalc.main import run_cadicalc
 
 if __name__ == "__main__":
     # parse arguments and figure out whether to read the config
@@ -16,3 +17,5 @@ if __name__ == "__main__":
         config = read_config(args.config)
     else:
         config = read_config("config.toml")
+
+    run_cadicalc(config)
