@@ -34,3 +34,9 @@ class Config:
     @staticmethod
     def from_toml(filename: str) -> "Config":
         return Config.from_dict(toml.loads(open(filename).read()))
+
+
+def read_config(filename: str) -> Config:
+    """Read a config file and return a Config object."""
+    return Config.from_toml(filename)
+
