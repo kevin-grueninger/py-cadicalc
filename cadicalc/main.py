@@ -6,7 +6,7 @@ from PySide6.QtGui import QGuiApplication
 from PySide6.QtQml import QQmlApplicationEngine
 
 from cadicalc.config import Config
-from cadicalc.gui.gui import TopbarBridge
+from cadicalc.gui.gui import MainBridge, TopbarBridge
 from cadicalc.resource import ResourceManager
 
 
@@ -27,9 +27,10 @@ def run_cadicalc(config: Config) -> Never:
     engine.addImportPath(topbar_import)
     engine.load(ResourceManager.instance()["gui/main"])
 
-    engine.rootContext().setContextProperty(
-        "topbarBridge", TopbarBridge(engine.rootObjects()[0])
-    )
+    mainBridge = MainBridge()
+    topbarBridge = TopbarBridge()
+    engine.rootContext().setContextProperty("mainBridge", mainBridge)
+    engine.rootContext().setContextProperty("topbarBridge", topbarBridge)
     if not engine.rootObjects():
         sys.exit(-1)
     sys.exit(app.exec())

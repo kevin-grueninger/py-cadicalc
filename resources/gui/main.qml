@@ -15,43 +15,38 @@ ApplicationWindow {
             MenuItem {
                 text: "Save"
                 onTriggered: {
-                    // Implement Save functionality
+                    mainBridge.save_file()
                 }
             }
             MenuItem {
                 text: "Load"
                 onTriggered: {
+                    mainBridge.load_file()
                     // Implement Load functionality
-                }
-            }
-            MenuItem {
-                text: "Open"
-                onTriggered: {
-                    // Implement Open functionality
                 }
             }
             MenuItem {
                 text: "Create New Patient"
                 onTriggered: {
-                    // Implement Create New Patient functionality
+                    mainBridge.create_file()
                 }
             }
             MenuItem {
                 text: "Close File"
                 onTriggered: {
-                    // Implement Close File functionality
+                    mainBridge.close_file()
                 }
             }
             MenuItem {
                 text: "Print"
                 onTriggered: {
-                    // Implement Print functionality
+                    mainBridge.print_file()
                 }
             }
             MenuItem {
                 text: "Exit"
                 onTriggered: {
-                    // Implement Exit functionality
+                    mainBridge.exit()
                 }
             }
         }
@@ -84,7 +79,7 @@ ApplicationWindow {
     }
 
     // Add the top bar
-    TopBar {
+    Topbar {
         id: topBar
         anchors.top: menuBar.bottom
         width: parent.width
