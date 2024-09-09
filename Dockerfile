@@ -2,23 +2,7 @@
 # Usage: docker build -t cadicalc .
 #        docker run -it cadicalc
 
-FROM ubuntu:22.04
-
-# Install dependencies
-RUN apt-get update && apt-get install -y \
-    build-essential \
-    git \
-    cmake \
-    libgmp-dev \
-    libboost-program-options-dev \
-    libboost-system-dev \
-    libboost-thread-dev \
-    libboost-filesystem-dev \
-    libboost-test-dev \
-    libboost-python-dev \
-    python3 \
-    python3-pip
-
+FROM python:3.12-slim
 
 # Copy the current folder to /opt/cadicalc in the container
 COPY . /opt/cadicalc
@@ -27,4 +11,6 @@ COPY . /opt/cadicalc
 WORKDIR /opt/cadicalc
 
 RUN touch 'setup.cfg'
+RUN pip install --upgrade pip
+RUN pip install pytest
 RUN pip install -e .[dev]

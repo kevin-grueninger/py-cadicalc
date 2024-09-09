@@ -1,5 +1,5 @@
 TN:
-SF:cadicalc\__init__.py
+SF:cadicalc/__init__.py
 DA:1,1,zdw1pYiEwkz1ITUgHQfa8Q
 LF:1
 LH:1
@@ -7,7 +7,7 @@ BRF:0
 BRH:0
 end_of_record
 TN:
-SF:cadicalc\config.py
+SF:cadicalc/config.py
 DA:1,1,dP8uJMAChF9AkunV45pOyw
 DA:2,1,7HpIEQVf5K0efdTzo05mJg
 DA:3,1,gRHjawkciFUavd6j4zLvOw
@@ -50,7 +50,7 @@ BRF:6
 BRH:6
 end_of_record
 TN:
-SF:cadicalc\file.py
+SF:cadicalc/file.py
 DA:1,0,AdJ0LhNy3y1/GMcd5VoGvQ
 DA:3,0,EflV5FO8eCmjGHhvxD6Rqg
 DA:7,0,cX4YRyo3Taj3sBYrZXjlbQ
@@ -65,14 +65,14 @@ BRF:0
 BRH:0
 end_of_record
 TN:
-SF:cadicalc\graph.py
+SF:cadicalc/graph.py
 LF:0
 LH:0
 BRF:0
 BRH:0
 end_of_record
 TN:
-SF:cadicalc\gui\__init__.py
+SF:cadicalc/gui/__init__.py
 DA:1,0,9UEXWEkwrhletA7hp7UIWg
 LF:1
 LH:0
@@ -80,7 +80,7 @@ BRF:0
 BRH:0
 end_of_record
 TN:
-SF:cadicalc\gui\file.py
+SF:cadicalc/gui/file.py
 DA:1,0,0NTMfVSe3jc8aESXIuSN7A
 DA:2,0,qGzu0Ta2l40USpLdr8G3ig
 DA:5,0,+yW1XJenL0OSsoDZaTDdPQ
@@ -114,7 +114,7 @@ BRF:6
 BRH:0
 end_of_record
 TN:
-SF:cadicalc\gui\gui.py
+SF:cadicalc/gui/gui.py
 DA:1,0,EZEzNmL93PY96zsSuI0PfQ
 DA:2,0,7Z9Lj4ed27Wf2hBX6jooEA
 DA:3,0,mUDsnWRiqW9R9nTILGKIZg
@@ -222,7 +222,7 @@ BRF:18
 BRH:0
 end_of_record
 TN:
-SF:cadicalc\gui\table.py
+SF:cadicalc/gui/table.py
 DA:1,0,zjlI3G3y4WVK4ZOuerpPRA
 DA:3,0,0NTMfVSe3jc8aESXIuSN7A
 DA:4,0,5y/tNRfCysOVlFHwRsS+wg
@@ -255,7 +255,7 @@ BRF:6
 BRH:0
 end_of_record
 TN:
-SF:cadicalc\logic.py
+SF:cadicalc/logic.py
 DA:1,0,K1p6jbKC8yAwj2QBIAIETA
 DA:3,0,GTiHp44L7XJy+0jkuWA11Q
 DA:6,0,oZyLUVxeXOgH3QNERXn/Yw
@@ -277,7 +277,7 @@ BRF:6
 BRH:0
 end_of_record
 TN:
-SF:cadicalc\main.py
+SF:cadicalc/main.py
 DA:1,0,EZEzNmL93PY96zsSuI0PfQ
 DA:2,0,mUDsnWRiqW9R9nTILGKIZg
 DA:3,0,8tEqKGRP3I8wn3u0olXakA
@@ -320,7 +320,7 @@ BRF:6
 BRH:0
 end_of_record
 TN:
-SF:cadicalc\patient.py
+SF:cadicalc/patient.py
 DA:1,0,DxtaAXdRc2C7Jp33EWZ6lg
 DA:2,0,7HpIEQVf5K0efdTzo05mJg
 DA:4,0,MLXXZHTYlay1nVroVLgpCQ
@@ -360,7 +360,7 @@ BRF:12
 BRH:0
 end_of_record
 TN:
-SF:cadicalc\resource.py
+SF:cadicalc/resource.py
 DA:1,0,EZEzNmL93PY96zsSuI0PfQ
 DA:2,0,fXxeuREhDlsIiPobCqvcFw
 DA:5,0,BLFgQ916cKnlQCXHp7ZYeg

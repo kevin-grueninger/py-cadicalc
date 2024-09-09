@@ -1,0 +1,18 @@
+version: '3.8'
+
+services:
+  cadicalc:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: cadicalc
+    working_dir: /opt/cadicalc
+
+  tests:
+    image: cadicalc:0.1
+    container_name: cadicalc_tests
+    depends_on:
+      - cadicalc
+    command: ["pytest", "--maxfail=1", "--disable-warnings", "-v"]
+    volumes:
+      - .:/opt/cadicalc
