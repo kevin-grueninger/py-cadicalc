@@ -1,9 +1,23 @@
 import argparse
+import logging
+import os
+import tomllib
 
 from cadicalc.config import Config, read_config
 from cadicalc.main import run_cadicalc
 
 if __name__ == "__main__":
+
+    # set up logging
+    logging.basicConfig(level=logging.DEBUG)
+
+    logger = logging.getLogger()
+    logger.setLevel(logging.DEBUG)
+    # set logger format
+    formatter = logging.Formatter("[%(asctime)s][%(levelname)s] %(message)s")
+    for handler in logger.handlers:
+        handler.setFormatter(formatter)
+
     # parse arguments and figure out whether to read the config
     # from a default location or from a file specified by the user
 
@@ -13,9 +27,18 @@ if __name__ == "__main__":
 
     config: Config | None = None
 
-    if args.config:
-        config = read_config(args.config)
-    else:
-        config = read_config("config.toml")
+    try:
+        if args.config:
+            config = read_config(args.config)
+        else:
+            # check for default config file location
+            if os.path.exists("config.toml"):
+                config = read_config("config.toml")
+            else:  # create the default config
+                logging.debug("No config file found, creating default config.")
+                config = Config()
 
+    except tomllib.TOMLDecodeError as e:
+        print(f"Error reading config file: {e}")
+        exit(1)
     run_cadicalc(config)
