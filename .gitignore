@@ -173,3 +173,10 @@ cython_debug/
 
 # Built Visual Studio Code Extensions
 *.vsix
+
+# coverage data
+.coverage
+**/lvoc.info
+.coverage-dir/*
+.coverage-dir/**
+.coverage-dir/lcov.info
