@@ -7,7 +7,7 @@ from pathlib import Path
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 from PySide6 import QtWidgets
-from PySide6.QtCore import QObject, Slot
+from PySide6.QtCore import Property, QObject, Slot
 from PySide6.QtWidgets import (
     QHBoxLayout,
     QPushButton,
@@ -87,6 +87,20 @@ class TopbarBridge(QObject):
     def open_profile(self) -> None:
         logging.debug("Open profile")
         pass
+
+
+class TableRowBridge(QObject):
+    """
+    The bridge for the table row containing the patient's test data
+    """
+
+    @Property(str)
+    def name() -> str:
+        return "Name"
+
+    @Property(str)
+    def value() -> str:
+        return "Value"
 
 
 if __name__ == "__main__":

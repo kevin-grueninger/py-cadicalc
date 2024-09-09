@@ -92,5 +92,12 @@ ApplicationWindow {
         // minimumHeight: 600
         color: "#ffffff"
         anchors.top: topBar.bottom
+
+        TableRow {
+            id: tableRow
+            anchors.fill: parent
+            name: "tableRow"
+            value: "Table.qml"
+        } 
     }
 }
