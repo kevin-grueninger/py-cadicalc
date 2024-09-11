@@ -35,7 +35,7 @@ class Config:
     @staticmethod
     def from_toml(filename: str) -> Self | toml.TOMLDecodeError:
         # check valid TOML
-        return Config.from_dict(toml.loads(open(filename).read()))
+        return Config.from_dict(toml.loads(open(filename, encoding="utf-8").read()))
 
 
 def read_config(filename: str) -> Config | toml.TOMLDecodeError:

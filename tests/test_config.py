@@ -31,7 +31,7 @@ def test_config_from_toml() -> None:
     try:
         # create a dummy config.toml file
         config_file = "test_dummy_config.toml"
-        with open(config_file, "w") as f:
+        with open(config_file, "w", encoding="utf-8") as f:
             f.write(
                 """
                 DEFAULT_SAVE_PATH = "cadicalc/data"
