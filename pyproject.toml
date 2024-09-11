@@ -75,3 +75,10 @@ convention = "google"
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["cadicalc"]
+
+[tool.pylint]
+output-format = "parseable"
+disable = [
+    "import-error",          # would require to setup pylint to know about the dependencies
+    "raising-non-exception", # too many false positives
+]
