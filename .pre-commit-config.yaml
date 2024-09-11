@@ -23,3 +23,16 @@ repos:
         types: [python]
         stages: [commit]
         pass_filenames: false
+  # run pylint
+  - repo: local
+    hooks:
+      - id: run-pylint
+        name: Run pylint
+        entry: pylint
+        language: system
+        pass_filenames: false
+        stages: [commit]
+        types: [python]
+        args:
+          - "--errors-only"
+          - "cadicalc"
