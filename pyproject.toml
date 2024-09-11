@@ -51,7 +51,6 @@ omit = ["cadicalc/__main__.py", "tests/**", "**/__init__.py"]
 line-length = 100
 indent-width = 4
 exclude = ["stub/**"]
-ignore = ["ANN101", "ANN102"]
 
 [tool.ruff.format]
 quote-style = "double"
