@@ -2,27 +2,41 @@
 
 import QtQuick 2.15
 import QtQuick.Controls 2.15
+import QtQuick.Layouts 1.15
 
-TableView {
-    id: tableView
+Rectangle {
+    id: table
 
-    width: 800
-    height: 600
-    model: patientDataModel
+    width: parent.width
+    height: parent.height
     anchors.fill: parent
 
-    Rectangle {
-        Repeater {
-            model: patientDataModel
-
-            delegate: Loader {
-                property var model: model
-
-                sourceComponent: tableRow
+    ScrollView {
+        anchors.fill: parent
+    
+        Column {
+            width: parent.width
+    
+            Repeater {
+                model: patientDataModel
+    
+                delegate: Rectangle {
+                    width: parent.width
+                    height: 50
+                    color: "lightgray"
+                    border.color: "black"
+                    border.width: 1
+    
+                    TableRow {
+                        id: tableRow
+                        width: parent.width
+                        height: parent.height
+                        name: model.name
+                        value: model.value
+                    }
+                }
             }
-
         }
-
     }
 
 }

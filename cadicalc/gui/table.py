@@ -1,46 +1,45 @@
-from typing import Any, override
+import logging
+from typing import Any, Dict, Iterable
 
-from PySide6 import QtCore
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QAbstractListModel, QByteArray, QModelIndex, Qt, Slot
 
 
-class TableModel(QtCore.QAbstractTableModel):
-    """Table model to display tabular data and also set the header text"""
+class PatientDataModel(QAbstractListModel):
+    NameRole = Qt.UserRole + 1  # role to access the row name
+    ValueRole = Qt.UserRole + 2  # role to access the row value
 
-    def __init__(self, data, header: list) -> None:  # noqa: ANN001
-        # if len(data) != len(headerData):
-        #     raise AttributeError("Header has wrong length")
+    def __init__(self, test_records: Iterable[(str, str)] | None = None) -> None:
+        super().__init__()
+        self._data = test_records or []
 
-        super(TableModel, self).__init__()
-        self._data = data
-        self.header = header
+    def data(self, index: QModelIndex, role: Qt.UserRole) -> None | Any:  # noqa: ANN401
+        if not index.isValid():
+            return None
+        patient = self._data[index.row()]
+        if role == self.NameRole:
+            return patient["name"]
+        elif role == self.ValueRole:
+            return patient["value"]
+        return None
 
-    def data(self, index: int, role: int):  # noqa: ANN201
-        if role == Qt.DisplayRole:  # type: ignore
-            # See below for the nested-list data structure.
-            # .row() indexes into the outer list,
-            # .column() indexes into the sub-list
-            return self._data[index.row()][index.column()]
-
-    def rowCount(self, index: int) -> int:
-        # The length of the outer list.
+    def rowCount(self, parent: QModelIndex = QModelIndex()) -> int:
         return len(self._data)
 
-    def columnCount(self, index: int) -> int:
-        # The following takes the first sub-list, and returns
-        # the length (only works if all rows are an equal length)
-        return len(self._data[0])
+    def roleNames(self) -> Dict[int, QByteArray]:
+        roles = super().roleNames()
+        roles[self.NameRole] = b"name"
+        roles[self.ValueRole] = b"value"
+        return roles
 
-    @override
-    def headerData(
-        self, section: int, orientation: int, role: QtCore.Qt = QtCore.Qt.DisplayRole
-    ) -> Any:
-        if all(
-            (
-                orientation == QtCore.Qt.Horizontal,  # type: ignore
-                role == QtCore.Qt.DisplayRole,  # type: ignore
-                self.header is not None,
-            )
-        ):
-            return self.header[section]
-        return super().headerData(section, orientation, role)
+    @Slot(str, str)
+    def add_row(self, name: str, value: str) -> None:
+        logging.debug(f"Adding row `{name}` with value `{value}`")
+        self.beginInsertRows(QModelIndex(), self.rowCount(), self.rowCount())
+        self._data.append({"name": name, "value": value})
+        self.endInsertRows()
+
+    @Slot()
+    def clear_rows(self) -> None:
+        self.beginRemoveRows(QModelIndex(), 0, self.rowCount() - 1)
+        self._data.clear()
+        self.endRemoveRows()

@@ -1,6 +1,6 @@
 import QtQuick 2.0
 import QtQuick.Controls 2.15
-import "."  // Import the TopBar component
+import "." 
 
 ApplicationWindow {
     visible: true
@@ -89,15 +89,12 @@ ApplicationWindow {
     Rectangle {
         width: parent.width
         height: parent.height
-        // minimumHeight: 600
         color: "#ffffff"
         anchors.top: topBar.bottom
 
-        TableRow {
-            id: tableRow
-            anchors.fill: parent
-            name: "tableRow"
-            value: "Table.qml"
-        } 
+        Table {
+            id: tableView
+        }
+
     }
 }

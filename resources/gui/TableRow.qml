@@ -10,39 +10,35 @@ Rectangle {
     property string name: ""
     property string value: ""
 
-    width: 800
+    width: parent.width
     height: 50
-    anchors.fill: parent
 
     RowLayout {
         anchors.fill: parent
-
+    
         Rectangle {
-            border.color: "black"
-            border.width: 10
-
+            border.color: "#000000"
+            border.width: 1
+    
             Text {
                 text: name
                 anchors.left: parent.left
                 anchors.leftMargin: 10
                 anchors.verticalCenter: parent.verticalCenter
             }
-
         }
-
+    
         Rectangle {
-            border.color: "black"
-            border.width: 10
-
+            border.color: "#000000"
+            border.width: 1
+    
             Text {
                 text: value
-                anchors.left: name.right
+                anchors.left: parent.left
                 anchors.leftMargin: 10
                 anchors.verticalCenter: parent.verticalCenter
             }
-
         }
-
     }
 
 }
