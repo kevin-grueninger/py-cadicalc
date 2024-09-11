@@ -40,5 +40,5 @@ class Config:
 
 def read_config(filename: str) -> Config | toml.TOMLDecodeError:
     """Read a config file and return a Config object."""
-    logging.debug(f"Reading config file from `{filename}`.")
+    logging.debug("Reading config file from `%s`.", filename)
     return Config.from_toml(filename)

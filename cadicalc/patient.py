@@ -12,6 +12,7 @@ from cadicalc.resource import (
 class RiskData(ResourceType):
     _id: uuid.UUID
 
+    @staticmethod
     def from_dict(data: dict) -> "RiskData":
         raise NotImplementedError  # TODO implement
 

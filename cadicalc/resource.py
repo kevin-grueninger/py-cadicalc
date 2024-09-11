@@ -99,6 +99,8 @@ import cadicalc.gui.gui as gui  # noqa: E402
 
 # add the resources lazily to the resource manager
 ResourceManager.instance().add_later("gui/main", lambda: gui.ComponentKey.MAIN.value)
-ResourceManager.instance().add_later("gui/topbar", lambda: gui.ComponentKey.TOPBAR.value)
+ResourceManager.instance().add_later(
+    "gui/topbar", lambda: gui.ComponentKey.TOPBAR.value
+)
 ResourceManager.instance().add_later("gui/file", lambda: gui.ComponentKey.FILE.value)
 ResourceManager.instance().add_later("gui/table", lambda: gui.ComponentKey.TABLE.value)

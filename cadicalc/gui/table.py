@@ -1,5 +1,5 @@
 import logging
-from typing import Any, Dict, Iterable
+from typing import Any, Dict, Iterable, Tuple
 
 from PySide6.QtCore import QAbstractListModel, QByteArray, QModelIndex, Qt, Slot
 
@@ -8,7 +8,7 @@ class PatientDataModel(QAbstractListModel):
     NameRole = Qt.UserRole + 1  # role to access the row name
     ValueRole = Qt.UserRole + 2  # role to access the row value
 
-    def __init__(self, test_records: Iterable[(str, str)] | None = None) -> None:
+    def __init__(self, test_records: Iterable[Tuple[str, str]] | None = None) -> None:
         super().__init__()
         self._data = test_records or []
 
@@ -16,11 +16,13 @@ class PatientDataModel(QAbstractListModel):
         if not index.isValid():
             return None
         patient = self._data[index.row()]
-        if role == self.NameRole:
-            return patient["name"]
-        elif role == self.ValueRole:
-            return patient["value"]
-        return None
+        match role:
+            case self.NameRole:
+                return patient["name"]
+            case self.ValueRole:
+                return patient["value"]
+            case _:
+                return None
 
     def rowCount(self, parent: QModelIndex = QModelIndex()) -> int:
         return len(self._data)

@@ -1,14 +1,11 @@
 import logging
-import os
 import sys
 from enum import Enum
 from pathlib import Path
 
-from cadicalc.resource import ResourceManager
-
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
-
 from PySide6.QtCore import Property, QObject, Slot
+
+from cadicalc.resource import ResourceManager
 
 # package root dir of cadicalc
 _GUI_RESOURCE_ROOT = (
@@ -36,37 +33,30 @@ class MainBridge(QObject):
     @Slot()
     def open_file_dialog(self) -> None:
         logging.debug("Open file dialog")
-        pass
 
     @Slot()
     def save_file(self) -> None:
         logging.debug("Save file")
-        pass
 
     @Slot()
     def load_file(self) -> None:
         logging.debug("Load file")
-        pass
 
     @Slot()
     def create_file(self) -> None:
         logging.debug("Create file")
-        pass
 
     @Slot()
     def close_file(self) -> None:
         logging.debug("Close file")
-        pass
 
     @Slot()
     def print_file(self) -> None:
         logging.debug("Print file")
-        pass
 
     @Slot()
     def exit(self) -> None:
         logging.debug("Exit")
-        pass
 
 
 class TopbarBridge(QObject):
@@ -80,7 +70,6 @@ class TopbarBridge(QObject):
         ResourceManager.instance().get_resource("data/patientDataModel").add_row(
             "Name", "Value"
         )
-        pass
 
 
 class TableRowBridge(QObject):
@@ -89,9 +78,9 @@ class TableRowBridge(QObject):
     """
 
     @Property(str)
-    def name() -> str:
+    def name(self) -> str:
         return "Name"
 
     @Property(str)
-    def value() -> str:
+    def value(self) -> str:
         return "Value"
