@@ -1,6 +1,5 @@
 ************* Module cadicalc
 cadicalc\__init__.py:1: [C0114(missing-module-docstring), ] Missing module docstring
-cadicalc\__init__.py:1: [E0603(undefined-all-variable), ] Undefined variable name 'pattient' in __all__
 ************* Module cadicalc.config
 cadicalc\config.py:1: [C0114(missing-module-docstring), ] Missing module docstring
 cadicalc\config.py:20: [C0103(invalid-name), Config] Attribute name "VERSION" doesn't conform to snake_case naming style
@@ -17,7 +16,6 @@ cadicalc\config.py:17: [R0902(too-many-instance-attributes), Config] Too many in
 cadicalc\config.py:32: [C0116(missing-function-docstring), Config.from_dict] Missing function or method docstring
 cadicalc\config.py:36: [C0116(missing-function-docstring), Config.from_toml] Missing function or method docstring
 cadicalc\config.py:38: [W1514(unspecified-encoding), Config.from_toml] Using open without explicitly specifying an encoding
-cadicalc\config.py:43: [W1203(logging-fstring-interpolation), read_config] Use lazy % formatting in logging functions
 cadicalc\config.py:3: [C0411(wrong-import-order), ] standard import "from dataclasses import dataclass" should be placed before "import tomllib as toml"
 cadicalc\config.py:4: [C0411(wrong-import-order), ] standard import "from enum import Enum" should be placed before "import tomllib as toml"
 cadicalc\config.py:5: [C0411(wrong-import-order), ] standard import "from typing import Literal, Self" should be placed before "import tomllib as toml"
@@ -43,8 +41,6 @@ cadicalc\logic.py:13: [C0116(missing-function-docstring), Score.chadsvasc] Missi
 cadicalc\logic.py:13: [W0613(unused-argument), Score.chadsvasc] Unused argument 'data'
 ************* Module cadicalc.main
 cadicalc\main.py:1: [C0114(missing-module-docstring), ] Missing module docstring
-cadicalc\main.py:4: [E0401(import-error), ] Unable to import 'PySide6.QtGui'
-cadicalc\main.py:5: [E0401(import-error), ] Unable to import 'PySide6.QtQml'
 cadicalc\main.py:13: [C0116(missing-function-docstring), run_cadicalc] Missing function or method docstring
 cadicalc\main.py:13: [W0621(redefined-outer-name), run_cadicalc] Redefining name 'config' from outer scope (line 48)
 cadicalc\main.py:22: [C0103(invalid-name), run_cadicalc] Variable name "mainBridge" doesn't conform to snake_case naming style
@@ -53,15 +49,13 @@ cadicalc\main.py:24: [C0103(invalid-name), run_cadicalc] Variable name "tableRow
 cadicalc\main.py:25: [C0103(invalid-name), run_cadicalc] Variable name "patientDataModel" doesn't conform to snake_case naming style
 cadicalc\main.py:13: [W0613(unused-argument), run_cadicalc] Unused argument 'config'
 ************* Module cadicalc.patient
-cadicalc\patient.py:16: [W0511(fixme), ] TODO implement
+cadicalc\patient.py:17: [W0511(fixme), ] TODO implement
 cadicalc\patient.py:1: [C0114(missing-module-docstring), ] Missing module docstring
 cadicalc\patient.py:12: [C0115(missing-class-docstring), RiskData] Missing class docstring
-cadicalc\patient.py:15: [C0116(missing-function-docstring), RiskData.from_dict] Missing function or method docstring
-cadicalc\patient.py:15: [E0213(no-self-argument), RiskData.from_dict] Method 'from_dict' should have "self" as first argument
-cadicalc\patient.py:37: [E0710(raising-non-exception), RiskData.load] Raising a new style class which doesn't inherit from BaseException
-cadicalc\patient.py:40: [W0719(broad-exception-raised), RiskData.load] Raising too general exception: Exception
-cadicalc\patient.py:45: [C0115(missing-class-docstring), Patient] Missing class docstring
-cadicalc\patient.py:47: [W0107(unnecessary-pass), Patient] Unnecessary pass statement
+cadicalc\patient.py:16: [C0116(missing-function-docstring), RiskData.from_dict] Missing function or method docstring
+cadicalc\patient.py:41: [W0719(broad-exception-raised), RiskData.load] Raising too general exception: Exception
+cadicalc\patient.py:46: [C0115(missing-class-docstring), Patient] Missing class docstring
+cadicalc\patient.py:48: [W0107(unnecessary-pass), Patient] Unnecessary pass statement
 ************* Module cadicalc.resource
 cadicalc\resource.py:1: [C0114(missing-module-docstring), ] Missing module docstring
 cadicalc\resource.py:12: [R0903(too-few-public-methods), ResourceType] Too few public methods (0/2)
@@ -80,56 +74,39 @@ cadicalc\__main__.py:1: [C0114(missing-module-docstring), ] Missing module docst
 cadicalc\__main__.py:43: [R1722(consider-using-sys-exit), ] Consider using 'sys.exit' instead
 ************* Module cadicalc.gui.file
 cadicalc\gui\file.py:1: [C0114(missing-module-docstring), ] Missing module docstring
-cadicalc\gui\file.py:1: [E0401(import-error), ] Unable to import 'PySide6'
-cadicalc\gui\file.py:2: [E0401(import-error), ] Unable to import 'PySide6.QtWidgets'
 cadicalc\gui\file.py:5: [C0115(missing-class-docstring), FileWindow] Missing class docstring
 cadicalc\gui\file.py:16: [C0116(missing-function-docstring), FileWindow.on_finished] Missing function or method docstring
 cadicalc\gui\file.py:5: [R0903(too-few-public-methods), FileWindow] Too few public methods (1/2)
 ************* Module cadicalc.gui.gui
 cadicalc\gui\gui.py:1: [C0114(missing-module-docstring), ] Missing module docstring
-cadicalc\gui\gui.py:11: [E0401(import-error), ] Unable to import 'PySide6.QtCore'
-cadicalc\gui\gui.py:11: [C0413(wrong-import-position), ] Import "from PySide6.QtCore import Property, QObject, Slot" should be placed at the top of the module
-cadicalc\gui\gui.py:37: [C0116(missing-function-docstring), MainBridge.open_file_dialog] Missing function or method docstring
-cadicalc\gui\gui.py:39: [W0107(unnecessary-pass), MainBridge.open_file_dialog] Unnecessary pass statement
-cadicalc\gui\gui.py:42: [C0116(missing-function-docstring), MainBridge.save_file] Missing function or method docstring
-cadicalc\gui\gui.py:44: [W0107(unnecessary-pass), MainBridge.save_file] Unnecessary pass statement
-cadicalc\gui\gui.py:47: [C0116(missing-function-docstring), MainBridge.load_file] Missing function or method docstring
-cadicalc\gui\gui.py:49: [W0107(unnecessary-pass), MainBridge.load_file] Unnecessary pass statement
-cadicalc\gui\gui.py:52: [C0116(missing-function-docstring), MainBridge.create_file] Missing function or method docstring
-cadicalc\gui\gui.py:54: [W0107(unnecessary-pass), MainBridge.create_file] Unnecessary pass statement
-cadicalc\gui\gui.py:57: [C0116(missing-function-docstring), MainBridge.close_file] Missing function or method docstring
-cadicalc\gui\gui.py:59: [W0107(unnecessary-pass), MainBridge.close_file] Unnecessary pass statement
-cadicalc\gui\gui.py:62: [C0116(missing-function-docstring), MainBridge.print_file] Missing function or method docstring
-cadicalc\gui\gui.py:64: [W0107(unnecessary-pass), MainBridge.print_file] Unnecessary pass statement
-cadicalc\gui\gui.py:67: [C0116(missing-function-docstring), MainBridge.exit] Missing function or method docstring
-cadicalc\gui\gui.py:69: [W0107(unnecessary-pass), MainBridge.exit] Unnecessary pass statement
-cadicalc\gui\gui.py:78: [C0116(missing-function-docstring), TopbarBridge.open_profile] Missing function or method docstring
-cadicalc\gui\gui.py:83: [W0107(unnecessary-pass), TopbarBridge.open_profile] Unnecessary pass statement
-cadicalc\gui\gui.py:72: [R0903(too-few-public-methods), TopbarBridge] Too few public methods (1/2)
-cadicalc\gui\gui.py:92: [C0116(missing-function-docstring), TableRowBridge.name] Missing function or method docstring
-cadicalc\gui\gui.py:92: [E0211(no-method-argument), TableRowBridge.name] Method 'name' has no argument
-cadicalc\gui\gui.py:96: [C0116(missing-function-docstring), TableRowBridge.value] Missing function or method docstring
-cadicalc\gui\gui.py:96: [E0211(no-method-argument), TableRowBridge.value] Method 'value' has no argument
-cadicalc\gui\gui.py:11: [C0411(wrong-import-order), ] third party import "from PySide6.QtCore import Property, QObject, Slot" should be placed before "from cadicalc.resource import ResourceManager"
+cadicalc\gui\gui.py:34: [C0116(missing-function-docstring), MainBridge.open_file_dialog] Missing function or method docstring
+cadicalc\gui\gui.py:38: [C0116(missing-function-docstring), MainBridge.save_file] Missing function or method docstring
+cadicalc\gui\gui.py:42: [C0116(missing-function-docstring), MainBridge.load_file] Missing function or method docstring
+cadicalc\gui\gui.py:46: [C0116(missing-function-docstring), MainBridge.create_file] Missing function or method docstring
+cadicalc\gui\gui.py:50: [C0116(missing-function-docstring), MainBridge.close_file] Missing function or method docstring
+cadicalc\gui\gui.py:54: [C0116(missing-function-docstring), MainBridge.print_file] Missing function or method docstring
+cadicalc\gui\gui.py:58: [C0116(missing-function-docstring), MainBridge.exit] Missing function or method docstring
+cadicalc\gui\gui.py:68: [C0116(missing-function-docstring), TopbarBridge.open_profile] Missing function or method docstring
+cadicalc\gui\gui.py:62: [R0903(too-few-public-methods), TopbarBridge] Too few public methods (1/2)
+cadicalc\gui\gui.py:81: [C0116(missing-function-docstring), TableRowBridge.name] Missing function or method docstring
+cadicalc\gui\gui.py:85: [C0116(missing-function-docstring), TableRowBridge.value] Missing function or method docstring
 ************* Module cadicalc.gui.table
 cadicalc\gui\table.py:1: [C0114(missing-module-docstring), ] Missing module docstring
-cadicalc\gui\table.py:3: [E0401(import-error), ] Unable to import 'PySide6.QtCore'
-cadicalc\gui\table.py:6: [C0115(missing-class-docstring), PatientDataModel] Missing class docstring
-cadicalc\gui\table.py:14: [C0116(missing-function-docstring), PatientDataModel.data] Missing function or method docstring
-cadicalc\gui\table.py:18: [R1705(no-else-return), PatientDataModel.data] Unnecessary "elif" after "return", remove the leading "el" from "elif"
-cadicalc\gui\table.py:24: [C0116(missing-function-docstring), PatientDataModel.rowCount] Missing function or method docstring
-cadicalc\gui\table.py:24: [C0103(invalid-name), PatientDataModel.rowCount] Method name "rowCount" doesn't conform to snake_case naming style
-cadicalc\gui\table.py:24: [W0613(unused-argument), PatientDataModel.rowCount] Unused argument 'parent'
-cadicalc\gui\table.py:27: [C0116(missing-function-docstring), PatientDataModel.roleNames] Missing function or method docstring
-cadicalc\gui\table.py:27: [C0103(invalid-name), PatientDataModel.roleNames] Method name "roleNames" doesn't conform to snake_case naming style
-cadicalc\gui\table.py:34: [C0116(missing-function-docstring), PatientDataModel.add_row] Missing function or method docstring
-cadicalc\gui\table.py:35: [W1203(logging-fstring-interpolation), PatientDataModel.add_row] Use lazy % formatting in logging functions
-cadicalc\gui\table.py:41: [C0116(missing-function-docstring), PatientDataModel.clear_rows] Missing function or method docstring
+cadicalc\gui\table.py:7: [C0115(missing-class-docstring), PatientDataModel] Missing class docstring
+cadicalc\gui\table.py:15: [C0116(missing-function-docstring), PatientDataModel.data] Missing function or method docstring
+cadicalc\gui\table.py:27: [C0116(missing-function-docstring), PatientDataModel.rowCount] Missing function or method docstring
+cadicalc\gui\table.py:27: [C0103(invalid-name), PatientDataModel.rowCount] Method name "rowCount" doesn't conform to snake_case naming style
+cadicalc\gui\table.py:27: [W0613(unused-argument), PatientDataModel.rowCount] Unused argument 'parent'
+cadicalc\gui\table.py:30: [C0116(missing-function-docstring), PatientDataModel.roleNames] Missing function or method docstring
+cadicalc\gui\table.py:30: [C0103(invalid-name), PatientDataModel.roleNames] Method name "roleNames" doesn't conform to snake_case naming style
+cadicalc\gui\table.py:37: [C0116(missing-function-docstring), PatientDataModel.add_row] Missing function or method docstring
+cadicalc\gui\table.py:38: [W1203(logging-fstring-interpolation), PatientDataModel.add_row] Use lazy % formatting in logging functions
+cadicalc\gui\table.py:44: [C0116(missing-function-docstring), PatientDataModel.clear_rows] Missing function or method docstring
 ************* Module cadicalc.gui
 cadicalc\gui\__init__.py:1: [C0114(missing-module-docstring), ] Missing module docstring
 ************* Module cadicalc.gui.__init__
 cadicalc\gui\__init__.py:1: [R0401(cyclic-import), ] Cyclic import (cadicalc.gui.gui -> cadicalc.resource)
 
 ------------------------------------------------------------------
-Your code has been rated at 4.43/10 (previous run: 4.43/10, +0.00)
+Your code has been rated at 6.61/10 (previous run: 6.61/10, +0.00)
 
