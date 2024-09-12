@@ -12,7 +12,7 @@ repos:
         types: [python]
         stages: [commit]
       # Run the formatter.
-      # - id: ruff-format # TODO figure out how to use this without breaking the commit
+      - id: ruff-format
   # run pytest
   - repo: local
     hooks:
@@ -36,3 +36,12 @@ repos:
         args:
           - "--errors-only"
           - "cadicalc"
+  - repo: local
+    hooks:
+      - id: generate-stubs
+        name: Run tools/make_stubs.bat
+        entry: tools/make_stubs.bat
+        language: system
+        pass_filenames: false
+        stages: [commit]
+        types: [python]
