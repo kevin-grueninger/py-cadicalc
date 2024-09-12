@@ -1,8 +1,6 @@
-from enum import Enum
-
 from _typeshed import Incomplete
-
 from cadicalc.patient import RiskData as RiskData
+from enum import Enum
 
 class Score(Enum):
     BCN_Bio: Incomplete

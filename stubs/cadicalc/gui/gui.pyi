@@ -1,33 +1,38 @@
-from enum import Enum
-from typing import Callable
-
+from PySide6.QtCore import QObject
 from _typeshed import Incomplete
-from PySide6.QtGui import QAction
-from PySide6.QtWidgets import QWidget
-
-from cadicalc.gui.file import FileWindow as FileWindow
-from cadicalc.gui.table import TableModel as TableModel
+from cadicalc.resource import ResourceManager as ResourceManager
+from enum import Enum
 
 class ComponentKey(Enum):
     """
     The keys for the resource manager
     """
-
     MAIN: Incomplete
     TOPBAR: Incomplete
     FILE: Incomplete
     TABLE: Incomplete
 
-class TopbarBridge(QWidget):
+class MainBridge(QObject):
+    """
+    The main window of the program
+    """
+    def open_file_dialog(self) -> None: ...
+    def save_file(self) -> None: ...
+    def load_file(self) -> None: ...
+    def create_file(self) -> None: ...
+    def close_file(self) -> None: ...
+    def print_file(self) -> None: ...
+    def exit(self) -> None: ...
+
+class TopbarBridge(QObject):
     """
     The programs header containing the menu bar and status displays
     """
+    def open_profile(self) -> None: ...
 
-    menu_bar: Incomplete
-    file_button: Incomplete
-    main_layout: Incomplete
-    def __init__(self, parent: QWidget | None) -> None: ...
-    def file_button_pressed(self, action: QAction) -> None: ...
-    file_window: Incomplete
-    def open_fd(self) -> None: ...
-    def topbarModel(self) -> Callable[[], None]: ...
+class TableRowBridge(QObject):
+    """
+    The bridge for the table row containing the patient's test data
+    """
+    def name(self) -> str: ...
+    def value(self) -> str: ...
