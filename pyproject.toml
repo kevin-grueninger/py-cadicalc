@@ -26,6 +26,7 @@ dev = [
     "pytest-cov==5.0.0",
     "mypy==1.11.2",
     "pre-commit==3.8.0",
+    "pytest-qt==4.4.0",
 ]
 
 [project.scripts]
@@ -40,7 +41,7 @@ py-modules = ["cadicalc"]
 [tool.pytest.ini_options]
 pythonpath = ["cadicalc"]
 addopts = "--cov=cadicalc --cov-report=lcov:.coverage-dir/lcov.info --cov-report=html:.coverage-dir/html"
-testpaths = ["tests/"]
+testpaths = ["tests/**.py"]
 
 [tool.coverage.run]
 branch = true
@@ -87,3 +88,6 @@ disable = [
     "import-error",          # would require to setup pylint to know about the dependencies
     "raising-non-exception", # too many false positives
 ]
+
+[tool.pytest]
+qt_api = "pyside6"
