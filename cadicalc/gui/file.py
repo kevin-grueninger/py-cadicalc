@@ -1,8 +1,14 @@
+"""File dialog example (TBD)."""
+
+import logging
+
 from PySide6 import QtCore
 from PySide6.QtWidgets import QApplication, QDialog, QFileDialog, QMainWindow
 
 
 class FileWindow(QMainWindow):
+    """A window for the file dialog."""
+
     def __init__(self) -> None:
         QMainWindow.__init__(self)  # type: ignore
         self.dialog = QFileDialog(self)
@@ -17,10 +23,11 @@ class FileWindow(QMainWindow):
         self,
         result: QDialog.DialogCode,
     ) -> None:
+        """Handle the finished signal from the dialog."""
         if result == QDialog.Accepted:  # type: ignore
-            print("Accepted")
+            logging.debug("Accepted")
         else:  # QDialog.Rejected
-            print("Rejected")
+            logging.debug("Rejected")
 
 
 if __name__ == "__main__":

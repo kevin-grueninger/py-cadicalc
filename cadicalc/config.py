@@ -1,3 +1,8 @@
+"""Config module for cadicalc.
+
+Provides the Config class for managing configuration settings
+"""
+
 import logging
 import tomllib as toml
 from dataclasses import dataclass
@@ -17,6 +22,7 @@ class Time(Enum):
 class Config:
     """Config for cadicalc with default values."""
 
+    # pylint: disable=invalid-name
     VERSION: str = "0.1.0"
     DEFAULT_SAVE_PATH: str = "cadicalc/data"
     AUTOSAVE_INTERVAL: int = 5 * Time.MINUTE.value
@@ -28,12 +34,15 @@ class Config:
     LOG_LEVEL: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "DEBUG"
     LOG_FILE: str = "cadicalc.log"
 
+    # pylint: enable=invalid-name
     @staticmethod
     def from_dict(data: dict) -> "Config":
+        """Create a Config object from a dictionary of data."""
         return Config(**data)
 
     @staticmethod
     def from_toml(filename: str) -> Self | toml.TOMLDecodeError:
+        """Create a Config object from a TOML file."""
         # check valid TOML
         return Config.from_dict(toml.loads(open(filename, encoding="utf-8").read()))
 

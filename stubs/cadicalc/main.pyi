@@ -4,4 +4,5 @@ from cadicalc.gui.table import PatientDataModel as PatientDataModel
 from cadicalc.resource import ResourceManager as ResourceManager
 from typing import Never
 
-def run_cadicalc(config: Config) -> Never: ...
+def run_cadicalc(config: Config) -> Never:
+    """Run the cadicalc application."""

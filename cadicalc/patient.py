@@ -1,3 +1,5 @@
+"""Module for the Patient class and associated Data."""
+
 import uuid
 from dataclasses import dataclass
 
@@ -10,16 +12,18 @@ from cadicalc.resource import (
 
 @dataclass
 class RiskData(ResourceType):
+    """Data class for storing risk data."""
+
     _id: uuid.UUID
 
     @staticmethod
     def from_dict(data: dict) -> "RiskData":
+        """Create a RiskData object from a dictionary of data."""
         raise NotImplementedError  # TODO implement
 
     @staticmethod
     def load(data: dict) -> "RiskData" | ResourceManagerError | Exception:
-        """
-        Load the given data into a RiskData object and add it to the resource manager.
+        """Load the given data into a RiskData object and add it to the resource manager.
 
         Parameters:
         - data (dict): The data to be loaded into a RiskData object.
@@ -44,5 +48,7 @@ class RiskData(ResourceType):
 
 @dataclass
 class Patient:
+    """Data class for storing patient data."""
+
     risk_data: RiskData
     pass

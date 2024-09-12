@@ -23,9 +23,11 @@ class Config:
     LOG_LEVEL: Literal['DEBUG', 'INFO', 'WARNING', 'ERROR', 'CRITICAL'] = ...
     LOG_FILE: str = ...
     @staticmethod
-    def from_dict(data: dict) -> Config: ...
+    def from_dict(data: dict) -> Config:
+        """Create a Config object from a dictionary of data."""
     @staticmethod
-    def from_toml(filename: str) -> Self | toml.TOMLDecodeError: ...
+    def from_toml(filename: str) -> Self | toml.TOMLDecodeError:
+        """Create a Config object from a TOML file."""
 
 def read_config(filename: str) -> Config | toml.TOMLDecodeError:
     """Read a config file and return a Config object."""

@@ -3,12 +3,13 @@ from dataclasses import dataclass
 
 @dataclass
 class RiskData(ResourceType):
+    """Data class for storing risk data."""
     @staticmethod
-    def from_dict(data: dict) -> RiskData: ...
+    def from_dict(data: dict) -> RiskData:
+        """Create a RiskData object from a dictionary of data."""
     @staticmethod
     def load(data: dict) -> RiskData | ResourceManagerError | Exception:
-        """
-        Load the given data into a RiskData object and add it to the resource manager.
+        """Load the given data into a RiskData object and add it to the resource manager.
 
         Parameters:
         - data (dict): The data to be loaded into a RiskData object.
@@ -25,4 +26,5 @@ class RiskData(ResourceType):
 
 @dataclass
 class Patient:
+    """Data class for storing patient data."""
     risk_data: RiskData

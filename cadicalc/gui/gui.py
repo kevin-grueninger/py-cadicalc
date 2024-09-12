@@ -1,3 +1,5 @@
+"""The GUI components of the program."""
+
 import logging
 import sys
 from enum import Enum
@@ -8,16 +10,12 @@ from PySide6.QtCore import Property, QObject, Slot
 from cadicalc.resource import ResourceManager
 
 # package root dir of cadicalc
-_GUI_RESOURCE_ROOT = (
-    Path(sys.modules["cadicalc"].__file__).parent / ".." / "resources" / "gui"
-)
+_GUI_RESOURCE_ROOT = Path(sys.modules["cadicalc"].__file__).parent / ".." / "resources" / "gui"
 
 
 # resource manager keys
 class ComponentKey(Enum):
-    """
-    The keys for the resource manager
-    """
+    """The keys for the resource manager."""
 
     MAIN = (_GUI_RESOURCE_ROOT / "Main.qml").as_posix()
     TOPBAR = (_GUI_RESOURCE_ROOT / "Topbar.qml").as_posix()
@@ -26,61 +24,63 @@ class ComponentKey(Enum):
 
 
 class MainBridge(QObject):
-    """
-    The main window of the program
-    """
+    """The main window of the program."""
 
     @Slot()
     def open_file_dialog(self) -> None:
+        """Open the file dialog."""
         logging.debug("Open file dialog")
 
     @Slot()
     def save_file(self) -> None:
+        """Save the file or open the save dialog."""
         logging.debug("Save file")
 
     @Slot()
     def load_file(self) -> None:
+        """Open the file dialog to load a file."""
         logging.debug("Load file")
 
     @Slot()
     def create_file(self) -> None:
+        """Open a dialog to create a new file."""
         logging.debug("Create file")
 
     @Slot()
     def close_file(self) -> None:
+        """Close the active file and clear the data, returning to a blank project."""
         logging.debug("Close file")
 
     @Slot()
     def print_file(self) -> None:
+        """Print the file using the system's print dialog."""
         logging.debug("Print file")
 
     @Slot()
     def exit(self) -> None:
+        """Clean up and exit the program."""
         logging.debug("Exit")
 
 
 class TopbarBridge(QObject):
-    """
-    The programs header containing the menu bar and status displays
-    """
+    """The programs header containing the menu bar and status displays."""
 
     @Slot()
     def open_profile(self) -> None:
+        """Open the profile of the patient."""
         logging.debug("Open profile")
-        ResourceManager.instance().get_resource("data/patientDataModel").add_row(
-            "Name", "Value"
-        )
+        ResourceManager.instance().get_resource("data/patientDataModel").add_row("Name", "Value")
 
 
 class TableRowBridge(QObject):
-    """
-    The bridge for the table row containing the patient's test data
-    """
+    """The bridge for the table row containing the patient's test data."""
 
     @Property(str)
     def name(self) -> str:
+        """The name of the test."""  # TODO remove dummy data
         return "Name"
 
     @Property(str)
     def value(self) -> str:
+        """The value of the test."""  # TODO remove dummy data
         return "Value"

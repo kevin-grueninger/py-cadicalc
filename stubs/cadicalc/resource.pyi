@@ -11,12 +11,15 @@ class LaterType(ResourceType):
     """Resource type that will be lazily loaded when accessed."""
     def __init__(self, loader: Callable[[], ResourceType]) -> None: ...
     @property
-    def value(self) -> ResourceType: ...
+    def value(self) -> ResourceType:
+        """Return the value of the resource, loading it if necessary."""
 
 class ResourceManager:
+    """Singleton class for managing resources required by the cadicalc application."""
     def __init__(self) -> None: ...
     @classmethod
-    def instance(cls) -> Self | ResourceManagerError: ...
+    def instance(cls) -> Self | ResourceManagerError:
+        """Return the singleton instance of the ResourceManager."""
     def add_resource(self, key: str, resource: ResourceType) -> None:
         """Add a resource to the manager."""
     def add_later(self, key: str, loader: Callable[[], ResourceType]) -> LaterType:

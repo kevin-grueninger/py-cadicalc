@@ -1,3 +1,9 @@
+"""Resource management module.
+
+Provides access to the singleton class `ResourceManager`
+to manages all resources required by the cadicalc appliaction.
+"""
+
 import logging
 from typing import Callable, Self
 
@@ -22,12 +28,15 @@ class LaterType(ResourceType):
 
     @property
     def value(self) -> ResourceType:
+        """Return the value of the resource, loading it if necessary."""
         if self._value is None:
             self._value = self._loader()
         return self._value
 
 
 class ResourceManager:
+    """Singleton class for managing resources required by the cadicalc application."""
+
     _instance: Self | None = None
 
     def __init__(self) -> None:
@@ -41,6 +50,7 @@ class ResourceManager:
 
     @classmethod
     def instance(cls: Self) -> Self | ResourceManagerError:
+        """Return the singleton instance of the ResourceManager."""
         if cls._instance is None:
             cls._instance = ResourceManager()
         return cls._instance
@@ -99,8 +109,6 @@ import cadicalc.gui.gui as gui  # noqa: E402
 
 # add the resources lazily to the resource manager
 ResourceManager.instance().add_later("gui/main", lambda: gui.ComponentKey.MAIN.value)
-ResourceManager.instance().add_later(
-    "gui/topbar", lambda: gui.ComponentKey.TOPBAR.value
-)
+ResourceManager.instance().add_later("gui/topbar", lambda: gui.ComponentKey.TOPBAR.value)
 ResourceManager.instance().add_later("gui/file", lambda: gui.ComponentKey.FILE.value)
 ResourceManager.instance().add_later("gui/table", lambda: gui.ComponentKey.TABLE.value)

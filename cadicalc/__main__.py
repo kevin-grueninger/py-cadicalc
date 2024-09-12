@@ -1,3 +1,10 @@
+"""Main entry point for the cadicalc package.
+
+This module is the main entry point for the cadicalc package. It is responsible
+for parsing command line arguments, reading the configuration file, and running
+the main application.
+"""
+
 import argparse
 import logging
 import os
@@ -7,7 +14,6 @@ from cadicalc.config import Config, read_config
 from cadicalc.main import run_cadicalc
 
 if __name__ == "__main__":
-
     # set up logging
     logging.basicConfig(level=logging.DEBUG)
 
@@ -39,6 +45,6 @@ if __name__ == "__main__":
                 config = Config()
 
     except tomllib.TOMLDecodeError as e:
-        print(f"Error reading config file: {e}")
+        logging.error("Error reading config file: %s", e)
         exit(1)
     run_cadicalc(config)
