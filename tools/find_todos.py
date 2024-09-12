@@ -75,7 +75,7 @@ if __name__ == "__main__":
                     "--body",
                     f"{body[0]}: {body[1]}",
                     "--state",
-                    "Todo"
+                    "Todo",
                 ],
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
