@@ -84,3 +84,12 @@ class TableRowBridge(QObject):
     def value(self) -> str:
         """The value of the test."""  # TODO remove dummy data
         return "Value"
+
+
+class PatientInfo(QObject):
+    """The patient information model."""
+
+    @Property(str)
+    def name(self) -> str:
+        """The name of the patient."""
+        return "John Doe"

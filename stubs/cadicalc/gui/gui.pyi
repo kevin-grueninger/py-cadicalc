@@ -38,3 +38,8 @@ class TableRowBridge(QObject):
         """The name of the test."""
     def value(self) -> str:
         """The value of the test."""
+
+class PatientInfo(QObject):
+    """The patient information model."""
+    def name(self) -> str:
+        """The name of the patient."""
