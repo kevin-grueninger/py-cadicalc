@@ -12,7 +12,12 @@ name = "cadicalc"
 requires-python = ">= 3.12"
 description = "Calculator and GUI for Cardiovascular risk scores"
 authors = [{ name = "Kevin Grüninger" }]
-dependencies = ["pyside6==6.7.0", "pandas==2.2.2", "openpyxl==3.1.5"]
+dependencies = [
+    "pyside6==6.7.0",
+    "pandas==2.2.2",
+    "openpyxl==3.1.5",
+    "tomlkit==0.13.2",
+]
 
 [project.urls]
 
@@ -76,7 +81,7 @@ output-format = "parseable"
 disable = [
     "import-error",          # would require to setup pylint to know about the dependencies
     "raising-non-exception", # too many false positives
-    "wrong-import-order", # does conflict with ruff
+    "wrong-import-order",    # does conflict with ruff
 ]
 
 [tool.pytest]
