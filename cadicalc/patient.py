@@ -22,7 +22,7 @@ class RiskData(ResourceType):
         raise NotImplementedError  # TODO implement
 
     @staticmethod
-    def load(data: dict) -> "RiskData" | ResourceManagerError | Exception:
+    def load(data: dict) -> ResourceType | ResourceManagerError | Exception:
         """Load the given data into a RiskData object and add it to the resource manager.
 
         Parameters:

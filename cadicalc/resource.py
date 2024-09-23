@@ -5,7 +5,7 @@ to manages all resources required by the cadicalc appliaction.
 """
 
 import logging
-from typing import Callable, Self
+from typing import Any, Callable, Self
 
 
 class ResourceManagerError(Exception):
@@ -17,6 +17,13 @@ class ResourceManagerError(Exception):
 
 class ResourceType:
     """Base class for resources that can be managed by ResourceManager."""
+
+
+class Resource(ResourceType):
+    """Resource type that is loaded immediately."""
+
+    def __init__(self, value) -> None:  # noqa: ANN001
+        self._value = value
 
 
 class LaterType(ResourceType):
@@ -48,14 +55,15 @@ class ResourceManager:
             ResourceManager._instance = self
             logging.info("ResourceManager initialized.")
 
-    @classmethod
-    def instance(cls: Self) -> Self | ResourceManagerError:
+    @staticmethod
+    def instance() -> "ResourceManager":
         """Return the singleton instance of the ResourceManager."""
-        if cls._instance is None:
-            cls._instance = ResourceManager()
-        return cls._instance
+        if ResourceManager._instance is None:
+            ResourceManager._instance = ResourceManager()  # type: ignore
+        return ResourceManager._instance  # type: ignore
 
-    def add_resource(self, key: str, resource: ResourceType) -> None:
+    # !NOTICE false positive, since we fill a dict that will accept any
+    def add_resource(self, key: str, resource: Any) -> None:  # noqa: ANN401
         """Add a resource to the manager."""
         self._resources[key] = resource
 
@@ -66,7 +74,7 @@ class ResourceManager:
         self._resources[key] = lazy_resource
         return lazy_resource
 
-    def get_resource(self, key: str) -> ResourceType | None:
+    def get_resource(self, key: str) -> Any:  # noqa: ANN401
         """Retrieve a resource from the manager."""
         logging.debug(f"Getting resource: `{key}`")
         if key not in self._resources:
@@ -89,6 +97,12 @@ class ResourceManager:
         """Override the subscript operator for setting a resource."""
         self.add_resource(key, resource)
 
+    def __enter__(self) -> Self:
+        return self  # type: ignore
+
+    def __exit__(self, *exc) -> None:  # noqa: ANN002 # TODO ADD TYPE HINTS
+        pass
+
 
 class StringResource(ResourceType):
     """Resource for storing a string value that might be null. For use with ResourceManager."""
@@ -103,12 +117,12 @@ class StringResource(ResourceType):
         return self.__str__()
 
 
-###
+### Add static resources here ###
 
 import cadicalc.gui.gui as gui  # noqa: E402
 
 # add the resources lazily to the resource manager
-ResourceManager.instance().add_later("gui/main", lambda: gui.ComponentKey.MAIN.value)
-ResourceManager.instance().add_later("gui/topbar", lambda: gui.ComponentKey.TOPBAR.value)
-ResourceManager.instance().add_later("gui/file", lambda: gui.ComponentKey.FILE.value)
-ResourceManager.instance().add_later("gui/table", lambda: gui.ComponentKey.TABLE.value)
+ResourceManager().instance().add_resource("gui/main", gui.ComponentKey.MAIN.value)
+ResourceManager().instance().add_resource("gui/topbar", gui.ComponentKey.TOPBAR.value)
+ResourceManager().instance().add_resource("gui/file", gui.ComponentKey.FILE.value)
+ResourceManager().instance().add_resource("gui/table", gui.ComponentKey.TABLE.value)

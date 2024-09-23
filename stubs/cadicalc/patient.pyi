@@ -8,7 +8,7 @@ class RiskData(ResourceType):
     def from_dict(data: dict) -> RiskData:
         """Create a RiskData object from a dictionary of data."""
     @staticmethod
-    def load(data: dict) -> RiskData | ResourceManagerError | Exception:
+    def load(data: dict) -> ResourceType | ResourceManagerError | Exception:
         """Load the given data into a RiskData object and add it to the resource manager.
 
         Parameters:
