@@ -69,14 +69,14 @@ class ResourceManager:
 
     def add_later(self, key: str, loader: Callable[[], ResourceType]) -> LaterType:
         """Add a resource that will be lazily loaded when accessed."""
-        logging.debug(f"Adding lazy resource: `{key}`")
+        logging.debug("Adding lazy resource: `%s`", key)
         lazy_resource = LaterType(loader)
         self._resources[key] = lazy_resource
         return lazy_resource
 
     def get_resource(self, key: str) -> Any:  # noqa: ANN401
         """Retrieve a resource from the manager."""
-        logging.debug(f"Getting resource: `{key}`")
+        logging.debug("Getting resource: `%s`", key)
         if key not in self._resources:
             return None
         resource = self._resources.get(key)
@@ -119,10 +119,12 @@ class StringResource(ResourceType):
 
 ### Add static resources here ###
 
-import cadicalc.gui.gui as gui  # noqa: E402
 
 # add the resources lazily to the resource manager
-ResourceManager().instance().add_resource("gui/main", gui.ComponentKey.MAIN.value)
-ResourceManager().instance().add_resource("gui/topbar", gui.ComponentKey.TOPBAR.value)
-ResourceManager().instance().add_resource("gui/file", gui.ComponentKey.FILE.value)
-ResourceManager().instance().add_resource("gui/table", gui.ComponentKey.TABLE.value)
+with ResourceManager() as manager:
+    import cadicalc.gui.gui as gui
+
+    manager.add_later("gui/main", lambda: gui.ComponentKey.MAIN.value)
+    manager.add_later("gui/topbar", lambda: gui.ComponentKey.TOPBAR.value)
+    manager.add_later("gui/file", lambda: gui.ComponentKey.FILE.value)
+    manager.add_later("gui/table", lambda: gui.ComponentKey.TABLE.value)

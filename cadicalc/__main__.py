@@ -51,4 +51,7 @@ if __name__ == "__main__":
     conf_file: str = args.config or "config.toml"
     config = ensure_config(read_config(conf_file))
 
+    # setup logging level
+    logger.setLevel(config.LOG_LEVEL)
+
     run_cadicalc(config)

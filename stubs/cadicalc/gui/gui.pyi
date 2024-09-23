@@ -1,6 +1,5 @@
 from PySide6.QtCore import QObject
 from _typeshed import Incomplete
-from cadicalc.resource import ResourceManager as ResourceManager
 from enum import Enum
 
 class ComponentKey(Enum):

@@ -7,7 +7,7 @@ from pathlib import Path
 
 from PySide6.QtCore import Property, QObject, Slot
 
-from cadicalc.resource import ResourceManager
+import cadicalc.resource as resource
 
 # package root dir of cadicalc
 _GUI_RESOURCE_ROOT = Path(sys.modules["cadicalc"].__file__).parent / ".." / "resources" / "gui"
@@ -69,7 +69,9 @@ class TopbarBridge(QObject):
     def open_profile(self) -> None:
         """Open the profile of the patient."""
         logging.debug("Open profile")
-        ResourceManager.instance().get_resource("data/patientDataModel").add_row("Name", "Value")
+        resource.ResourceManager.instance().get_resource("data/patientDataModel").add_row(
+            "Name", "Value"
+        )
 
 
 class TableRowBridge(QObject):

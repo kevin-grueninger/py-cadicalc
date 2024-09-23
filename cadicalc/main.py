@@ -6,25 +6,25 @@ from typing import Never
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtQml import QQmlApplicationEngine
 
-from cadicalc.config import Config
-from cadicalc.gui.gui import MainBridge, TableRowBridge, TopbarBridge
-from cadicalc.gui.table import PatientDataModel
-from cadicalc.resource import ResourceManager
+import cadicalc.config as config
+import cadicalc.gui.gui as gui
+import cadicalc.gui.table as table
+import cadicalc.resource as resource
 
 
-def run_cadicalc(config: Config) -> Never:
+def run_cadicalc(config: config.Config) -> Never:
     """Run the cadicalc application."""
     app = QGuiApplication(sys.argv)
     engine = QQmlApplicationEngine()
 
-    engine.load(ResourceManager.instance()["gui/main"])
-    engine.addImportPath(ResourceManager.instance()["gui/topbar"])
-    engine.addImportPath(ResourceManager.instance()["gui/table"])
+    engine.load(resource.ResourceManager.instance()["gui/main"])
+    engine.addImportPath(resource.ResourceManager.instance()["gui/topbar"])
+    engine.addImportPath(resource.ResourceManager.instance()["gui/table"])
 
-    main_bridge = MainBridge()
-    topbar_bridge = TopbarBridge()
-    tablerow_bridge = TableRowBridge()
-    patient_data_model = PatientDataModel()
+    main_bridge = gui.MainBridge()
+    topbar_bridge = gui.TopbarBridge()
+    tablerow_bridge = gui.TableRowBridge()
+    patient_data_model = table.PatientDataModel()
     engine.rootContext().setContextProperty("mainBridge", main_bridge)
     engine.rootContext().setContextProperty("topbarBridge", topbar_bridge)
     engine.rootContext().setContextProperty("tableRowBridge", tablerow_bridge)
@@ -39,7 +39,7 @@ def run_cadicalc(config: Config) -> Never:
             patient_data_model.add_row(name, value)
 
     # Add the patient data model to the resource manager
-    ResourceManager.instance().add_resource("data/patientDataModel", patient_data_model)
+    resource.ResourceManager.instance().add_resource("data/patientDataModel", patient_data_model)
 
     if not engine.rootObjects():
         sys.exit(-1)
@@ -47,5 +47,5 @@ def run_cadicalc(config: Config) -> Never:
 
 
 if __name__ == "__main__":
-    config = Config()
+    config = config.Config()
     run_cadicalc(config)

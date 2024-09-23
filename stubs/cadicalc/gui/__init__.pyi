@@ -1,4 +1,4 @@
-__all__ = ['file', 'gui', 'table']
+__all__ = ['file', 'table', 'gui']
 
 # Names in __all__ with no definition:
 #   file
