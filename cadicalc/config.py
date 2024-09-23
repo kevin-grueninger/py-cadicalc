@@ -33,6 +33,7 @@ class Config:
     LOG_PATH: str = "cadicalc/logs"
     LOG_LEVEL: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "DEBUG"
     LOG_FILE: str = "cadicalc.log"
+    PARAMETERS_TEMPLATE: str | None = None
 
     # pylint: enable=invalid-name
     @staticmethod
