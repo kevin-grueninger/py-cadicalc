@@ -20,7 +20,7 @@ ApplicationWindow {
     Column {
         // Add the top bar
 
-        anchors.fill: parent
+        anchors.top: topBar.bottom
 
         // Load the main content
         Rectangle {
@@ -28,21 +28,14 @@ ApplicationWindow {
 
             height: mainWindow.height - topBar.height
             color: "#ffffff"
-            anchors.top: topBar.bottom
-            anchors.bottom: mainWindow.bottom
 
             StackView {
                 id: stackView
 
                 initialItem: "Table.qml"
-
-                anchors {
-                    top: parent.top
-                    left: parent.left
-                    right: parent.right
-                    bottom: parent.bottom
-                }
-
+                width: mainWindow.width
+                height: mainContent.height - 50
+                anchors.top: parent.top + 100
             }
 
             Rectangle {
