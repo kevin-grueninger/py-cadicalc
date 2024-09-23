@@ -7,7 +7,7 @@ import logging
 import tomllib as toml
 from dataclasses import dataclass
 from enum import Enum
-from typing import Literal, Self
+from typing import Literal, Union
 
 
 class Time(Enum):
@@ -41,13 +41,18 @@ class Config:
         return Config(**data)
 
     @staticmethod
-    def from_toml(filename: str) -> Self | toml.TOMLDecodeError:
+    def from_toml(filename: str) -> Union["Config", toml.TOMLDecodeError, OSError]:
         """Create a Config object from a TOML file."""
+        content: str
+        with open(filename, encoding="utf-8") as file:
+            if isinstance(file, OSError):
+                return file
+            content = file.read()
         # check valid TOML
-        return Config.from_dict(toml.loads(open(filename, encoding="utf-8").read()))
+        return Config.from_dict(toml.loads(content))
 
 
-def read_config(filename: str) -> Config | toml.TOMLDecodeError:
+def read_config(filename: str) -> Config | toml.TOMLDecodeError | OSError:
     """Read a config file and return a Config object."""
     logging.debug("Reading config file from `%s`.", filename)
     return Config.from_toml(filename)

@@ -1,7 +1,7 @@
 import tomllib as toml
 from dataclasses import dataclass
 from enum import Enum
-from typing import Literal, Self
+from typing import Literal
 
 class Time(Enum):
     """Time enum for cadicalc. Base value is in seconds."""
@@ -26,8 +26,8 @@ class Config:
     def from_dict(data: dict) -> Config:
         """Create a Config object from a dictionary of data."""
     @staticmethod
-    def from_toml(filename: str) -> Self | toml.TOMLDecodeError:
+    def from_toml(filename: str) -> Config | toml.TOMLDecodeError | OSError:
         """Create a Config object from a TOML file."""
 
-def read_config(filename: str) -> Config | toml.TOMLDecodeError:
+def read_config(filename: str) -> Config | toml.TOMLDecodeError | OSError:
     """Read a config file and return a Config object."""
