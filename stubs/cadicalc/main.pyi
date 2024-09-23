@@ -1,5 +1,5 @@
-import cadicalc.config as config
+from cadicalc.config import Config as Config
 from typing import Never
 
-def run_cadicalc(config: config.Config) -> Never:
+def run_cadicalc(config: Config) -> Never:
     """Run the cadicalc application."""

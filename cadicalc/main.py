@@ -10,9 +10,10 @@ import cadicalc.config as config
 import cadicalc.gui.gui as gui
 import cadicalc.gui.table as table
 import cadicalc.resource as resource
+from cadicalc.config import Config
 
 
-def run_cadicalc(config: config.Config) -> Never:
+def run_cadicalc(config: Config) -> Never:
     """Run the cadicalc application."""
     app = QGuiApplication(sys.argv)
     engine = QQmlApplicationEngine()
