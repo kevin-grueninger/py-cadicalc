@@ -44,12 +44,15 @@ class Config:
     def from_toml(filename: str) -> Union["Config", toml.TOMLDecodeError, OSError]:
         """Create a Config object from a TOML file."""
         content: str
-        with open(filename, encoding="utf-8") as file:
-            if isinstance(file, OSError):
-                return file
-            content = file.read()
-        # check valid TOML
-        return Config.from_dict(toml.loads(content))
+        try:
+            with open(filename, encoding="utf-8") as file:
+                if isinstance(file, OSError):
+                    return file
+                content = file.read()
+            # check valid TOML
+            return Config.from_dict(toml.loads(content))
+        except OSError as error:
+            return error
 
 
 def read_config(filename: str) -> Config | toml.TOMLDecodeError | OSError:
