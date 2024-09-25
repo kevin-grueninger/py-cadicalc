@@ -58,3 +58,13 @@ repos:
         pass_filenames: false
         stages: [commit]
         types: [python]
+  # search for new todos
+  - repo: local
+    hooks:
+      - id: todo
+        name: Search for TODOs
+        entry: python tools/find_todos.py
+        language: python
+        pass_filenames: false
+        stages: [commit]
+        types: [python]
