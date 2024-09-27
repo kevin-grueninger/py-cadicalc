@@ -1,8 +1,10 @@
 """Main entry point for the application."""
 
+import logging
 import sys
 from typing import Never
 
+import tomlkit as toml
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtQml import QQmlApplicationEngine
 
@@ -11,6 +13,22 @@ import cadicalc.gui.gui as gui
 import cadicalc.gui.table as table
 import cadicalc.resource as resource
 from cadicalc.config import Config
+from cadicalc.gui.log import LogModel
+
+
+class ListHandler(logging.Handler):
+    """Custom logging handler that stores log records in a list."""
+
+    def __init__(self, log_list: list[str], log_model: LogModel):
+        super().__init__()
+        self.log_list = log_list
+        self.log_model = log_model
+
+    def emit(self, record: logging.LogRecord) -> None:
+        """Store the log record in the list and notify the model."""
+        log_entry = self.format(record)
+        self.log_list.append(log_entry)
+        self.log_model.layoutChanged.emit()  # Notify the model that the data has changed
 
 
 def run_cadicalc(config: Config) -> Never:
@@ -18,6 +36,23 @@ def run_cadicalc(config: Config) -> Never:
     app = QGuiApplication(sys.argv)
     engine = QQmlApplicationEngine()
 
+    # Create a list to store log records
+    log_list: list[str] = []
+    log_model = LogModel(log_list)
+    list_handler = ListHandler(log_list, log_model)
+    formatter = logging.Formatter("[%(asctime)s][%(levelname)s] %(message)s")
+    list_handler.setFormatter(formatter)
+    logging.getLogger().addHandler(list_handler)
+
+    logging.info("Starting cadicalc version %s", config.VERSION)
+    logging.info("Some more logs")
+    logging.info("Some more logs")
+    logging.info("Some more logs")
+    logging.info("Some more logs")
+    logging.info("Some more logs")
+    logging.info("Some more logs")
+
+    engine.rootContext().setContextProperty("logModel", log_model)
     engine.load(resource.ResourceManager.instance()["gui/main"])
     engine.addImportPath(resource.ResourceManager.instance()["gui/topbar"])
     engine.addImportPath(resource.ResourceManager.instance()["gui/table"])
@@ -31,13 +66,15 @@ def run_cadicalc(config: Config) -> Never:
     engine.rootContext().setContextProperty("tableRowBridge", tablerow_bridge)
     engine.rootContext().setContextProperty("patientDataModel", patient_data_model)
 
-    # load row data from parameters.csv
-    with open("parameters.csv", "r", encoding="utf-8") as file:
-        for line in file:
-            segs = line.strip().split(",")
-            name = segs[0]
-            value = ", ".join(segs[1:])
-            patient_data_model.add_row(name, value)
+    # load row data from parameters.toml
+    try:
+        with open("parameters.toml", "r", encoding="utf-8") as file:
+            parameters = toml.parse(file.read())
+
+        for name, value in parameters.items():
+            patient_data_model.add_row(name, str(value))
+    except FileNotFoundError:
+        logging.warning("No parameters.toml file found.")
 
     # Add the patient data model to the resource manager
     resource.ResourceManager.instance().add_resource("data/patientDataModel", patient_data_model)

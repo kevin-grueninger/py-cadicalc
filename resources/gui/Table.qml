@@ -23,9 +23,9 @@ Rectangle {
                 delegate: Rectangle {
                     width: parent.width
                     height: 50
-                    color: "lightgray"
-                    border.color: "black"
-                    border.width: 1
+                    // color: "lightgray"
+                    // border.color: "black"
+                    // border.width: 1
 
                     TableRow {
                         id: tableRow

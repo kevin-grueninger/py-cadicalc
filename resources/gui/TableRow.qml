@@ -14,31 +14,37 @@ Rectangle {
     height: 50
 
     RowLayout {
+        // Rectangle {
+        //     border.color: "#000000"
+        //     border.width: 1
+        //     border.color: "#000000"
+        //     border.width: 1
+        //     Text {
+        //         text: value
+        //         anchors.left: parent.left
+        //         anchors.leftMargin: 10
+        //         anchors.verticalCenter: parent.verticalCenter
+        //     }
+        // }
+        //     Text {
+        //         text: name
+        //         anchors.left: parent.left
+        //         anchors.leftMargin: 10
+        //         anchors.verticalCenter: parent.verticalCenter
+        //     }
+        // }
+        // Rectangle {
+
         anchors.fill: parent
-    
-        Rectangle {
-            border.color: "#000000"
-            border.width: 1
-    
-            Text {
-                text: name
-                anchors.left: parent.left
-                anchors.leftMargin: 10
-                anchors.verticalCenter: parent.verticalCenter
-            }
+
+        TableCell {
+            text: name
         }
-    
-        Rectangle {
-            border.color: "#000000"
-            border.width: 1
-    
-            Text {
-                text: value
-                anchors.left: parent.left
-                anchors.leftMargin: 10
-                anchors.verticalCenter: parent.verticalCenter
-            }
+
+        TableCell {
+            text: value
         }
+
     }
 
 }

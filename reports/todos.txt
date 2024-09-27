@@ -1,4 +1,5 @@
-cadicalc\file.py:9: TODO implement Table data format
+cadicalc\file.py:138: TODO implement Table data format
 cadicalc\patient.py:22: TODO implement
-cadicalc\gui\gui.py:80: TODO remove dummy data
-cadicalc\gui\gui.py:85: TODO remove dummy data
+cadicalc\resource.py:103: TODO ADD TYPE HINTS
+cadicalc\gui\gui.py:82: TODO remove dummy data
+cadicalc\gui\gui.py:87: TODO remove dummy data

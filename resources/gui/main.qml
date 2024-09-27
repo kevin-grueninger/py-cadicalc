@@ -2,6 +2,7 @@ import "."
 import QtQuick 2.0
 import QtQuick.Controls 2.15
 
+// TODO fix main content layout
 ApplicationWindow {
     id: mainWindow
 
@@ -19,6 +20,10 @@ ApplicationWindow {
 
     Column {
         // Add the top bar
+        // LogConsole {
+        //     height: 200
+        //     anchors.bottom: parent.bottom
+        // }
 
         anchors.top: topBar.bottom
 
@@ -26,22 +31,28 @@ ApplicationWindow {
         Rectangle {
             id: mainContent
 
-            height: mainWindow.height - topBar.height
+            width: mainWindow.width
             color: "#ffffff"
+            anchors.bottom: LogConsole.top
+            anchors.fill: parent
 
             StackView {
                 id: stackView
 
-                initialItem: "Table.qml"
+                initialItem: undefined
                 width: mainWindow.width
                 height: mainContent.height - 50
-                anchors.top: parent.top + 100
+                anchors.top: mainContent.top
+                anchors.bottom: LogConsole.top
             }
 
+            // Button bar
             Rectangle {
+                id: buttonBar
+
                 width: mainWindow.width
                 height: 50
-                anchors.top: stackView.bottom
+                // anchors.top: stackView.bottom
                 anchors.bottom: mainContent.bottom
 
                 Button {
@@ -65,6 +76,15 @@ ApplicationWindow {
                     }
                 }
 
+            }
+
+            LogConsole {
+                id: logConsole
+
+                anchors.bottom: parent.bottom
+                anchors.top: buttonBar.bottom
+                width: mainWindow.width
+                height: 200
             }
 
         }
