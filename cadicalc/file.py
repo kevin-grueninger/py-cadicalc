@@ -29,7 +29,11 @@ class TomlWriter:
             table[key] = value
 
         document.add(toml.nl())
-        document.add(self.title, table)
+        if self.title:
+            document.add(self.title, table)
+        else:
+            for key, value in self.toml_data.items():
+                document.add(key, value)
         document.add(toml.nl())
 
 
