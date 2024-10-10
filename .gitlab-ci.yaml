@@ -1,0 +1,53 @@
+stages:
+  - lint
+  - test
+  - build
+
+variables:
+  PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
+
+cache:
+  paths:
+    - .cache/pip
+
+before_script:
+  - python -m pip install --upgrade pip
+  - pip install -e .[dev]
+
+# Run jobs only on push to master branch
+lint:
+  stage: lint
+  script:
+    - ruff --config=pyproject.toml --fix .
+    - ruff-format --exclude=stubs/** .
+    - pylint --errors-only cadicalc
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "master"'
+
+pytest:
+  stage: test
+  script:
+    - pytest
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "master"'
+
+generate_stubs:
+  stage: build
+  script:
+    - python tools/make_stubs.py
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "master"'
+
+docker_test:
+  stage: test
+  script:
+    - docker-compose run --rm cadicalc pytest --maxfail=1 --disable-warnings -v
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "master"'
+
+find_todos:
+  stage: test
+  script:
+    - python tools/find_todos.py
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "master"'
