@@ -1,0 +1,397 @@
+{
+    "continents": [
+        "Africa",
+        "Asia",
+        "Europe",
+        "Northern America",
+        "Oceania",
+        "Southern America",
+        "Antarctica"
+    ],
+    "regions": {
+        "Africa": [
+            "Eastern Africa",
+            "Middle Africa",
+            "Northern Africa",
+            "Southern Africa",
+            "Western Africa"
+        ],
+        "Asia": [
+            "Central Asia",
+            "Eastern Asia",
+            "South-Eastern Asia",
+            "Southern Asia",
+            "Western Asia"
+        ],
+        "Europe": [
+            "Eastern Europe",
+            "Northern Europe",
+            "Southern Europe",
+            "Western Europe"
+        ],
+        "Americas": [
+            "Caribbean",
+            "Central America",
+            "Northern America",
+            "Southern America"
+        ],
+        "Oceania": [
+            "Australia and New Zealand",
+            "Melanesia",
+            "Micronesia",
+            "Polynesia"
+        ]
+    },
+    "countries": {
+        "Africa": {
+            "Eastern Africa": {
+                "countries": [
+                    "British Indian Ocean Territory",
+                    "Burundi",
+                    "Comoros",
+                    "Djibouti",
+                    "Eritrea",
+                    "Ethiopia",
+                    "French Southern Territories",
+                    "Kenya",
+                    "Madagascar",
+                    "Malawi",
+                    "Mauritius",
+                    "Mayotte",
+                    "Mozambique",
+                    "Réunion",
+                    "Rwanda",
+                    "Seychelles",
+                    "Somalia",
+                    "South Sudan",
+                    "Uganda",
+                    "United Republic of Tanzania",
+                    "Zambia",
+                    "Zimbabwe"
+                ]
+            },
+            "Western Africa": {
+                "countries": [
+                    "Benin",
+                    "Burkina Faso",
+                    "Cabo Verde",
+                    "Côte d’Ivoire",
+                    "Gambia",
+                    "Ghana",
+                    "Guinea",
+                    "Guinea-Bissau",
+                    "Liberia",
+                    "Mali",
+                    "Mauritania",
+                    "Niger",
+                    "Nigeria",
+                    "Saint Helena",
+                    "Senegal",
+                    "Sierra Leone",
+                    "Togo"
+                ]
+            },
+            "Northern Africa": {
+                "countries": [
+                    "Algeria",
+                    "Egypt",
+                    "Libya",
+                    "Morocco",
+                    "Sudan",
+                    "Tunisia",
+                    "Western Sahara"
+                ]
+            },
+            "Southern Africa": {
+                "countries": [
+                    "Botswana",
+                    "Eswatini",
+                    "Lesotho",
+                    "Namibia",
+                    "South Africa"
+                ]
+            },
+            "Middle Africa": {
+                "countries": [
+                    "Angola",
+                    "Cameroon",
+                    "Central African Republic",
+                    "Chad",
+                    "Congo",
+                    "Democratic Republic of the Congo",
+                    "Equatorial Guinea",
+                    "Gabon",
+                    "Sao Tome and Principe"
+                ]
+            }
+        },
+        "Asia": {
+            "Central Asia": {
+                "countries": [
+                    "Kazakhstan",
+                    "Kyrgyzstan",
+                    "Tajikistan",
+                    "Turkmenistan",
+                    "Uzbekistan"
+                ]
+            },
+            "Eastern Asia": {
+                "countries": [
+                    "China",
+                    "China, Hong Kong Special Administrative Region",
+                    "China, Macao Special Administrative Region",
+                    "Democratic People's Republic of Korea",
+                    "Japan",
+                    "Mongolia",
+                    "Republic of Korea"
+                ]
+            },
+            "South-Eastern Asia": {
+                "countries": [
+                    "Brunei Darussalam",
+                    "Cambodia",
+                    "Indonesia",
+                    "Lao People's Democratic Republic",
+                    "Malaysia",
+                    "Myanmar",
+                    "Philippines",
+                    "Singapore",
+                    "Thailand",
+                    "Timor-Leste",
+                    "Viet Nam"
+                ]
+            },
+            "Southern Asia": {
+                "countries": [
+                    "Afghanistan",
+                    "Bangladesh",
+                    "Bhutan",
+                    "India",
+                    "Iran (Islamic Republic of)",
+                    "Maldives",
+                    "Nepal",
+                    "Pakistan",
+                    "Sri Lanka"
+                ]
+            },
+            "Western Asia": {
+                "countries": [
+                    "Armenia",
+                    "Azerbaijan",
+                    "Bahrain",
+                    "Cyprus",
+                    "Georgia",
+                    "Iraq",
+                    "Israel",
+                    "Jordan",
+                    "Kuwait",
+                    "Lebanon",
+                    "Oman",
+                    "Qatar",
+                    "Saudi Arabia",
+                    "State of Palestine",
+                    "Syrian Arab Republic",
+                    "Türkiye",
+                    "United Arab Emirates",
+                    "Yemen"
+                ]
+            }
+        },
+        "Europe": {
+            "Eastern Europe": {
+                "countries": [
+                    "Belarus",
+                    "Bulgaria",
+                    "Czechia",
+                    "Hungary",
+                    "Poland",
+                    "Republic of Moldova",
+                    "Romania",
+                    "Russian Federation",
+                    "Slovakia",
+                    "Ukraine"
+                ]
+            },
+            "Northern Europe": {
+                "countries": [
+                    "Åland Islands",
+                    "Denmark",
+                    "Estonia",
+                    "Faroe Islands",
+                    "Finland",
+                    "Guernsey",
+                    "Iceland",
+                    "Ireland",
+                    "Isle of Man",
+                    "Jersey",
+                    "Latvia",
+                    "Lithuania",
+                    "Norway",
+                    "Svalbard and Jan Mayen Islands",
+                    "Sweden",
+                    "United Kingdom of Great Britain and Northern Ireland"
+                ]
+            },
+            "Western Europe": {
+                "countries": [
+                    "Austria",
+                    "Belgium",
+                    "France",
+                    "Germany",
+                    "Liechtenstein",
+                    "Luxembourg",
+                    "Monaco",
+                    "Netherlands",
+                    "Switzerland"
+                ]
+            },
+            "Southern Europe": {
+                "countries": [
+                    "Albania",
+                    "Andorra",
+                    "Bosnia and Herzegovina",
+                    "Croatia",
+                    "Gibraltar",
+                    "Greece",
+                    "Holy See",
+                    "Italy",
+                    "Malta",
+                    "Montenegro",
+                    "North Macedonia",
+                    "Portugal",
+                    "San Marino",
+                    "Serbia",
+                    "Slovenia",
+                    "Spain"
+                ]
+            }
+        },
+        "Americas": {
+            "Northern America": {
+                "countries": [
+                    "Bermuda",
+                    "Canada",
+                    "Greenland",
+                    "Saint Pierre and Miquelon",
+                    "United States of America"
+                ]
+            },
+            "Caribbean": {
+                "countries": [
+                    "Anguilla",
+                    "Antigua and Barbuda",
+                    "Aruba",
+                    "Bahamas",
+                    "Barbados",
+                    "Bonaire, Sint Eustatius and Saba",
+                    "British Virgin Islands",
+                    "Cayman Islands",
+                    "Cuba",
+                    "Curaçao",
+                    "Dominica",
+                    "Dominican Republic",
+                    "Grenada",
+                    "Guadeloupe",
+                    "Haiti",
+                    "Jamaica",
+                    "Martinique",
+                    "Montserrat",
+                    "Puerto Rico",
+                    "Saint Barthélemy",
+                    "Saint Kitts and Nevis",
+                    "Saint Lucia",
+                    "Saint Martin (French Part)",
+                    "Saint Vincent and the Grenadines",
+                    "Sint Maarten (Dutch part)",
+                    "Trinidad and Tobago",
+                    "Turks and Caicos Islands",
+                    "United States Virgin Islands"
+                ]
+            },
+            "Central America": {
+                "countries": [
+                    "Belize",
+                    "Costa Rica",
+                    "El Salvador",
+                    "Guatemala",
+                    "Honduras",
+                    "Mexico",
+                    "Nicaragua",
+                    "Panama"
+                ]
+            },
+            "Southern America": {
+                "countries": [
+                    "Argentina",
+                    "Bolivia (Plurinational State of)",
+                    "Bouvet Island",
+                    "Brazil",
+                    "Chile",
+                    "Colombia",
+                    "Ecuador",
+                    "Falkland Islands (Malvinas)",
+                    "French Guiana",
+                    "Guyana",
+                    "Paraguay",
+                    "Peru",
+                    "South Georgia and the South Sandwich Islands",
+                    "Suriname",
+                    "Uruguay",
+                    "Venezuela (Bolivarian Republic of)"
+                ]
+            }
+        },
+        "Antarctica": {
+            "countries": [
+                "Antarctica"
+            ]
+        },
+        "Oceania": {
+            "Australia and New Zealand": {
+                "countries": [
+                    "Australia",
+                    "Christmas Island",
+                    "Cocos (Keeling) Islands",
+                    "Heard Island and McDonald Islands",
+                    "New Zealand",
+                    "Norfolk Island"
+                ]
+            },
+            "Melanesia": {
+                "countries": [
+                    "Fiji",
+                    "New Caledonia",
+                    "Papua New Guinea",
+                    "Solomon Islands",
+                    "Vanuatu"
+                ]
+            },
+            "Micronesia": {
+                "countries": [
+                    "Guam",
+                    "Kiribati",
+                    "Marshall Islands",
+                    "Micronesia (Federated States of)",
+                    "Nauru",
+                    "Northern Mariana Islands",
+                    "Palau",
+                    "United States Minor Outlying Islands"
+                ]
+            },
+            "Polynesia": {
+                "countries": [
+                    "American Samoa",
+                    "Cook Islands",
+                    "French Polynesia",
+                    "Niue",
+                    "Pitcairn",
+                    "Samoa",
+                    "Tokelau",
+                    "Tonga",
+                    "Tuvalu",
+                    "Wallis and Futuna Islands"
+                ]
+            }
+        }
+    }
+}

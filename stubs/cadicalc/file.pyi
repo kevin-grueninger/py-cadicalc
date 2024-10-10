@@ -1,57 +1,139 @@
+import cadicalc.country as country
 from _typeshed import Incomplete
+from cadicalc.config import Config as Config
 from cadicalc.patient import Patient as Patient
 from dataclasses import dataclass
 from datetime import datetime
 from os import PathLike
-from typing import NamedTuple, Self
+from tomlkit import TOMLDocument
+from typing import Self, TypeVar
+from typing_extensions import Generic
 
-class HeartInsufficiency(NamedTuple):
-    first_diagnosis: Incomplete
-    last_treatment_in_hospital: Incomplete
-    nyha_stage: Incomplete
+class TomlWriter:
+    """Baseclass for writing data to a toml document object."""
+    title: Incomplete
+    toml_data: Incomplete
+    def __init__(self, title: str) -> None: ...
+    def write_toml(self, document: TOMLDocument) -> None:
+        """Write the data to a toml document."""
 
-class BloodPressure(NamedTuple):
-    systolic: Incomplete
-    diastolic: Incomplete
+@dataclass
+class HeartInsufficiency(TomlWriter):
+    """Heart Insufficiency details."""
+    first_diagnosis: str
+    last_treatment_in_hospital: str
+    nyha_stage: int
+    def __post_init__(self) -> None: ...
 
-class EmbolicVascularOcclusion(NamedTuple):
-    peripheral: Incomplete
-    cerebro_vascular: Incomplete
+@dataclass
+class BloodPressure(TomlWriter):
+    """Blood pressure of a patient. in mmHg."""
+    systolic: float
+    diastolic: float
+    def __post_init__(self) -> None: ...
 
-class AntiplateletTherapy(NamedTuple):
-    aspirin_plus_dual_antiplatelet: Incomplete
-    aspirin_plus_low_dose_doac: Incomplete
-    aspirin: Incomplete
-    marcumar_falithrom: Incomplete
+@dataclass
+class EmbolicVascularOcclusion(TomlWriter):
+    """Embolic Vascular Occlusion details."""
+    peripheral: str
+    cerebro_vascular: str
+    def __post_init__(self) -> None: ...
 
-class Diuretics(NamedTuple):
-    loop_diuretics: Incomplete
-    torasemide: Incomplete
-    furosemide: Incomplete
-    thiazide_diuretics: Incomplete
+@dataclass
+class AntiplateletTherapy(TomlWriter):
+    """Antiplatelet Therapy details."""
+    aspirin_plus_dual_antiplatelet: str
+    aspirin_plus_low_dose_doac: str
+    aspirin: str
+    marcumar_falithrom: str
+    def __post_init__(self) -> None: ...
 
-class Statins(NamedTuple):
-    fluvastatin: Incomplete
-    pravastatin: Incomplete
-    simvastatin: Incomplete
-    atorvastatin: Incomplete
-    lovastatin: Incomplete
-    rosuvastatin: Incomplete
+@dataclass
+class Diuretics(TomlWriter):
+    """Diuretics details."""
+    loop_diuretics: str
+    torasemide: str
+    furosemide: str
+    thiazide_diuretics: str
+    def __post_init__(self) -> None: ...
 
-class Cholesterol(NamedTuple):
-    total: Incomplete
-    hdl: Incomplete
-    ldl: Incomplete
+@dataclass
+class Statins(TomlWriter):
+    """Statins details."""
+    fluvastatin: str
+    pravastatin: str
+    simvastatin: str
+    atorvastatin: str
+    lovastatin: str
+    rosuvastatin: str
+    def __post_init__(self) -> None: ...
+
+@dataclass
+class Cholesterol(TomlWriter):
+    """Cholesterol details."""
+    total: float
+    hdl: float
+    ldl: float
+    def __post_init__(self) -> None: ...
+T = TypeVar('T')
+
+class Validator(Generic[T]):
+    """Base class for validating data."""
+    @staticmethod
+    def validate(data: T) -> bool:
+        """Validate the data."""
+
+class RangeValidator(Generic[T], Validator[T]):
+    """Validates data within a range."""
+    min_value: Incomplete
+    max_value: Incomplete
+    def __init__(self, min_value: T, max_value: T) -> None: ...
+    def validate(self, value: T) -> ValueError | None:
+        """Validate the data."""
+
+def range_validated_field(min_value: T, max_value: T) -> T:
+    """Return a field with a range validator."""
+def validated_field(type: T, validator: Validator[T]) -> None:
+    """Return a field with a custom validator."""
+
+class Sex(TomlWriter):
+    """Tagged union for the patient's sex."""
+    class Male:
+        """Denotes Male sex."""
+    class Female:
+        """Denotes Female sex."""
+    @dataclass
+    class Other:
+        """Denotes all other."""
+        name: str
+    Male = Male
+    Female = Female
+    Other = Other
+    def __init__(self) -> None: ...
+Height = int
+Weight = int
+
+class Region(TomlWriter):
+    """Region of the patient."""
+    region: Incomplete
+    def __init__(self, region: str) -> None: ...
+    @staticmethod
+    def get_region(region: country.CountryName) -> Self | None:
+        """Return the region from country name."""
+    @staticmethod
+    def from_country_code(country_code: country.CountryCode) -> Self | None:
+        """Return the region from a country code."""
 
 @dataclass
 class Parameters:
-    """Class for handling parameters from a CSV file."""
-    age: int
-    sex: str
-    height: float
-    weight: float
-    bmi: int
-    ethnicity: str
+    """Class for handling parameters from a CSV file.
+
+    The Attributes are the parameters that are used to calculate the risk of a patient.
+    These get validated post initialization.
+    """
+    sex: Sex
+    bmi: float
+    region: Region
     smoking_status: str
     arterial_hypertonia: str
     blood_pressure: BloodPressure
@@ -102,6 +184,11 @@ class Parameters:
     hs_crp: float
     cholesterol: Cholesterol
     hemoglobin: float
+    age: RangeValidator[int] = ...
+    height: RangeValidator[Height] = ...
+    weight: RangeValidator[Weight] = ...
+    def __post_init__(self) -> None:
+        """Post initialization validation."""
     def as_string(self) -> str:
         """Return the parameters as a string for Toml Serialization."""
 
@@ -117,3 +204,5 @@ def import_patient_data(filename: PathLike[str]) -> Patient | None:
     Delegates to the appropriate import function based on the file extension
     or type.
     """
+def save_patient_data(patient: Patient, config: Config) -> OSError | None:
+    """Save the patiend data to a toml file."""
