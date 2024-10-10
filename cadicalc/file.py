@@ -366,29 +366,7 @@ class Parameters:
                 self.__dict__[_field] = value
 
     def __str__(self) -> str:
-        return (
-            f"age={self.age}\nsex={self.sex}\nheight={self.height}\nweight={self.weight}\n"
-            f"bmi={self.bmi}\nregion={self.region}\nsmoking_status={self.smoking_status}\n"
-            f"arterial_hypertonia={self.arterial_hypertonia}\nblood_pressure={self.blood_pressure}\n"
-            f"diabetis_mellitus={self.diabetis_mellitus}\nalcohol_consumption={self.alcohol_consumption}\n"
-            f"time_since_first_event={self.time_since_first_event}\ncoronal_heart_disease={self.coronal_heart_disease}\n"
-            f"myokardial_infarction={self.myokardial_infarction}\nheart_insufficiency={self.heart_insufficiency}\n"
-            f"lvef={self.lvef}\natrial_fibrillation={self.atrial_fibrillation}\npavk={self.pavk}\n"
-            f"embolic_vascular_occlusion={self.embolic_vascular_occlusion}\nstroke={self.stroke}\n"
-            f"tia={self.tia}\ncerebral_hemorrhage={self.cerebral_hemorrhage}\naortic_plaques={self.aortic_plaques}\n"
-            f"abdominal_aortic_aneurysm={self.abdominal_aortic_aneurysm}\npulmonary_embolism={self.pulmonary_embolism}\n"
-            f"stattgehabter_blutungen={self.stattgehabter_blutungen}\nchronische_niereninsuffizienz={self.chronische_niereninsuffizienz}\n"
-            f"chronische_lungenerkrankung={self.chronische_lungenerkrankung}\nchronische_leberinsuffizienz={self.chronische_leberinsuffizienz}\n"
-            f"kardiale_deviceimplantation={self.kardiale_deviceimplantation}\nantiplatelet_therapy={self.antiplatelet_therapy}\n"
-            f"ace_inhibitor={self.ace_inhibitor}\nangiotensin_receptor_blocker={self.angiotensin_receptor_blocker}\n"
-            f"mineralocorticoid_receptor_antagonist={self.mineralocorticoid_receptor_antagonist}\nsacubitril_valsartan={self.sacubitril_valsartan}\n"
-            f"sglt_inhibitor={self.sglt_inhibitor}\nbeta_blocker={self.beta_blocker}\ndiuretics={self.diuretics}\n"
-            f"calcium_channel_blocker={self.calcium_channel_blocker}\nstatins={self.statins}\nezetimibe={self.ezetimibe}\n"
-            f"pcsk9_inhibitor={self.pcsk9_inhibitor}\nsodium={self.sodium}\ncreatinine={self.creatinine}\negfr={self.egfr}\n"
-            f"cystatin_c={self.cystatin_c}\ngdf_15={self.gdf_15}\ntotal_bilirubin={self.total_bilirubin}\nalt={self.alt}\n"
-            f"ast={self.ast}\ntroponin_t_hs_ctnt={self.troponin_t_hs_ctnt}\nnt_probnp={self.nt_probnp}\nst2={self.st2}\n"
-            f"hs_crp={self.hs_crp}\ncholesterol={self.cholesterol}\nhemoglobin={self.hemoglobin}"
-        )
+        return "\n".join([f"{key} = {value}" for key, value in self.__dataclass_fields__.items()])  # pylint: disable=no-member
 
     def as_string(self) -> str:
         """Return the parameters as a string for Toml Serialization."""
@@ -492,7 +470,10 @@ if __name__ == "__main__":
         if isinstance(value, TomlWriter):
             value.write_toml(d)
         else:
-            d[key] = value
+            try:
+                d[key] = value
+            except toml.exceptions.ConvertError:
+                d[key] = value.as_string()
 
     # save a default parameters object to a toml file
     with open("parameters.toml", "w", encoding="utf-8") as file:
