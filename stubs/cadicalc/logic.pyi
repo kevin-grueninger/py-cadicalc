@@ -70,3 +70,13 @@ def bcn_bio(_patient: patient.Patient) -> Score:
         estimated "scale" parameter obtained from the model
 
     '''
+def smart(_patient: patient.Patient) -> Score:
+    """Calculate the SMART score.
+
+    http://dx.doi.org/10.1136/heartjnl-2013-303640
+    """
+def smart2(_patient: patient.Patient) -> Score:
+    """Calculate the SMART-2 score.
+
+    https://doi.org/10.1093/eurheartj/ehac056
+    """

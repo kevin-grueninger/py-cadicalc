@@ -237,3 +237,19 @@ def bcn_bio(_patient: patient.Patient) -> Score:
     match e_t:  # TODO score calculation
         case _:
             return Score(e_t, Score.Grade.HIGH)
+
+
+def smart(_patient: patient.Patient) -> Score:
+    """Calculate the SMART score.
+
+    http://dx.doi.org/10.1136/heartjnl-2013-303640
+    """
+    return Score(0, Score.Grade.LOW)  # TODO implement
+
+
+def smart2(_patient: patient.Patient) -> Score:
+    """Calculate the SMART-2 score.
+
+    https://doi.org/10.1093/eurheartj/ehac056
+    """
+    return Score(0, Score.Grade.LOW)  # TODO implement
