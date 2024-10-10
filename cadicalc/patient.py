@@ -5,7 +5,7 @@ import uuid
 from dataclasses import dataclass, field
 from datetime import date
 from enum import Enum
-from typing import Any, Generic, Self, TypeVar
+from typing import Any, Generic, Literal, Self, TypeVar
 
 import pycountry_convert
 import tomlkit
@@ -589,6 +589,8 @@ class Patient:
     risk_data: RiskData
     parameters: Parameters
 
+    BetaSelector = Literal["Univariate", "Multivariate w/o Biomarkers", "Multivariate w Biomarkers"]
+
     def age(self) -> int:
         """Return the age of the patient.
 
@@ -596,3 +598,11 @@ class Patient:
             The age of the patient by subtracting the date of birth from the current date.
         """
         return date.today() - self.parameters.dob
+
+    def get_beta_values(self, selector: BetaSelector, select_keys: list[str]) -> dict:
+        """Return the beta values of the patient.
+
+        Returns:
+            A dictionary of beta values.
+        """
+        raise NotImplementedError

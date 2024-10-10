@@ -1,4 +1,7 @@
 cadicalc\file.py:29: TODO implement Table data format
+cadicalc\logic.py:229: TODO replace with correct µ value
+cadicalc\logic.py:232: TODO replace with correct sigma value
+cadicalc\logic.py:237: TODO score calculation
 cadicalc\patient.py:17: TODO implement loaders and validators
 cadicalc\patient.py:554: TODO implement
 cadicalc\resource.py:103: TODO ADD TYPE HINTS

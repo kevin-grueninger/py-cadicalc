@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 from enum import Enum
+from math import exp, gamma, log
 
 import cadicalc.patient as patient
 
@@ -96,3 +97,143 @@ def chads_vasc(_patient: patient.Patient) -> Score:  # noqa: C901
             return Score(score, Score.Grade.HIGH)
         case _:
             return Score(score, Score.Grade.HIGH)
+
+
+def bcn_bio(_patient: patient.Patient) -> Score:
+    """Calculate the BCN-BIO score.
+
+    https://doi.org/10.1371/journal.pone.0085466
+
+    Probability of developing a cardiovascular event at a specific time
+        p_hat (T < t | x_i) = 1 - S_hat (t) ^ {exp {β * x_i} - (β * x_bar)}
+
+        p_hat (T < t | x_i) probability yo develop the event at time "T" before time "t"
+        giving a combination "x_i" of patient characteristics
+        S_hat(t) = estimated survival at time "t"
+        (β * x_i_bar) = the vector of β coefficients
+        (β * x) = the vector of β coefficients multiplied by the vector of mean covariances
+
+    Life expectancy Term
+        E(T) = exp(µ_hat + β_hat' * x) * Γ(1 + σ_hat)
+
+        µ_hat is the estimated intercept obtained from the model
+        β_hat' * x is the product of coefficients and patient's characteristics
+        Γ(1 + σ_hat) is call the gamma function of the 1 plus the
+        estimated "scale" parameter obtained from the model
+
+    """  # noqa: RUF002
+    # β: naturallog of HR (hazard ratio)
+    # Values according to https://doi.org/10.1371/journal.pone.0085466
+    beta_mean_univariate = {
+        "age": 1.07,
+        "female_gender": 1.07,
+        "bmi": 0.96,
+        "nyha_stage": 3.25,  # NYHA Ⅲ-Ⅳ
+        "lvev": 1.00,  # lvev %
+        "lvev_45": 0.98,  # lvev < 45%
+        "ischemic_etiology": 1.06,  # ischemic etiology of HF
+        "systolic_blood_pressure": 1.00,  # mmhg
+        "heart_rate": 1.01,  # bpm
+        "diabetis_mellitus": 1.42,
+        "atrial_fibrillation": 1.49,
+        "hypertension": 1.31,
+        "sodium": 0.94,  # mmol/l
+        "copd": 1.69,
+        "egfr": 0.97,  # ml/min/1.73m²
+        "hemoglobin": 0.77,  # g/dl
+        "iron_deficiency": 1.42,
+        "acei_arb": 0.35,
+        "beta_blocker": 0.35,
+        "statins": 0.5,
+        "loop_diuretics_dose_1": 1.81,
+        "loop_diuretics_dose_2": 3.73,
+        "spironolactone": 1.03,
+        "crt": 0.84,
+        "icd": 0.69,
+        "cystatin_c": 2.69,  # mg/l
+        "hs_ctnt": 11.6,  # ng/l
+        "st2": 1.48,  # ng/ml
+        "nt_pro_bnp": 1.61,  # pg/ml
+    }
+    """
+    beta_mean_multivariate_wo_marker = {
+        "age": 1.04,
+        "female_gender": 0.66,
+        "bmi": 1.00,
+        "nyha_stage": 1.87,  # NYHA Ⅲ-Ⅳ
+        "lvev": None,  # lvev %
+        "lvev_45": 0.76,  # lvev < 45%
+        "ischemic_etiology": 1.22,  # ischemic etiology of HF
+        "systolic_blood_pressure": 1.00,  # mmhg
+        "heart_rate": 1.00,  # bpm
+        "diabetis_mellitus": 1.26,
+        "atrial_fibrillation": 1.09,
+        "hypertension": 0.97,
+        "sodium": 0.94,  # mmol/l
+        "copd": 1.11,
+        "egfr": 0.99,  # ml/min/1.73m²
+        "hemoglobin": 0.9,  # g/dl
+        "iron_deficiency": 1.06,
+        "acei_arb": 0.69,
+        "beta_blocker": 0.58,
+        "statins": 0.57,
+        "loop_diuretics_dose_1": 1.27,
+        "loop_diuretics_dose_2": 1.75,
+        "spironolactone": 1.02,
+        "crt": 0.92,
+        "icd": 1,
+        "cystatin_c": None,  # mg/l
+        "hs_ctnt": None,  # ng/l
+        "st2": None,  # ng/ml
+        "nt_pro_bnp": None,  # pg/ml
+    }
+
+    beta_mean_multivariate_w_marker = {
+        "age": 1.04,
+        "female_gender": 0.77,
+        "bmi": 1.01,
+        "nyha_stage": 1.67,  # NYHA Ⅲ-Ⅳ
+        "lvev": None,  # lvev %
+        "lvev_45": 0.95,  # lvev < 45%
+        "ischemic_etiology": 1.14,  # ischemic etiology of HF
+        "systolic_blood_pressure": 1.00,  # mmhg
+        "heart_rate": 0.99,  # bpm
+        "diabetis_mellitus": 1.2,
+        "atrial_fibrillation": 0.96,
+        "hypertension": 0.89,
+        "sodium": 0.96,  # mmol/l
+        "copd": 1.08,
+        "egfr": 1,  # ml/min/1.73m²
+        "hemoglobin": 0.92,  # g/dl
+        "iron_deficiency": 0.98,
+        "acei_arb": 0.91,
+        "beta_blocker": 0.61,
+        "statins": 0.61,
+        "loop_diuretics_dose_1": 1.26,
+        "loop_diuretics_dose_2": 1.5,
+        "spironolactone": 0.89,
+        "crt": 0.85,
+        "icd": 0.96,
+        "cystatin_c": 1.15,  # mg/l
+        "hs_ctnt": 3.79,  # ng/l
+        "st2": 1.23,  # ng/ml
+        "nt_pro_bnp": 1.13,  # pg/ml
+    }
+    """
+    beta_mean_univariate = {k: log(v) for k, v in beta_mean_univariate.items()}
+    # beta_mean_multivariate_wo_marker = {k: log(v) for k, v in beta_mean_univariate.items()}
+    # beta_mean_multivariate_w_marker = {k: log(v) for k, v in beta_mean_univariate.items()}
+
+    beta = beta_mean_univariate
+
+    # TODO replace with correct µ value
+    µ_hat = 0.0  # estimated intercept obtained from the model
+    x = _patient.get_beta_values(_patient, "Univariate without marker", beta_mean_univariate.keys())
+    # TODO replace with correct sigma value
+    sigma_hat = 0.0  # estimated "scale" parameter obtained from the model
+
+    e_t = exp(µ_hat + beta * x) * gamma(1 + sigma_hat)
+
+    match e_t:  # TODO score calculation
+        case _:
+            return Score(e_t, Score.Grade.HIGH)

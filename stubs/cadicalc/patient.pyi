@@ -317,9 +317,16 @@ class Patient:
     """Data class for storing patient data."""
     risk_data: RiskData
     parameters: Parameters
+    BetaSelector = ...
     def age(self) -> int:
         """Return the age of the patient.
 
         Returns:
             The age of the patient by subtracting the date of birth from the current date.
+        """
+    def get_beta_values(self, selector: BetaSelector, select_keys: list[str]) -> dict:
+        """Return the beta values of the patient.
+
+        Returns:
+            A dictionary of beta values.
         """

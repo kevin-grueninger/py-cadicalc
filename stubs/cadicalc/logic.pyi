@@ -47,3 +47,26 @@ def chads_vasc(_patient: patient.Patient) -> Score:
     Returns:
         the calculated score and grade (Score)
     """
+def bcn_bio(_patient: patient.Patient) -> Score:
+    '''Calculate the BCN-BIO score.
+
+    https://doi.org/10.1371/journal.pone.0085466
+
+    Probability of developing a cardiovascular event at a specific time
+        p_hat (T < t | x_i) = 1 - S_hat (t) ^ {exp {β * x_i} - (β * x_bar)}
+
+        p_hat (T < t | x_i) probability yo develop the event at time "T" before time "t"
+        giving a combination "x_i" of patient characteristics
+        S_hat(t) = estimated survival at time "t"
+        (β * x_i_bar) = the vector of β coefficients
+        (β * x) = the vector of β coefficients multiplied by the vector of mean covariances
+
+    Life expectancy Term
+        E(T) = exp(µ_hat + β_hat\' * x) * Γ(1 + σ_hat)
+
+        µ_hat is the estimated intercept obtained from the model
+        β_hat\' * x is the product of coefficients and patient\'s characteristics
+        Γ(1 + σ_hat) is call the gamma function of the 1 plus the
+        estimated "scale" parameter obtained from the model
+
+    '''
