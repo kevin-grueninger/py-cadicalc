@@ -59,6 +59,6 @@ docker-compose up --build
 
 - [Cardiovascular risk communication strategies in primary prevention. A systematic review with narrative synthesis](https://onlinelibrary.wiley.com/doi/10.1111/jan.15327)
 - [Development and validation of a prediction rule for recurrent vascular events based on a cohort study of patients with arterial disease: the SMART risk score](http://dx.doi.org/10.1136/heartjnl-2013-303640)
-- [ Estimation of recurrent atherosclerotic cardiovascular event risk in patients with established cardiovascular disease: the updated SMART2 algorithm ](https://doi.org/10.1093/eurheartj/ehac056)
+- [Estimation of recurrent atherosclerotic cardiovascular event risk in patients with established cardiovascular disease: the updated SMART2 algorithm ](https://doi.org/10.1093/eurheartj/ehac056)
 - [Development of a Novel Heart Failure Risk Tool: The Barcelona Bio-Heart Failure Risk Calculator (BCN Bio-HF Calculator)](https://doi.org/10.1371/journal.pone.0085466)
 - [Refining Clinical Risk Stratification for Predicting Stroke and Thromboembolism in Atrial Fibrillation Using a Novel Risk Factor-Based Approach: The Euro Heart Survey on Atrial Fibrillation](https://doi.org/10.1378/chest.09-1584)

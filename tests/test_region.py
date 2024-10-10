@@ -6,7 +6,7 @@ from cadicalc.country import (
     country_to_continent,
     country_to_region,
 )
-from cadicalc.file import Region
+from cadicalc.patient import Region
 
 """Tests for the Region class and country functions."""
 
