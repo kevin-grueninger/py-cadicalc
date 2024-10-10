@@ -29,13 +29,7 @@ def test_region_initialization() -> None:
     """Test initializing a Region object."""
     region = Region("Europe")
     assert region.region == "Europe"
-    assert region.toml_data["region"] == "Europe"
-
-
-def test_region_str() -> None:
-    """Test the __str__ method of the Region class."""
-    region = Region("Europe")
-    assert str(region) == "region = Europe"
+    assert region.as_toml() == "Europe"
 
 
 def test_get_region() -> None:

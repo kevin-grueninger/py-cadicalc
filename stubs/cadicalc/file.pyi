@@ -1,81 +1,109 @@
 import cadicalc.country as country
+import tomlkit.items
 from _typeshed import Incomplete
 from cadicalc.config import Config as Config
 from cadicalc.patient import Patient as Patient
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date
 from enum import Enum
 from os import PathLike
-from tomlkit import TOMLDocument
-from typing import Literal, Self, TypeVar
+from tomlkit.items import Array, Item, Table
+from typing import Any, Self, TypeVar
 from typing_extensions import Generic
 
-class TomlWriter:
-    """Baseclass for writing data to a toml document object."""
-    title: Incomplete
-    toml_data: Incomplete
-    def __init__(self, title: str) -> None: ...
-    def write_toml(self, document: TOMLDocument) -> None:
-        """Write the data to a toml document."""
+def to_toml_item(value) -> Table | Item | Array | str:
+    """Convert a value to a toml item."""
+
+class DosageUnitName(Enum):
+    """Dosage unit of the drug."""
+    mg: str
+    g: str
+    ml: str
+    def as_toml(self) -> str:
+        """Return the dosage unit as a string for toml serialization."""
+
+class TimeInterval(Enum):
+    """Time interval of the drug."""
+    day: str
+    week: str
+    month: str
+    def as_toml(self) -> str:
+        """Return the time interval as a string for toml serialization."""
+
+class Concentration:
+    """Concentration of the drug."""
+    unit: DosageUnitName
+    amount: TimeInterval
+    def as_toml(self) -> str:
+        """Return the concentration as a string for toml serialization."""
 
 @dataclass
-class HeartInsufficiency(TomlWriter):
-    """Heart Insufficiency details."""
-    first_diagnosis: str
-    last_treatment_in_hospital: str
-    nyha_stage: int
+class Dosage:
+    """Dosage of the drug."""
+    concentration: Concentration
+    amount: int
+    def as_toml(self) -> str:
+        """Return the dosage as a string for toml serialization."""
+
+@dataclass
+class Drug:
+    """Drug details."""
+    name: str
+    dosage: Dosage
+    producer: str | None
     def __post_init__(self) -> None: ...
+    def as_toml(self) -> tomlkit.items.InlineTable:
+        """Return the drug as a string for toml serialization."""
 
 @dataclass
-class BloodPressure(TomlWriter):
+class BloodPressure:
     """Blood pressure of a patient. in mmHg."""
-    systolic: float
-    diastolic: float
-    def __post_init__(self) -> None: ...
+    systolic: int
+    diastolic: int
+    def as_toml(self) -> tomlkit.items.Table:
+        """Return the blood pressure as a string for toml serialization."""
 
 @dataclass
-class EmbolicVascularOcclusion(TomlWriter):
-    """Embolic Vascular Occlusion details."""
-    peripheral: str
-    cerebro_vascular: str
-    def __post_init__(self) -> None: ...
-
-@dataclass
-class AntiplateletTherapy(TomlWriter):
+class AntiplateletTherapy:
     """Antiplatelet Therapy details."""
     aspirin_plus_dual_antiplatelet: str
     aspirin_plus_low_dose_doac: str
     aspirin: str
     marcumar_falithrom: str
-    def __post_init__(self) -> None: ...
+    def as_toml(self) -> tomlkit.items.Table:
+        """Return the antiplatelet therapy as a string for toml serialization."""
 
 @dataclass
-class Diuretics(TomlWriter):
+class Diuretics:
     """Diuretics details."""
-    loop_diuretics: str
-    torasemide: str
-    furosemide: str
-    thiazide_diuretics: str
+    loop_diuretics: bool
+    torasemide: Drug
+    furosemide: Drug
+    thiazide_diuretics: Drug
     def __post_init__(self) -> None: ...
+    def as_toml(self) -> tomlkit.items.Table:
+        """Return the diuretics as a string for toml serialization."""
 
 @dataclass
-class Statins(TomlWriter):
+class Statins:
     """Statins details."""
-    fluvastatin: str
-    pravastatin: str
-    simvastatin: str
-    atorvastatin: str
-    lovastatin: str
-    rosuvastatin: str
-    def __post_init__(self) -> None: ...
+    fluvastatin: bool
+    pravastatin: bool
+    simvastatin: bool
+    atorvastatin: bool
+    lovastatin: bool
+    rosuvastatin: bool
+    def as_toml(self) -> tomlkit.items.Table:
+        """Return the statins as a string for toml serialization."""
 
 @dataclass
-class Cholesterol(TomlWriter):
+class Cholesterol:
     """Cholesterol details."""
-    total: float
-    hdl: float
-    ldl: float
-    def __post_init__(self) -> None: ...
+    total: int
+    hdl: int
+    ldl: int
+    def as_toml(self) -> tomlkit.items.Table:
+        """Return the cholesterol as a string for toml serialization."""
 T = TypeVar('T')
 
 class Validator(Generic[T]):
@@ -98,37 +126,38 @@ def range_validated_field(min_value: T, max_value: T, only_warning: bool = False
 def validated_field(type: T, validator: Validator[T]) -> None:
     """Return a field with a custom validator."""
 
-class Sex(TomlWriter):
+class _Sex(Enum):
     """Handles the patient's sex."""
-    class _Sex(Enum):
-        Male: str
-        Female: str
-        Other: str
-    sex: Incomplete
-    def __init__(self, value: Literal['Male', 'Female', 'Other']) -> None: ...
-    def as_string(self) -> str:
-        """Convert to string representation for toml serialization."""
+    Male: str
+    Female: str
+    Other: str
+    def as_toml(self) -> str:
+        """Return the sex as a string for toml serialization."""
+
+Sex: Incomplete
 Height = int
 Weight = int
 
-class Region(TomlWriter):
+@dataclass
+class Region:
     """Region of the patient."""
-    region: Incomplete
-    def __init__(self, region: str) -> None: ...
+    region: str
     @staticmethod
     def get_region(region: country.CountryName) -> Self | None:
         """Return the region from country name."""
     @staticmethod
     def from_country_code(country_code: country.CountryCode) -> Self | None:
         """Return the region from a country code."""
+    def as_toml(self) -> str:
+        """Return the region as a string for toml serialization."""
 
 class SmokingStatus(Enum):
     """Smoking status of the patient."""
     Never: str
     Former: str
     Current: str
-    def as_string(self) -> str:
-        """Convert to string representation for toml serialization."""
+    def as_toml(self) -> str:
+        """Return the smoking status as a string for toml serialization."""
 
 @dataclass
 class MaybeUnknown(Generic[T]):
@@ -137,8 +166,63 @@ class MaybeUnknown(Generic[T]):
     This is to signal that a None value is not equivalent to a `No` value.
     """
     data: T | None
-    def as_string(self) -> str:
-        """Convert to string representation for toml serialization."""
+    def as_toml(self) -> Any:
+        """Return the data as a string for toml serialization."""
+
+@dataclass
+class Dob:
+    """Date of Birth of the patient."""
+    dob: date
+    def __post_init__(self) -> None: ...
+    def as_toml(self) -> str:
+        """Return the date of birth as a string for toml serialization."""
+
+class _Ethnicity(Enum):
+    """Ethnicity of the patient.
+
+    Will be filled dynamically from resources/data/ethnicities.txt.
+    """
+    def as_toml(self) -> str:
+        """Append to a toml document."""
+
+class Ethnicity: ...
+
+rm: Incomplete
+ethnicities: Incomplete
+
+@dataclass
+class HeartInsufficiency:
+    """Heart Insufficiency details."""
+    class NyhaStage(Enum):
+        """NYHA Stage of Heart Insufficiency."""
+        StageI = ...
+        StageII = ...
+        StageIII = ...
+        StageIV = ...
+    first_diagnosis: date
+    treatment_in_hospital: MaybeUnknown[bool]
+    nyha_stage: NyhaStage
+    def __post_init__(self) -> None: ...
+    def as_toml(self) -> tomlkit.items.Table:
+        """Return the heart insufficiency as a string for toml serialization."""
+
+@dataclass
+class EmbolicVascularOcclusion:
+    """Embolic Vascular Occlusion details."""
+    peripheral: MaybeUnknown[bool]
+    cerebro_vascular: MaybeUnknown[bool]
+    def __post_init__(self) -> None: ...
+    def as_toml(self) -> tomlkit.items.Table:
+        """Return the embolic vascular occlusion as a string for toml serialization."""
+
+def dataclass_field_name(obj, _field: str) -> str:
+    """Return the name of the field in the dataclass."""
+def dataclass_field_type_generic(obj, _field: str):
+    """Return the type of the field in the dataclass generics."""
+def convert_to_maybe_unknown(obj, _field: str, value) -> None:
+    """Convert a field to a MaybeUnknown object if it was defined as such."""
+def check_all_maybe_unknown(obj) -> None:
+    """Check and set all fields to MaybeUnknown if they were defined as such."""
 
 @dataclass
 class Parameters:
@@ -147,64 +231,66 @@ class Parameters:
     The Attributes are the parameters that are used to calculate the risk of a patient.
     These get validated post initialization.
     """
+    dob: Dob
     sex: Sex
     region: Region
+    ethnicity: MaybeUnknown[Ethnicity]
     smoking_status: SmokingStatus
     arterial_hypertonia: MaybeUnknown[bool]
     blood_pressure: BloodPressure
     diabetis_mellitus: MaybeUnknown[bool]
-    alcohol_consumption: bool
-    time_since_first_event: float
-    coronal_heart_disease: bool
-    myokardial_infarction: bool
-    heart_insufficiency: HeartInsufficiency
+    alcohol_consumption: MaybeUnknown[bool]
+    time_since_first_event: int
+    coronal_heart_disease: MaybeUnknown[bool]
+    myokardial_infarction: MaybeUnknown[bool]
+    heart_insufficiency: MaybeUnknown[HeartInsufficiency]
     lvef: int
-    atrial_fibrillation: bool
-    pavk: bool
-    embolic_vascular_occlusion: EmbolicVascularOcclusion
-    stroke: bool
-    tia: datetime
-    cerebral_hemorrhage: bool
-    aortic_plaques: bool
-    abdominal_aortic_aneurysm: bool
-    pulmonary_embolism: bool
-    stattgehabter_blutungen: bool
-    chronische_niereninsuffizienz: bool
-    chronische_lungenerkrankung: bool
-    chronische_leberinsuffizienz: bool
-    kardiale_deviceimplantation: bool
+    atrial_fibrillation: MaybeUnknown[bool]
+    pavk: MaybeUnknown[bool]
+    embolic_vascular_occlusion: MaybeUnknown[EmbolicVascularOcclusion]
+    stroke: MaybeUnknown[bool]
+    tia: MaybeUnknown[bool]
+    cerebral_hemorrhage: MaybeUnknown[bool]
+    aortic_plaques: MaybeUnknown[bool]
+    abdominal_aortic_aneurysm: MaybeUnknown[bool]
+    pulmonary_embolism: MaybeUnknown[bool]
+    previous_bleeding: MaybeUnknown[bool]
+    chronic_kidney_insufficiency: MaybeUnknown[bool]
+    chronic_lung_disease: MaybeUnknown[bool]
+    chronic_liver_disease: MaybeUnknown[bool]
+    cardiac_device_implantation: MaybeUnknown[bool]
     antiplatelet_therapy: AntiplateletTherapy
-    ace_inhibitor: bool
-    angiotensin_receptor_blocker: bool
-    mineralocorticoid_receptor_antagonist: bool
-    sacubitril_valsartan: bool
-    sglt_inhibitor: bool
-    beta_blocker: bool
+    ace_inhibitor: Drug
+    angiotensin_receptor_blocker: Drug
+    mineralocorticoid_receptor_antagonist: Drug
+    sacubitril_valsartan: Drug
+    sglt_inhibitor: Drug
+    beta_blocker: Drug
     diuretics: Diuretics
-    calcium_channel_blocker: bool
-    statins: Statins
-    ezetimibe: bool
-    pcsk9_inhibitor: bool
-    sodium: float
-    creatinine: float
-    egfr: float
-    cystatin_c: float
-    gdf_15: float
-    total_bilirubin: float
-    alt: float
-    ast: float
-    troponin_t_hs_ctnt: float
-    nt_probnp: float
-    st2: float
-    hs_crp: float
+    calcium_channel_blocker: Drug
+    statins: Statins | None
+    ezetimibe: int
+    pcsk9_inhibitor: Drug
+    sodium: int
+    creatinine: int
+    egfr: int
+    cystatin_c: int
+    gdf_15: int
+    total_bilirubin: int
+    alt: int
+    ast: int
+    troponin_t_hs_ctnt: int
+    nt_probnp: int
+    st2: int
+    hs_crp: int
     cholesterol: Cholesterol
-    hemoglobin: float
-    age: RangeValidator[int] = ...
+    hemoglobin: int
     height: RangeValidator[Height] = ...
     weight: RangeValidator[Weight] = ...
     bmi: RangeValidator[int] = ...
     def __post_init__(self) -> None:
         """Post initialization validation."""
+    def apply_validators(self, _field, value) -> None: ...
     def as_string(self) -> str:
         """Return the parameters as a string for Toml Serialization."""
 

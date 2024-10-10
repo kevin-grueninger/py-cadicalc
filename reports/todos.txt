@@ -1,5 +1,5 @@
-cadicalc\file.py:197: TODO implement loaders and validators
-cadicalc\file.py:432: TODO implement Table data format
+cadicalc\file.py:215: TODO implement loaders and validators
+cadicalc\file.py:555: TODO implement Table data format
 cadicalc\patient.py:22: TODO implement
 cadicalc\resource.py:103: TODO ADD TYPE HINTS
 cadicalc\gui\gui.py:82: TODO remove dummy data
