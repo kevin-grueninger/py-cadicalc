@@ -88,11 +88,12 @@ class RangeValidator(Generic[T], Validator[T]):
     """Validates data within a range."""
     min_value: Incomplete
     max_value: Incomplete
-    def __init__(self, min_value: T, max_value: T) -> None: ...
+    only_warning: Incomplete
+    def __init__(self, min_value: T, max_value: T, only_warning: bool = False) -> None: ...
     def validate(self, value: T) -> ValueError | None:
         """Validate the data."""
 
-def range_validated_field(min_value: T, max_value: T) -> T:
+def range_validated_field(min_value: T, max_value: T, only_warning: bool = False) -> T:
     """Return a field with a range validator."""
 def validated_field(type: T, validator: Validator[T]) -> None:
     """Return a field with a custom validator."""
@@ -121,6 +122,24 @@ class Region(TomlWriter):
     def from_country_code(country_code: country.CountryCode) -> Self | None:
         """Return the region from a country code."""
 
+class SmokingStatus(Enum):
+    """Smoking status of the patient."""
+    Never: str
+    Former: str
+    Current: str
+    def as_string(self) -> str:
+        """Convert to string representation for toml serialization."""
+
+@dataclass
+class MaybeUnknown(Generic[T]):
+    """Holds data that might be unknown.
+
+    This is to signal that a None value is not equivalent to a `No` value.
+    """
+    data: T | None
+    def as_string(self) -> str:
+        """Convert to string representation for toml serialization."""
+
 @dataclass
 class Parameters:
     """Class for handling parameters from a CSV file.
@@ -129,12 +148,11 @@ class Parameters:
     These get validated post initialization.
     """
     sex: Sex
-    bmi: float
     region: Region
-    smoking_status: str
-    arterial_hypertonia: str
+    smoking_status: SmokingStatus
+    arterial_hypertonia: MaybeUnknown[bool]
     blood_pressure: BloodPressure
-    diabetis_mellitus: bool
+    diabetis_mellitus: MaybeUnknown[bool]
     alcohol_consumption: bool
     time_since_first_event: float
     coronal_heart_disease: bool
@@ -184,6 +202,7 @@ class Parameters:
     age: RangeValidator[int] = ...
     height: RangeValidator[Height] = ...
     weight: RangeValidator[Weight] = ...
+    bmi: RangeValidator[int] = ...
     def __post_init__(self) -> None:
         """Post initialization validation."""
     def as_string(self) -> str:

@@ -5,6 +5,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from enum import Enum
 from os import PathLike
+from types import NoneType
 from typing import Literal, Self, TypeVar
 
 import pycountry_convert
@@ -209,21 +210,24 @@ class Validator(Generic[T]):
 class RangeValidator(Generic[T], Validator[T]):
     """Validates data within a range."""
 
-    def __init__(self, min_value: T, max_value: T):
+    def __init__(self, min_value: T, max_value: T, only_warning: bool = False):
         self.min_value = min_value
         self.max_value = max_value
+        self.only_warning = only_warning
 
     def validate(self, value: T) -> ValueError | None:
         """Validate the data."""
         if not (self.min_value <= value <= self.max_value):
-            raise ValueError(f"Value {value} not in range {self.min_value} - {self.max_value}")
+            logging.warning("Value %s not in range %s - %s", value, self.min_value, self.max_value)
+            if not self.only_warning:
+                raise ValueError(f"Value {value} not in range {self.min_value} - {self.max_value}")
 
 
-def range_validated_field(min_value: T, max_value: T) -> T:
+def range_validated_field(min_value: T, max_value: T, only_warning: bool = False) -> T:
     """Return a field with a range validator."""
     return field(
         default=None,
-        metadata={"validator": (RangeValidator[type](min_value, max_value))},
+        metadata={"validator": (RangeValidator[type](min_value, max_value, only_warning))},
     )
 
 
@@ -285,6 +289,41 @@ class Region(TomlWriter):
         return Region.get_region(name)
 
 
+class SmokingStatus(Enum):
+    """Smoking status of the patient."""
+
+    Never = "Never"
+    Former = "Former"  # > 6 months
+    Current = "Current"
+
+    def __str__(self) -> str:
+        return self.value
+
+    def as_string(self) -> str:
+        """Convert to string representation for toml serialization."""
+        return self.value
+
+
+@dataclass
+class MaybeUnknown(Generic[T]):
+    """Holds data that might be unknown.
+
+    This is to signal that a None value is not equivalent to a `No` value.
+    """
+
+    data: T | None
+
+    def __str__(self) -> str:
+        if self.data is None:
+            return "Unknown"
+        else:
+            return str(self.data)
+
+    def as_string(self) -> str:
+        """Convert to string representation for toml serialization."""
+        return str(self)
+
+
 @dataclass
 class Parameters:
     """Class for handling parameters from a CSV file.
@@ -294,12 +333,12 @@ class Parameters:
     """
 
     sex: Sex
-    bmi: float
+    # The region the patient lives in
     region: Region
-    smoking_status: str
-    arterial_hypertonia: str
+    smoking_status: SmokingStatus
+    arterial_hypertonia: MaybeUnknown[bool]
     blood_pressure: BloodPressure
-    diabetis_mellitus: bool
+    diabetis_mellitus: MaybeUnknown[bool]
     alcohol_consumption: bool
     time_since_first_event: float
     coronal_heart_disease: bool
@@ -355,6 +394,13 @@ class Parameters:
     weight: RangeValidator[Weight] = range_validated_field(  # noqa: RUF009
         0, 800
     )  # only for sanity check
+    # Body mass index in kg/m^2
+    # calculated from weight and height
+    # the lowest range is 10, the highest is 200
+    # a value below 10 is considered incompatible with life
+    # the highest value recorded is 186, we add a bit of a buffer
+    # if someone wants to go for a new record
+    bmi: RangeValidator[int] = range_validated_field(10, 200)  # noqa: RUF009
 
     def __post_init__(self) -> None:
         """Post initialization validation."""
@@ -364,6 +410,16 @@ class Parameters:
             ) is not None:
                 validator.validate(value)
                 self.__dict__[_field] = value
+
+            # convert all MaybeUnknown values to MaybeUnknown objects
+            if self.__dataclass_fields__[_field].type.__name__ == MaybeUnknown.__name__:  # pylint: disable=no-member
+                maybe_unknown_type = self.__dataclass_fields__[_field].type.__args__[0]  # pylint: disable=no-member
+                if value is None and maybe_unknown_type is not NoneType:
+                    self.__dict__[_field] = MaybeUnknown[maybe_unknown_type](None)
+                else:
+                    self.__dict__[_field] = MaybeUnknown[maybe_unknown_type](
+                        maybe_unknown_type(value)
+                    )
 
     def __str__(self) -> str:
         return "\n".join([f"{key} = {value}" for key, value in self.__dataclass_fields__.items()])  # pylint: disable=no-member
@@ -407,16 +463,16 @@ if __name__ == "__main__":
     import tomlkit as toml
 
     default_parameters = Parameters(
-        age=0,
+        age=45,
         sex=Sex.Male,
-        height=0.0,
-        weight=0.0,
-        bmi=0,
+        height=180.0,
+        weight=80.0,
+        bmi=200,
         region="DE",
-        smoking_status="",
-        arterial_hypertonia="",
+        smoking_status=SmokingStatus.Former,
+        arterial_hypertonia=None,
         blood_pressure=BloodPressure(0, 0),
-        diabetis_mellitus=False,
+        diabetis_mellitus=None,
         alcohol_consumption=False,
         time_since_first_event=0.0,
         coronal_heart_disease=False,
@@ -473,7 +529,10 @@ if __name__ == "__main__":
             try:
                 d[key] = value
             except toml.exceptions.ConvertError:
-                d[key] = value.as_string()
+                if hasattr(value, "as_string"):
+                    d[key] = value.as_string()
+                else:
+                    d[key] = str(value)
 
     # save a default parameters object to a toml file
     with open("parameters.toml", "w", encoding="utf-8") as file:
