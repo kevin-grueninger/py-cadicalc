@@ -45,7 +45,7 @@ repos:
         name: Run tools/make_stubs.py
         entry: python tools/make_stubs.py
         language: python
-        pass_filenames: false
+        pass_filenames: true
         stages: [commit]
         types: [python]
   - repo: local
