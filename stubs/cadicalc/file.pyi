@@ -4,9 +4,10 @@ from cadicalc.config import Config as Config
 from cadicalc.patient import Patient as Patient
 from dataclasses import dataclass
 from datetime import datetime
+from enum import Enum
 from os import PathLike
 from tomlkit import TOMLDocument
-from typing import Self, TypeVar
+from typing import Literal, Self, TypeVar
 from typing_extensions import Generic
 
 class TomlWriter:
@@ -97,19 +98,15 @@ def validated_field(type: T, validator: Validator[T]) -> None:
     """Return a field with a custom validator."""
 
 class Sex(TomlWriter):
-    """Tagged union for the patient's sex."""
-    class Male:
-        """Denotes Male sex."""
-    class Female:
-        """Denotes Female sex."""
-    @dataclass
-    class Other:
-        """Denotes all other."""
-        name: str
-    Male = Male
-    Female = Female
-    Other = Other
-    def __init__(self) -> None: ...
+    """Handles the patient's sex."""
+    class _Sex(Enum):
+        Male: str
+        Female: str
+        Other: str
+    sex: Incomplete
+    def __init__(self, value: Literal['Male', 'Female', 'Other']) -> None: ...
+    def as_string(self) -> str:
+        """Convert to string representation for toml serialization."""
 Height = int
 Weight = int
 

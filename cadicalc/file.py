@@ -3,8 +3,9 @@
 import logging
 from dataclasses import dataclass, field
 from datetime import datetime
+from enum import Enum
 from os import PathLike
-from typing import Self, TypeVar
+from typing import Literal, Self, TypeVar
 
 import pycountry_convert
 from tomlkit import TOMLDocument
@@ -232,34 +233,29 @@ def validated_field(type: T, validator: Validator[T]) -> None:
 
 
 class Sex(TomlWriter):
-    """Tagged union for the patient's sex."""
+    """Handles the patient's sex."""
 
-    class Male:
-        """Denotes Male sex."""
+    class _Sex(Enum):
+        Male = "Male"
+        Female = "Female"
+        Other = "Other"
 
-        pass
-
-    class Female:
-        """Denotes Female sex."""
-
-        pass
-
-    @dataclass
-    class Other:
-        """Denotes all other."""
-
-        name: str
-
-    Male = Male
-    Female = Female
-    Other = Other
-
-    def __init__(self):
-        super().__init__(title="Sex")
-        self.toml_data["sex"] = self.__class__.__name__
+    def __init__(self, value: Literal["Male", "Female", "Other"]):
+        self.sex = Sex._Sex(value)
+        TomlWriter.__init__(self, title=None)
+        self.toml_data["sex"] = self.sex.value
 
     def __str__(self) -> str:
-        return self.__class__.__name__
+        return self.sex.value
+
+    def as_string(self) -> str:
+        """Convert to string representation for toml serialization."""
+        return self.sex.value
+
+
+Sex.Male = Sex("Male")
+Sex.Female = Sex("Female")
+Sex.Other = Sex("Other")
 
 
 Height = int  # in cm
