@@ -17,6 +17,7 @@ dependencies = [
     "pandas==2.2.2",
     "openpyxl==3.1.5",
     "tomlkit==0.13.2",
+    "pycountry-convert==0.7.2",
 ]
 
 [project.urls]

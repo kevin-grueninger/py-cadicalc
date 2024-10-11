@@ -2,47 +2,81 @@
 
 import QtQuick 2.15
 import QtQuick.Controls 2.15
+import QtQuick.Layouts 1.15
 
 Rectangle {
     id: patientInfo
 
+    property var patient: null
+
     width: 10
     height: 10
 
-    Column {
-        id: patientInfoColumn
+    Component {
+        id: patientInfoComponent
 
-        spacing: 10
+        Column {
+            id: patientInfoColumn
 
-        Text {
-            id: patientName
+            spacing: 10
 
-            text: "Name: " + patient.name
-            font.bold: true
-        }
+            Text {
+                id: patientName
 
-        Text {
-            id: patientAge
+                text: patient ? "Name: " + patient.name : "Unknown"
+                font.bold: true
+            }
 
-            text: "Age: " + patient.age
-        }
+            Text {
+                id: patientAge
 
-        Text {
-            id: patientGender
+                text: patient ? "Age: " + patient.age : "Unknown"
+            }
 
-            text: "Gender: " + patient.gender
-        }
+            Text {
+                id: patientGender
 
-        Text {
-            id: patientDob
+                text: patient ? "Gender: " + patient.gender : "Unknown"
+            }
 
-            text: "Date of Birth: " + patient.dob
-        }
+            Text {
+                id: patientDob
 
-        Text {
-            id: patientWeight
+                text: patient ? "Date of Birth: " + patient.dob : "Unknown"
+            }
 
-            text: "Weight: " + patient.weight
+            Text {
+                id: patientWeight
+
+                text: patient ? "Weight: " + patient.weight : "Unknown"
+            }
+
+            RowLayout {
+                width: patientInfoColumn.width
+                spacing: 10
+
+                Button {
+                    text: "Calculate CHA₂DS₂-VASc"
+                    Layout.fillWidth: true
+                }
+
+                Button {
+                    text: "Calculate BCN-BIO"
+                    Layout.fillWidth: true
+                }
+
+                Button {
+                    text: "Calculate SMART"
+                    Layout.fillWidth: true
+                }
+
+                Button {
+                    text: "Calculate SMART-2"
+                    Layout.fillWidth: true
+                }
+
+            }
+
         }
 
     }
@@ -50,9 +84,9 @@ Rectangle {
     Loader {
         id: patientLoader
 
-        sourceComponent: patientInfoColumn
+        sourceComponent: patientInfoComponent
         onLoaded: {
-            patientName.text = patient.name;
+            patientName.text = "Name: " + patient.name;
             patientAge.text = "Age: " + patient.age;
             patientGender.text = "Gender: " + patient.gender;
             patientDob.text = "Date of Birth: " + patient.dob;

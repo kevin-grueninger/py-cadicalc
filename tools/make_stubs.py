@@ -1,39 +1,38 @@
-"""This script generates stub files for the 'cadicalc' module."""
+"""This script generates stub files for the 'cadicalc' module if there are staged files."""
 
 import subprocess
 import sys
 
+# Check for staged files
+result = subprocess.run(["git", "diff", "--name-only", "--cached"], capture_output=True, text=True)
 
-def is_in_cadicalc_module(file_path: str) -> bool:
-    """Check if the file is in the 'cadicalc' module."""
-    return "cadicalc" in file_path
+staged_files = result.stdout.strip().split("\n")
 
-
-def main(files: list[str]) -> None:
-    """Generate stub files for the given files."""
-    for file in files:
-        print("Generating stubs for", file)  # noqa: T201
-        if is_in_cadicalc_module(file):
-            subprocess.run(
-                [
-                    "stubgen",
-                    "-m",
-                    file,
-                    "--ignore-errors",
-                    "--include-docstrings",
-                    "--no-analysis",
-                    "-o",
-                    "stubs/",
-                ]
-            )
-        else:
-            print(f"Skipping {file}: Not in 'cadicalc' module")  # noqa: T201
-
-
-if __name__ == "__main__":
-    if len(sys.argv) < 2:
-        print("Usage: python make_stubs.py <file1> <file2> ...")  # noqa: T201
-        sys.exit(1)
-
-    files = sys.argv[1:]
-    main(files)
+if staged_files and any("cadicalc" in file for file in staged_files):
+    # Generates stub files for the 'cadicalc' module.
+    subprocess.run(
+        [
+            "stubgen",
+            "-p",
+            "cadicalc",
+            "--ignore-errors",
+            "--include-docstrings",
+            "--no-analysis",
+            "-o",
+            "stubs/",
+        ]
+    )
+else:
+    # Run stubgen on all files in the 'cadicalc' module if there are no staged files.
+    subprocess.run(
+        [
+            "stubgen",
+            "-p",
+            "cadicalc",
+            "--ignore-errors",
+            "--include-docstrings",
+            "--no-analysis",
+            "-o",
+            "stubs/",
+        ]
+    )

@@ -42,3 +42,23 @@ class PatientInfo(QObject):
     """The patient information model."""
     def name(self) -> str:
         """The name of the patient."""
+
+class ChadsVascBridge(QObject):
+    """The bridge for the CHA₂DS₂-VASc score."""
+    def calculateScore(self) -> None:
+        """Calculate the CHA₂DS₂-VASc score."""
+
+class BcnBioBridge(QObject):
+    """The bridge for the BCN-BIO score."""
+    def calculateScore(self) -> None:
+        """Calculate the BCN-BIO score."""
+
+class SmartBridge(QObject):
+    """The bridge for the SMART score."""
+    def calculateScore(self) -> None:
+        """Calculate the SMART score."""
+
+class Smart2Bridge(QObject):
+    """The bridge for the SMART-2 score."""
+    def calculateScore(self) -> None:
+        """Calculate the SMART-2 score."""
