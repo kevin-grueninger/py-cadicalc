@@ -13,6 +13,7 @@ import cadicalc.gui.gui as gui
 import cadicalc.gui.table as table
 import cadicalc.resource as resource
 from cadicalc.config import Config
+from cadicalc.gui.gui import BcnBioBridge, ChadsVascBridge, Smart2Bridge, SmartBridge
 from cadicalc.gui.log import LogModel
 
 
@@ -61,10 +62,19 @@ def run_cadicalc(config: Config) -> Never:
     topbar_bridge = gui.TopbarBridge()
     tablerow_bridge = gui.TableRowBridge()
     patient_data_model = table.PatientDataModel()
+    chadsVascBridge = ChadsVascBridge()
+    bcnBioBridge = BcnBioBridge()
+    smartBridge = SmartBridge()
+    smart2Bridge = Smart2Bridge()
+
     engine.rootContext().setContextProperty("mainBridge", main_bridge)
     engine.rootContext().setContextProperty("topbarBridge", topbar_bridge)
     engine.rootContext().setContextProperty("tableRowBridge", tablerow_bridge)
     engine.rootContext().setContextProperty("patientDataModel", patient_data_model)
+    engine.rootContext().setContextProperty("chadsVascBridge", chadsVascBridge)
+    engine.rootContext().setContextProperty("bcnBioBridge", bcnBioBridge)
+    engine.rootContext().setContextProperty("smartBridge", smartBridge)
+    engine.rootContext().setContextProperty("smart2Bridge", smart2Bridge)
 
     # load row data from parameters.toml
     try:

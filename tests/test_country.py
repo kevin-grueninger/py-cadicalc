@@ -2,32 +2,32 @@
 
 import pytest
 
-from cadicalc.country import CountryName, country_to_region
+import cadicalc.country
 
 
 def test_country_to_region_germany() -> None:
     """Test country_to_region function with Germany."""
-    country = CountryName("Germany")
-    subregion = country_to_region(country)
+    country = cadicalc.country.CountryName("Germany")
+    subregion = cadicalc.country.country_to_region(country)
     assert subregion == "Western Europe"
 
 
 def test_country_to_region_france() -> None:
     """Test country_to_region function with France."""
-    country = CountryName("France")
-    subregion = country_to_region(country)
+    country = cadicalc.country.CountryName("France")
+    subregion = cadicalc.country.country_to_region(country)
     assert subregion == "Western Europe"
 
 
 def test_country_to_region_usa() -> None:
     """Test country_to_region function with USA."""
-    country = CountryName("United States of America")
-    subregion = country_to_region(country)
+    country = cadicalc.country.CountryName("United States of America")
+    subregion = cadicalc.country.country_to_region(country)
     assert subregion == "Northern America"
 
 
 def test_country_to_region_invalid() -> None:
     """Test country_to_region function with an invalid country."""
-    country = CountryName("Atlantis")
+    country = cadicalc.country.CountryName("Atlantis")
     with pytest.raises(KeyError):
-        country_to_region(country)
+        cadicalc.country.country_to_region(country)

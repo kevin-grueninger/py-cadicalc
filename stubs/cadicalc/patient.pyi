@@ -155,7 +155,7 @@ class Region:
     """Region of the patient."""
     region: str
     @staticmethod
-    def get_region(region: country.CountryName) -> Self | None:
+    def get_region(region: country.Country) -> Self | None:
         """Return the region from country name."""
     @staticmethod
     def from_country_code(country_code: country.CountryCode) -> Self | None:

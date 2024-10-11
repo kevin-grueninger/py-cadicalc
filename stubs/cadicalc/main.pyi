@@ -1,6 +1,7 @@
 import logging
 from _typeshed import Incomplete
 from cadicalc.config import Config as Config
+from cadicalc.gui.gui import BcnBioBridge as BcnBioBridge, ChadsVascBridge as ChadsVascBridge, Smart2Bridge as Smart2Bridge, SmartBridge as SmartBridge
 from cadicalc.gui.log import LogModel as LogModel
 from typing import Never
 

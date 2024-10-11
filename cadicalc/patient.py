@@ -315,7 +315,7 @@ class Region:
     region: str
 
     @staticmethod
-    def get_region(region: country.CountryName) -> Self | None:
+    def get_region(region: country.Country) -> Self | None:
         """Return the region from country name."""
         return Region(country.country_to_region(region))
 

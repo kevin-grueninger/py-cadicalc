@@ -7,6 +7,8 @@ from pathlib import Path
 
 from PySide6.QtCore import Property, QObject, Slot
 
+import cadicalc.logic as logic
+import cadicalc.patient as patient
 import cadicalc.resource as resource
 
 # package root dir of cadicalc
@@ -95,3 +97,51 @@ class PatientInfo(QObject):
     def name(self) -> str:
         """The name of the patient."""
         return "John Doe"
+
+
+class ChadsVascBridge(QObject):
+    """The bridge for the CHA₂DS₂-VASc score."""
+
+    @Slot()
+    def calculateScore(self) -> None:
+        """Calculate the CHA₂DS₂-VASc score."""
+        logging.debug("Calculating CHA₂DS₂-VASc Score")
+        _patient = patient.Patient()  # Replace with actual patient data
+        score = logic.chads_vasc(_patient)
+        logging.debug(f"CHA₂DS₂-VASc Score: {score}")
+
+
+class BcnBioBridge(QObject):
+    """The bridge for the BCN-BIO score."""
+
+    @Slot()
+    def calculateScore(self) -> None:
+        """Calculate the BCN-BIO score."""
+        logging.debug("Calculating BCN-BIO Score")
+        _patient = patient.Patient()  # Replace with actual patient data
+        score = logic.bcn_bio(_patient)
+        logging.debug(f"BCN-BIO Score: {score}")
+
+
+class SmartBridge(QObject):
+    """The bridge for the SMART score."""
+
+    @Slot()
+    def calculateScore(self) -> None:
+        """Calculate the SMART score."""
+        logging.debug("Calculating SMART Score")
+        _patient = patient.Patient()  # Replace with actual patient data
+        score = logic.smart(_patient)
+        logging.debug(f"SMART Score: {score}")
+
+
+class Smart2Bridge(QObject):
+    """The bridge for the SMART-2 score."""
+
+    @Slot()
+    def calculateScore(self) -> None:
+        """Calculate the SMART-2 score."""
+        logging.debug("Calculating SMART-2 Score")
+        _patient = patient.Patient()  # Replace with actual patient data
+        score = logic.smart2(_patient)
+        logging.debug(f"SMART-2 Score: {score}")
