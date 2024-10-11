@@ -1,4 +1,4 @@
-__all__ = ['config', 'file', 'graph', 'gui', 'main', 'patient', 'resource', 'country', 'gui/gui', 'gui/table']
+__all__ = ['config', 'file', 'graph', 'gui', 'main', 'patient', 'resource', 'country', 'gui']
 
 # Names in __all__ with no definition:
 #   config
@@ -6,8 +6,7 @@ __all__ = ['config', 'file', 'graph', 'gui', 'main', 'patient', 'resource', 'cou
 #   file
 #   graph
 #   gui
-#   gui/gui
-#   gui/table
+#   gui
 #   main
 #   patient
 #   resource

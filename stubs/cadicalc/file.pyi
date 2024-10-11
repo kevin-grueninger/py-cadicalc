@@ -1,5 +1,5 @@
-import cadicalc.config as config
-import cadicalc.patient as patient
+from cadicalc.config import Config as Config
+from cadicalc.patient import Patient as Patient
 from os import PathLike
 from tomlkit.items import Array, Item, Table
 from typing import Self
@@ -13,11 +13,11 @@ class XslxData:
     def import_xslx(filename: PathLike[str]) -> Self | None:
         """Import data from an XSLX file."""
 
-def import_patient_data(filename: PathLike[str]) -> patient.Patient | None:
+def import_patient_data(filename: PathLike[str]) -> Patient | None:
     """Import patient data from a file.
 
     Delegates to the appropriate import function based on the file extension
     or type.
     """
-def save_patient_data(patient: patient.Patient, config: config.Config) -> OSError | None:
+def save_patient_data(patient: Patient, config: Config) -> OSError | None:
     """Save the patiend data to a toml file."""
