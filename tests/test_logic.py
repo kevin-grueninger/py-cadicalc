@@ -2,10 +2,13 @@
 
 from datetime import date
 
-import cadicalc.patient as patient
+from pytest import fixture
+
+from cadicalc.patient.patient import Parameters
 
 
-def parameters_vasc() -> patient.Parameters:
+@fixture
+def parameters_vasc() -> Parameters:
     """Return a Parameters object for CHA₂DS₂-VASc score calculation."""
     from cadicalc.patient import (
         AntiplateletTherapy,
@@ -23,7 +26,7 @@ def parameters_vasc() -> patient.Parameters:
         Statins,
     )
 
-    return patient.Parameters(
+    return Parameters(
         dob=Dob(date(1994, 8, 18)),
         sex=Sex.Male,
         ethnicity=Ethnicity.Europe,
@@ -88,31 +91,31 @@ def parameters_vasc() -> patient.Parameters:
     )
 
 
-def test_chads_vasc_low_risk() -> None:
+def test_chads_vasc_low_risk(parameters: Parameters) -> None:
     """Test the CHA₂DS₂-VASc score calculation for a low risk patient."""
     pass
 
 
-def test_chads_vasc_intermediate_risk() -> None:
+def test_chads_vasc_intermediate_risk(parameters: Parameters) -> None:
     """Test the CHA₂DS₂-VASc score calculation for an intermediate risk patient."""
     pass
 
 
-def test_chads_vasc_high_risk() -> None:
+def test_chads_vasc_high_risk(parameters: Parameters) -> None:
     """Test the CHA₂DS₂-VASc score calculation for a high risk patient."""
     pass
 
 
-def test_chads_vasc_age_75() -> None:
+def test_chads_vasc_age_75(parameters: Parameters) -> None:
     """Test the CHA₂DS₂-VASc score calculation for a patient aged 75."""
     pass
 
 
-def test_chads_vasc_age_65_74() -> None:
+def test_chads_vasc_age_65_74(parameters: Parameters) -> None:
     """Test the CHA₂DS₂-VASc score calculation for a patient aged 65-74."""
     pass
 
 
-def test_chads_vasc_female() -> None:
+def test_chads_vasc_female(parameters: Parameters) -> None:
     """Test the CHA₂DS₂-VASc score calculation."""
     pass

@@ -6,8 +6,6 @@ import json
 from enum import Enum
 from typing import NewType
 
-import cadicalc.resource as resource
-
 
 class SubregionNames(Enum):
     """Subregion names according to https://unstats.un.org/unsd/methodology/m49/overview/.
@@ -37,6 +35,8 @@ class Country(Enum):
 
 
 with open("resources/countries/countries.json") as f:
+    import cadicalc.resource as resource
+
     doc = json.load(f)
 
     # Extract region names

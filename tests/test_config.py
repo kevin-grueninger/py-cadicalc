@@ -2,11 +2,11 @@
 
 import os
 
-from cadicalc.config import Config
-
 
 def test_config_from_dict() -> None:
     """Test creating a Config object from a dictionary."""
+    from cadicalc.config import Config
+
     data = {
         "DEFAULT_SAVE_PATH": "my_save_path",
         "AUTOSAVE_INTERVAL": 300,
@@ -34,6 +34,8 @@ def test_config_from_dict() -> None:
 
 def test_config_from_toml() -> None:
     """Test creating a Config object from a TOML file."""
+    from cadicalc.config import Config
+
     try:
         # create a dummy config.toml file
         config_file = "test_dummy_config.toml"

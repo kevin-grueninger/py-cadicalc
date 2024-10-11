@@ -7,7 +7,7 @@ from datetime import date
 from enum import Enum
 from typing import Any, Generic, Self, TypeVar
 
-T = TypeVar('T')
+T = TypeVar("T")
 
 @dataclass
 class MaybeUnknown(Generic[T]):
@@ -15,6 +15,7 @@ class MaybeUnknown(Generic[T]):
 
     This is to signal that a None value is not equivalent to a `No` value.
     """
+
     data: T | None
     def as_toml(self) -> Any:
         """Return the data as a string for toml serialization."""
@@ -27,6 +28,7 @@ class Validator(Generic[T]):
 
 class RangeValidator(Generic[T], Validator[T]):
     """Validates data within a range."""
+
     min_value: Incomplete
     max_value: Incomplete
     only_warning: Incomplete
@@ -36,19 +38,25 @@ class RangeValidator(Generic[T], Validator[T]):
 
 def range_validated_field(min_value: T, max_value: T, only_warning: bool = False) -> T:
     """Return a field with a range validator."""
+
 def validated_field(type: T, validator: Validator[T]) -> None:
     """Return a field with a custom validator."""
+
 def dataclass_field_name(obj, _field: str) -> str:
     """Return the name of the field in the dataclass."""
+
 def dataclass_field_type_generic(obj, _field: str):
     """Return the type of the field in the dataclass generics."""
+
 def convert_to_maybe_unknown(obj, _field: str, value) -> None:
     """Convert a field to a MaybeUnknown object if it was defined as such."""
+
 def check_all_maybe_unknown(obj) -> None:
     """Check and set all fields to MaybeUnknown if they were defined as such."""
 
 class DosageUnitName(Enum):
     """Dosage unit of the drug."""
+
     mg: str
     g: str
     ml: str
@@ -57,6 +65,7 @@ class DosageUnitName(Enum):
 
 class TimeInterval(Enum):
     """Time interval of the drug."""
+
     day: str
     week: str
     month: str
@@ -65,6 +74,7 @@ class TimeInterval(Enum):
 
 class Concentration:
     """Concentration of the drug."""
+
     unit: DosageUnitName
     amount: TimeInterval
     def as_toml(self) -> str:
@@ -73,6 +83,7 @@ class Concentration:
 @dataclass
 class Dosage:
     """Dosage of the drug."""
+
     concentration: Concentration
     amount: int
     def as_toml(self) -> str:
@@ -81,6 +92,7 @@ class Dosage:
 @dataclass
 class Drug:
     """Drug details."""
+
     name: str
     dosage: Dosage
     producer: str | None
@@ -91,6 +103,7 @@ class Drug:
 @dataclass
 class BloodPressure:
     """Blood pressure of a patient. in mmHg."""
+
     systolic: int
     diastolic: int
     def as_toml(self) -> tomlkit.items.Table:
@@ -99,6 +112,7 @@ class BloodPressure:
 @dataclass
 class AntiplateletTherapy:
     """Antiplatelet Therapy details."""
+
     aspirin_plus_dual_antiplatelet: str
     aspirin_plus_low_dose_doac: str
     aspirin: str
@@ -109,6 +123,7 @@ class AntiplateletTherapy:
 @dataclass
 class Diuretics:
     """Diuretics details."""
+
     loop_diuretics: bool
     torasemide: Drug
     furosemide: Drug
@@ -120,6 +135,7 @@ class Diuretics:
 @dataclass
 class Statins:
     """Statins details."""
+
     fluvastatin: bool
     pravastatin: bool
     simvastatin: bool
@@ -132,6 +148,7 @@ class Statins:
 @dataclass
 class Cholesterol:
     """Cholesterol details."""
+
     total: int
     hdl: int
     ldl: int
@@ -140,6 +157,7 @@ class Cholesterol:
 
 class _Sex(Enum):
     """Handles the patient's sex."""
+
     Male: str
     Female: str
     Other: str
@@ -153,6 +171,7 @@ Weight = int
 @dataclass
 class Region:
     """Region of the patient."""
+
     region: str
     @staticmethod
     def get_region(region: country.Country) -> Self | None:
@@ -165,6 +184,7 @@ class Region:
 
 class SmokingStatus(Enum):
     """Smoking status of the patient."""
+
     Never: str
     Former: str
     Current: str
@@ -174,6 +194,7 @@ class SmokingStatus(Enum):
 @dataclass
 class Dob:
     """Date of Birth of the patient."""
+
     dob: date
     def __post_init__(self) -> None: ...
     def as_toml(self) -> str:
@@ -197,10 +218,12 @@ class HeartInsufficiency:
     """Heart Insufficiency details."""
     class NyhaStage(Enum):
         """NYHA Stage of Heart Insufficiency."""
+
         StageI = ...
         StageII = ...
         StageIII = ...
         StageIV = ...
+
     first_diagnosis: date
     treatment_in_hospital: MaybeUnknown[bool]
     nyha_stage: NyhaStage
@@ -211,6 +234,7 @@ class HeartInsufficiency:
 @dataclass
 class EmbolicVascularOcclusion:
     """Embolic Vascular Occlusion details."""
+
     peripheral: MaybeUnknown[bool]
     cerebro_vascular: MaybeUnknown[bool]
     def __bool__(self) -> bool:
@@ -226,6 +250,7 @@ class Parameters:
     The Attributes are the parameters that are used to calculate the risk of a patient.
     These get validated post initialization.
     """
+
     dob: Dob
     sex: Sex
     region: Region
@@ -315,6 +340,7 @@ class RiskData(resource.ResourceType):
 @dataclass
 class Patient:
     """Data class for storing patient data."""
+
     risk_data: RiskData
     parameters: Parameters
     BetaSelector = ...

@@ -1,0 +1,202 @@
+"""Utility functions and classes for patient and medical data."""
+
+# TODO implement loaders and validators
+import logging
+from dataclasses import dataclass, field
+from enum import Enum
+from typing import Any, Generic, Self, TypeVar
+
+import pycountry_convert
+import tomlkit as toml
+
+from cadicalc.country import Country, CountryCode, country_to_region
+
+T = TypeVar("T")
+
+
+@dataclass
+class MaybeUnknown(Generic[T]):
+    """Holds data that might be unknown.
+
+    This is to signal that a None value is not equivalent to a `No` value.
+    """
+
+    data: T | None
+
+    def as_toml(self) -> Any:  # noqa: ANN401
+        """Return the data as a string for toml serialization."""
+        if self.data is None:
+            return "Unknown"
+
+        return self.data.as_toml() if hasattr(self.data, "as_toml") else toml.item(self.data)
+
+
+class Validator(Generic[T]):
+    """Base class for validating data."""
+
+    @staticmethod
+    def validate(data: T) -> bool:
+        """Validate the data."""
+        ...
+
+
+class RangeValidator(Generic[T], Validator[T]):
+    """Validates data within a range."""
+
+    def __init__(self, min_value: T, max_value: T, only_warning: bool = False):
+        self.min_value = min_value
+        self.max_value = max_value
+        self.only_warning = only_warning
+
+    def validate(self, value: T) -> ValueError | None:
+        """Validate the data."""
+        if not (self.min_value <= value <= self.max_value):
+            logging.warning("Value %s not in range %s - %s", value, self.min_value, self.max_value)
+            if not self.only_warning:
+                raise ValueError(f"Value {value} not in range {self.min_value} - {self.max_value}")
+
+
+def range_validated_field(min_value: T, max_value: T, only_warning: bool = False) -> T:
+    """Return a field with a range validator."""
+    return field(
+        default=None,
+        metadata={"validator": (RangeValidator[type](min_value, max_value, only_warning))},
+    )
+
+
+def validated_field(type: T, validator: Validator[T]) -> None:
+    """Return a field with a custom validator."""
+    return field(default=None, metadata={"validator": validator})
+
+
+def dataclass_field_name(obj, _field: str) -> str:  # noqa: ANN001
+    """Return the name of the field in the dataclass."""
+    return obj.__dataclass_fields__[_field].type.__name__
+
+
+def dataclass_field_type_generic(obj, _field: str):  # noqa: ANN001, ANN201
+    """Return the type of the field in the dataclass generics."""
+    return obj.__dataclass_fields__[_field].type.__args__[0]
+
+
+def convert_to_maybe_unknown(obj, _field: str, value) -> None:  # noqa: ANN001
+    """Convert a field to a MaybeUnknown object if it was defined as such."""
+    if dataclass_field_name(obj, _field) == MaybeUnknown.__name__:  # pylint: disable=no-member
+        maybe_unknown_type = dataclass_field_type_generic(obj, _field)
+        if value is None:
+            obj.__dict__[_field] = MaybeUnknown[maybe_unknown_type](None)
+        else:
+            if isinstance(value, dict):
+                value = {k: (MaybeUnknown[maybe_unknown_type](v)) for k, v in value.items()}
+            elif isinstance(value, list):
+                value = [(MaybeUnknown[maybe_unknown_type](v)) for v in value]
+            else:
+                value = MaybeUnknown[maybe_unknown_type](value)
+            obj.__dict__[_field] = value
+
+
+def check_all_maybe_unknown(obj) -> None:  # noqa: ANN001
+    """Check and set all fields to MaybeUnknown if they were defined as such."""
+    for _field, value in obj.__dict__.items():
+        convert_to_maybe_unknown(obj, _field, value)
+
+
+class DosageUnitName(Enum):
+    """Dosage unit of the drug."""
+
+    mg = "mg"
+    g = "g"
+    ml = "ml"
+
+    def as_toml(self) -> str:
+        """Return the dosage unit as a string for toml serialization."""
+        return self.value
+
+
+class TimeInterval(Enum):
+    """Time interval of the drug."""
+
+    day = "day"
+    week = "week"
+    month = "month"
+
+    def as_toml(self) -> str:
+        """Return the time interval as a string for toml serialization."""
+        return self.value
+
+
+class Concentration:
+    """Concentration of the drug."""
+
+    unit: DosageUnitName
+    amount: TimeInterval
+
+    def as_toml(self) -> str:
+        """Return the concentration as a string for toml serialization."""
+        return f"{self.amount} / {self.unit}"
+
+
+@dataclass
+class Dosage:
+    """Dosage of the drug."""
+
+    concentration: Concentration
+    amount: int
+
+    def as_toml(self) -> str:
+        """Return the dosage as a string for toml serialization."""
+        return f"{self.amount} {self.concentration.as_toml()}"
+
+
+@dataclass
+class Drug:
+    """Drug details."""
+
+    name: str
+    dosage: Dosage
+    producer: str | None
+
+    def __post_init__(self) -> None:
+        if self.name is None:
+            self.name = "Unknown"
+        if self.producer is None:
+            self.producer = "Unknown"
+        if self.dosage is None:
+            self.dosage = Dosage(DosageUnitName.mg, "Unknown")
+
+    def as_toml(self) -> toml.items.InlineTable:
+        """Return the drug as a string for toml serialization."""
+        table = toml.inline_table()
+        table.update(
+            {
+                "name": self.name,
+                "dosage": self.dosage.as_toml(),
+                "producer": self.producer,
+            }
+        )
+        return table
+
+    def __str__(self) -> str:
+        return f"{self.name} {self.dosage.as_toml()} {self} {self.producer}"
+
+
+@dataclass
+class Region:
+    """Region of the patient."""
+
+    region: str
+
+    @staticmethod
+    def get_region(region: "Country") -> Self | None:
+        """Return the region from country name."""
+        return Region(country_to_region(region))
+
+    @staticmethod
+    def from_country_code(country_code: CountryCode) -> Self | None:
+        """Return the region from a country code."""
+        name = pycountry_convert.country_alpha2_to_country_name(country_code)
+        return Region.get_region(name)
+
+    def as_toml(self) -> str:
+        """Return the region as a string for toml serialization."""
+        return self.region

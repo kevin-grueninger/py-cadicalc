@@ -5,15 +5,24 @@ from cadicalc.patient.medical_data import (
     BloodPressure,
     Cholesterol,
     Diuretics,
+    Dob,
+    Drug,
     EmbolicVascularOcclusion,
+    Ethnicity,
     HeartInsufficiency,
+    Height,
+    MaybeUnknown,
+    Sex,
+    SmokingStatus,
     Statins,
+    Weight,
+    check_all_maybe_unknown,
 )
-from cadicalc.patient.patient import Patient, RiskData
+from cadicalc.patient.patient import Parameters, Patient
+from cadicalc.patient.util import Region
 
 __all__ = [
     "Patient",
-    "RiskData",
     "AntiplateletTherapy",
     "BloodPressure",
     "Cholesterol",
@@ -21,4 +30,16 @@ __all__ = [
     "EmbolicVascularOcclusion",
     "HeartInsufficiency",
     "Statins",
+    "Parameters",
+    "Weight",
+    "Height",
+    "Dob",
+    "check_all_maybe_unknown",
+    "Ethnicity",
+    "MaybeUnknown",
+    "Region",
+    "Drug",
+    "SmokingStatus",
+    "Sex",
+    "Region",
 ]

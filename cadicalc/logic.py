@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from enum import Enum
 from math import exp, gamma, log
 
-import cadicalc.patient as patient
+from cadicalc.patient import HeartInsufficiency, Parameters, Patient, Sex
 
 
 @dataclass
@@ -26,7 +26,7 @@ class Score:
         return f"{self.score} ({self.grade.name})"
 
 
-def chf_from_parameters(hi: patient.HeartInsufficiency) -> bool:
+def chf_from_parameters(hi: HeartInsufficiency) -> bool:
     """Analyse the Parameters for Congestive Heart Failure.
 
     Including the following:
@@ -38,7 +38,7 @@ def chf_from_parameters(hi: patient.HeartInsufficiency) -> bool:
     return hi.lvef < 40 or hi.nyha in [3, 4] or hi.treatment_in_hospital
 
 
-def chads_vasc(_patient: patient.Patient) -> Score:  # noqa: C901
+def chads_vasc(_patient: Patient) -> Score:  # noqa: C901
     """Calculate the CHA₂DS₂-VASc score.
 
     chest 2010; 137(2):263-272 https://doi.org/10.1378/chest.09-1584
@@ -63,7 +63,7 @@ def chads_vasc(_patient: patient.Patient) -> Score:  # noqa: C901
     Returns:
         the calculated score and grade (Score)
     """
-    parameters: patient.Parameters = _patient.parameters
+    parameters: Parameters = _patient.parameters
     score: int = 0
     # congestive heart failure? (1 point)
     if chf_from_parameters(parameters.heart_insufficiency):  # heart failure
@@ -85,7 +85,7 @@ def chads_vasc(_patient: patient.Patient) -> Score:  # noqa: C901
         score += 1
     if 65 >= _patient.age() >= 74:
         score += 1
-    if parameters.sex == patient.Sex.Female:
+    if parameters.sex == Sex.Female:
         score += 1
 
     match score:
@@ -99,7 +99,7 @@ def chads_vasc(_patient: patient.Patient) -> Score:  # noqa: C901
             return Score(score, Score.Grade.HIGH)
 
 
-def bcn_bio(_patient: patient.Patient) -> Score:
+def bcn_bio(_patient: Patient) -> Score:
     """Calculate the BCN-BIO score.
 
     https://doi.org/10.1371/journal.pone.0085466
@@ -239,7 +239,7 @@ def bcn_bio(_patient: patient.Patient) -> Score:
             return Score(e_t, Score.Grade.HIGH)
 
 
-def smart(_patient: patient.Patient) -> Score:
+def smart(_patient: Patient) -> Score:
     """Calculate the SMART score.
 
     http://dx.doi.org/10.1136/heartjnl-2013-303640
@@ -247,7 +247,7 @@ def smart(_patient: patient.Patient) -> Score:
     return Score(0, Score.Grade.LOW)  # TODO implement
 
 
-def smart2(_patient: patient.Patient) -> Score:
+def smart2(_patient: Patient) -> Score:
     """Calculate the SMART-2 score.
 
     https://doi.org/10.1093/eurheartj/ehac056

@@ -8,7 +8,6 @@ from pathlib import Path
 from PySide6.QtCore import Property, QObject, Slot
 
 import cadicalc.logic as logic
-import cadicalc.patient as patient
 import cadicalc.resource as resource
 
 # package root dir of cadicalc
@@ -106,7 +105,7 @@ class ChadsVascBridge(QObject):
     def calculateScore(self) -> None:
         """Calculate the CHA₂DS₂-VASc score."""
         logging.debug("Calculating CHA₂DS₂-VASc Score")
-        _patient = patient.Patient()  # Replace with actual patient data
+        _patient = None  # Replace with actual patient data
         score = logic.chads_vasc(_patient)
         logging.debug(f"CHA₂DS₂-VASc Score: {score}")
 
@@ -118,7 +117,7 @@ class BcnBioBridge(QObject):
     def calculateScore(self) -> None:
         """Calculate the BCN-BIO score."""
         logging.debug("Calculating BCN-BIO Score")
-        _patient = patient.Patient()  # Replace with actual patient data
+        _patient = None  # Replace with actual patient data
         score = logic.bcn_bio(_patient)
         logging.debug(f"BCN-BIO Score: {score}")
 
@@ -130,7 +129,7 @@ class SmartBridge(QObject):
     def calculateScore(self) -> None:
         """Calculate the SMART score."""
         logging.debug("Calculating SMART Score")
-        _patient = patient.Patient()  # Replace with actual patient data
+        _patient = None  # Replace with actual patient data
         score = logic.smart(_patient)
         logging.debug(f"SMART Score: {score}")
 
@@ -142,6 +141,6 @@ class Smart2Bridge(QObject):
     def calculateScore(self) -> None:
         """Calculate the SMART-2 score."""
         logging.debug("Calculating SMART-2 Score")
-        _patient = patient.Patient()  # Replace with actual patient data
+        _patient = None  # Replace with actual patient data
         score = logic.smart2(_patient)
         logging.debug(f"SMART-2 Score: {score}")

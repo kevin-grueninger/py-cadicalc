@@ -1,4 +1,4 @@
-import cadicalc.patient as patient
+from cadicalc.patient import HeartInsufficiency as HeartInsufficiency, Parameters as Parameters, Patient as Patient, Sex as Sex
 from dataclasses import dataclass
 from enum import Enum
 
@@ -13,7 +13,7 @@ class Score:
     score: int
     grade: Grade
 
-def chf_from_parameters(hi: patient.HeartInsufficiency) -> bool:
+def chf_from_parameters(hi: HeartInsufficiency) -> bool:
     """Analyse the Parameters for Congestive Heart Failure.
 
     Including the following:
@@ -22,7 +22,7 @@ def chf_from_parameters(hi: patient.HeartInsufficiency) -> bool:
 
         or any positive indication in the Parameter's HeartInsufficiency section.
     """
-def chads_vasc(_patient: patient.Patient) -> Score:
+def chads_vasc(_patient: Patient) -> Score:
     """Calculate the CHA₂DS₂-VASc score.
 
     chest 2010; 137(2):263-272 https://doi.org/10.1378/chest.09-1584
@@ -47,7 +47,7 @@ def chads_vasc(_patient: patient.Patient) -> Score:
     Returns:
         the calculated score and grade (Score)
     """
-def bcn_bio(_patient: patient.Patient) -> Score:
+def bcn_bio(_patient: Patient) -> Score:
     '''Calculate the BCN-BIO score.
 
     https://doi.org/10.1371/journal.pone.0085466
@@ -70,12 +70,12 @@ def bcn_bio(_patient: patient.Patient) -> Score:
         estimated "scale" parameter obtained from the model
 
     '''
-def smart(_patient: patient.Patient) -> Score:
+def smart(_patient: Patient) -> Score:
     """Calculate the SMART score.
 
     http://dx.doi.org/10.1136/heartjnl-2013-303640
     """
-def smart2(_patient: patient.Patient) -> Score:
+def smart2(_patient: Patient) -> Score:
     """Calculate the SMART-2 score.
 
     https://doi.org/10.1093/eurheartj/ehac056
