@@ -9,6 +9,5 @@ __all__ = [
     "patient",
     "resource",
     "country",
-    "gui/gui",
-    "gui/table",
+    "gui",
 ]

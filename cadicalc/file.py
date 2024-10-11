@@ -8,8 +8,8 @@ from typing import Self
 import tomlkit as toml
 from tomlkit.items import Array, Item, Table
 
-import cadicalc.config as config
-import cadicalc.patient as patient
+from cadicalc.config import Config
+from cadicalc.patient import Patient
 
 
 def to_toml_item(value) -> Table | Item | Array | str:  # noqa: ANN001
@@ -35,7 +35,7 @@ class XslxData:
         """Import data from an XSLX file."""
 
 
-def import_patient_data(filename: PathLike[str]) -> patient.Patient | None:
+def import_patient_data(filename: PathLike[str]) -> Patient | None:
     """Import patient data from a file.
 
     Delegates to the appropriate import function based on the file extension
@@ -43,7 +43,7 @@ def import_patient_data(filename: PathLike[str]) -> patient.Patient | None:
     """
 
 
-def save_patient_data(patient: patient.Patient, config: config.Config) -> OSError | None:
+def save_patient_data(patient: Patient, config: Config) -> OSError | None:
     """Save the patiend data to a toml file."""
     try:
         with open(config.data_file, "r+", encoding="utf-8") as file:
