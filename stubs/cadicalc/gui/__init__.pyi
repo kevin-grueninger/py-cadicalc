@@ -1,6 +1,5 @@
-__all__ = ['file', 'table', 'gui']
+import cadicalc.gui.file as file
+import cadicalc.gui.gui as gui
+import cadicalc.gui.table as table
 
-# Names in __all__ with no definition:
-#   file
-#   gui
-#   table
+__all__ = ['file', 'table', 'gui']

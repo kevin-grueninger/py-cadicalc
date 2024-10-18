@@ -9,20 +9,22 @@ import argparse
 import logging
 import tomllib
 
-from cadicalc.config import Config, read_config
-from cadicalc.main import run_cadicalc
+import cadicalc.config as cad_config
+import cadicalc.main as cad_main
 
 
-def ensure_config(config: tomllib.TOMLDecodeError | OSError | Config) -> Config:
+def ensure_config(
+    config: tomllib.TOMLDecodeError | OSError | cad_config.Config,
+) -> cad_config.Config:
     """Check the config file and ensure a valid Config object is returned."""
-    if isinstance(config, Config):
+    if isinstance(config, cad_config.Config):
         return config
     if isinstance(config, tomllib.TOMLDecodeError):
         logging.error("Error reading config file: %s", config)
         exit(1)
     if isinstance(config, OSError):
         logging.error("No config file found, creating default config")
-        return Config()
+        return cad_config.Config()
     logging.error("Invalid config file")
     exit(1)
 
@@ -45,13 +47,13 @@ if __name__ == "__main__":
     parser.add_argument("--config", type=str, help="Path to the configuration file")
     args = parser.parse_args()
 
-    config: Config
+    config: cad_config.Config
 
     # create config
     conf_file: str = args.config or "config.toml"
-    config = ensure_config(read_config(conf_file))
+    config = ensure_config(cad_config.read_config(conf_file))
 
     # setup logging level
-    logger.setLevel(config.LOG_LEVEL)
+    logger.setLevel(config.log_level)
 
-    run_cadicalc(config)
+    cad_main.run_cadicalc(config)

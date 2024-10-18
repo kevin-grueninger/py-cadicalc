@@ -23,17 +23,17 @@ class Config:
     """Config for cadicalc with default values."""
 
     # pylint: disable=invalid-name
-    VERSION: str = "0.1.0"
-    DEFAULT_SAVE_PATH: str = "cadicalc/data"
-    AUTOSAVE_INTERVAL: int = 5 * Time.MINUTE.value
-    AUTOSAVE: bool = True
-    VERBOSE: bool = True
-    DEBUG: bool = False
-    LOGGING: bool = True
-    LOG_PATH: str = "cadicalc/logs"
-    LOG_LEVEL: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "DEBUG"
-    LOG_FILE: str = "cadicalc.log"
-    PARAMETERS_TEMPLATE: str | None = None
+    version: str = "0.1.0"
+    default_save_path: str = "cadicalc/data"
+    autosave_interval: int = 5 * Time.MINUTE.value
+    autosave: bool = True
+    verbose: bool = True
+    debug: bool = False
+    logging: bool = True
+    log_path: str = "cadicalc/logs"
+    log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "DEBUG"
+    log_file: str = "cadicalc.log"
+    parameters_template: str | None = None
 
     # pylint: enable=invalid-name
     @staticmethod

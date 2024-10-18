@@ -3,10 +3,15 @@
 from dataclasses import dataclass
 from datetime import date
 from enum import Enum
+from typing import NewType
 
 import tomlkit
+import tomlkit.items
 
-from cadicalc.patient.util import Drug, MaybeUnknown, check_all_maybe_unknown
+import cadicalc.country as country
+import cadicalc.patient.util as util
+import cadicalc.resource as resource
+import cadicalc.util
 
 
 @dataclass
@@ -48,17 +53,17 @@ class Diuretics:
     """Diuretics details."""
 
     loop_diuretics: bool
-    torasemide: Drug
-    furosemide: Drug
-    thiazide_diuretics: Drug
+    torasemide: util.Drug
+    furosemide: util.Drug
+    thiazide_diuretics: util.Drug
 
     def __post_init__(self) -> None:
         if self.torasemide == "" or self.torasemide is None:
-            self.torasemide = Drug(None, None, None)
+            self.torasemide = util.Drug(None, None, None)
         if self.furosemide == "" or self.furosemide is None:
-            self.furosemide = Drug(None, None, None)
+            self.furosemide = util.Drug(None, None, None)
         if self.thiazide_diuretics == "" or self.thiazide_diuretics is None:
-            self.thiazide_diuretics = Drug(None, None, None)
+            self.thiazide_diuretics = util.Drug(None, None, None)
 
     def as_toml(self) -> tomlkit.items.Table:
         """Return the diuretics as a string for toml serialization."""
@@ -122,15 +127,20 @@ class _Sex(Enum):
         return self.value
 
 
-Sex = Enum(
-    "Sex",
-    {"Male": _Sex.Male, "Female": _Sex.Female, "Other": _Sex.Other},
-)
-Sex.as_toml = _Sex.as_toml
+class Sex(Enum):
+    """Handles the patient's sex."""
+
+    Male = "Male"
+    Female = "Female"
+    Other = "Other"
+
+    def as_toml(self) -> str:
+        """Return the sex as a string for toml serialization."""
+        return self.value
 
 
-Height = int  # in cm
-Weight = int  # in kg
+Height = NewType("Height", int)  # in cm
+Weight = NewType("Weight", int)  # in kg
 
 
 @dataclass
@@ -147,11 +157,11 @@ class HeartInsufficiency:
 
     first_diagnosis: date
     # in the last 12 months
-    treatment_in_hospital: MaybeUnknown[bool]
+    treatment_in_hospital: util.MaybeUnknown[bool]
     nyha_stage: NyhaStage
 
     def __post_init__(self) -> None:
-        check_all_maybe_unknown(self)
+        util.check_all_maybe_unknown(self)
 
     def as_toml(self) -> tomlkit.items.Table:
         """Return the heart insufficiency as a string for toml serialization."""
@@ -166,15 +176,15 @@ class HeartInsufficiency:
 class EmbolicVascularOcclusion:
     """Embolic Vascular Occlusion details."""
 
-    peripheral: MaybeUnknown[bool]
-    cerebro_vascular: MaybeUnknown[bool]
+    peripheral: util.MaybeUnknown[bool]
+    cerebro_vascular: util.MaybeUnknown[bool]
 
     def __bool__(self) -> bool:
         """Return true if the patient has an embolic vascular occlusion."""
         return bool(self.peripheral) or bool(self.cerebro_vascular)
 
     def __post_init__(self) -> None:
-        check_all_maybe_unknown(self)
+        util.check_all_maybe_unknown(self)
 
     def as_toml(self) -> tomlkit.items.Table:
         """Return the embolic vascular occlusion as a string for toml serialization."""
@@ -203,14 +213,14 @@ class Dob:
     dob: date
 
     def __post_init__(self) -> None:
-        check_all_maybe_unknown(self)
+        util.check_all_maybe_unknown(self)
 
     def as_toml(self) -> str:
         """Return the date of birth as a string for toml serialization."""
         return self.dob.isoformat()
 
 
-class _Ethnicity(Enum):
+class Ethnicity(Enum):
     """Ethnicity of the patient.
 
     Will be filled dynamically from resources/data/ethnicities.txt.
@@ -221,19 +231,15 @@ class _Ethnicity(Enum):
         return self.value
 
 
-class Ethnicity: ...  # noqa: D101
-
-
 with open("resources/data/ethnicities.txt", "r", encoding="utf-8") as f:
     import cadicalc.resource as resource
 
     rm = resource.ResourceManager.instance()
     ethnicities = f.read().splitlines()
-    rm.add_resource("data/ethniciites", ethnicities)
+    rm.add_resource("data/ethniciites", resource.Resource(ethnicities))
 
     # also add region and subregion names to the Ethnicity enum
-    ethnicities.extend(rm.get_resource("region_names"))
-    ethnicities.extend([y for x in rm.get_resource("subregion_names").values() for y in x])
+    ethnicities.extend(cadicalc.util.flatten_list(country.regions()))
+    ethnicities.extend(cadicalc.util.flatten_list(country.subregions()))
 
-    Ethnicity = Enum("Ethnicity", {e: e for e in ethnicities})
-    Ethnicity.as_toml = _Ethnicity.as_toml
+    Enum("Ethnicity", {n: n for n in ethnicities})

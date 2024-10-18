@@ -4,29 +4,8 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Literal
 
-from cadicalc.patient.medical_data import (
-    AntiplateletTherapy,
-    BloodPressure,
-    Cholesterol,
-    Diuretics,
-    Dob,
-    EmbolicVascularOcclusion,
-    Ethnicity,
-    HeartInsufficiency,
-    Height,
-    Sex,
-    SmokingStatus,
-    Statins,
-    Weight,
-)
-from cadicalc.patient.util import (
-    Drug,
-    MaybeUnknown,
-    RangeValidator,
-    Region,
-    convert_to_maybe_unknown,
-    range_validated_field,
-)
+import cadicalc.patient.medical_data as medical_data
+import cadicalc.patient.util as util
 
 
 @dataclass
@@ -37,49 +16,49 @@ class Parameters:
     These get validated post initialization.
     """
 
-    dob: Dob
-    sex: Sex
+    dob: medical_data.Dob
+    sex: medical_data.Sex
     # The region the patient lives in
-    region: Region
-    ethnicity: MaybeUnknown[Ethnicity]
-    smoking_status: SmokingStatus
-    arterial_hypertension: MaybeUnknown[bool]
-    blood_pressure: BloodPressure
-    diabetis_mellitus: MaybeUnknown[bool]
-    alcohol_consumption: MaybeUnknown[bool]
+    region: util.Region
+    ethnicity: util.MaybeUnknown[medical_data.Ethnicity]
+    smoking_status: medical_data.SmokingStatus
+    arterial_hypertension: util.MaybeUnknown[bool]
+    blood_pressure: medical_data.BloodPressure
+    diabetis_mellitus: util.MaybeUnknown[bool]
+    alcohol_consumption: util.MaybeUnknown[bool]
     # Months since the first cardio-vascular event
     time_since_first_event: int  # months since
-    coronary_heart_disease: MaybeUnknown[bool]
-    myokardial_infarction: MaybeUnknown[bool]
-    heart_insufficiency: MaybeUnknown[HeartInsufficiency]
+    coronary_heart_disease: util.MaybeUnknown[bool]
+    myokardial_infarction: util.MaybeUnknown[bool]
+    heart_insufficiency: util.MaybeUnknown[medical_data.HeartInsufficiency]
     lvef: int  # in percent
-    atrial_fibrillation: MaybeUnknown[bool]
-    pavk: MaybeUnknown[bool]
-    embolic_vascular_occlusion: MaybeUnknown[EmbolicVascularOcclusion]
+    atrial_fibrillation: util.MaybeUnknown[bool]
+    pavk: util.MaybeUnknown[bool]
+    embolic_vascular_occlusion: util.MaybeUnknown[medical_data.EmbolicVascularOcclusion]
     # has a stroke occured
-    stroke: MaybeUnknown[bool]
-    tia: MaybeUnknown[bool]
-    cerebral_hemorrhage: MaybeUnknown[bool]
-    aortic_plaques: MaybeUnknown[bool]
-    abdominal_aortic_aneurysm: MaybeUnknown[bool]
-    pulmonary_embolism: MaybeUnknown[bool]
-    previous_bleeding: MaybeUnknown[bool]  # or tendency to bleed
-    chronic_kidney_insufficiency: MaybeUnknown[bool]
-    chronic_lung_disease: MaybeUnknown[bool]
-    chronic_liver_disease: MaybeUnknown[bool]
-    cardiac_device_implantation: MaybeUnknown[bool]
-    antiplatelet_therapy: AntiplateletTherapy
-    ace_inhibitor: Drug
-    angiotensin_receptor_blocker: Drug
-    mineralocorticoid_receptor_antagonist: Drug
-    sacubitril_valsartan: Drug
-    sglt_inhibitor: Drug
-    beta_blocker: Drug
-    diuretics: Diuretics
-    calcium_channel_blocker: Drug
-    statins: Statins | None
+    stroke: util.MaybeUnknown[bool]
+    tia: util.MaybeUnknown[bool]
+    cerebral_hemorrhage: util.MaybeUnknown[bool]
+    aortic_plaques: util.MaybeUnknown[bool]
+    abdominal_aortic_aneurysm: util.MaybeUnknown[bool]
+    pulmonary_embolism: util.MaybeUnknown[bool]
+    previous_bleeding: util.MaybeUnknown[bool]  # or tendency to bleed
+    chronic_kidney_insufficiency: util.MaybeUnknown[bool]
+    chronic_lung_disease: util.MaybeUnknown[bool]
+    chronic_liver_disease: util.MaybeUnknown[bool]
+    cardiac_device_implantation: util.MaybeUnknown[bool]
+    antiplatelet_therapy: medical_data.AntiplateletTherapy
+    ace_inhibitor: util.Drug
+    angiotensin_receptor_blocker: util.Drug
+    mineralocorticoid_receptor_antagonist: util.Drug
+    sacubitril_valsartan: util.Drug
+    sglt_inhibitor: util.Drug
+    beta_blocker: util.Drug
+    diuretics: medical_data.Diuretics
+    calcium_channel_blocker: util.Drug
+    statins: medical_data.Statins | None
     ezetimibe: int  # in mg/d
-    pcsk9_inhibitor: Drug
+    pcsk9_inhibitor: util.Drug
     sodium: int  # in mmol/l
     creatinine: int  # in µmol/L, mg/dl
     egfr: int  # mL/min/1,73m2
@@ -92,23 +71,25 @@ class Parameters:
     nt_probnp: int  # ng/L
     st2: int  # ng/mL
     hs_crp: int  # mg/dL
-    cholesterol: Cholesterol
+    cholesterol: medical_data.Cholesterol
     hemoglobin: int  # g/dL
     # Height in cm
-    height: RangeValidator[Height] = range_validated_field(  # noqa: RUF009
+    height: util.RangeValidator[medical_data.Height] = util.range_validated_field(  # noqa: RUF009
         0, 300
-    )  # only for sanity check
-    # Weight in kg
-    weight: RangeValidator[Weight] = range_validated_field(  # noqa: RUF009
+    )  # type: ignore
+    # Weightutil. in kg
+    weight: util.RangeValidator[medical_data.Weight] = util.range_validated_field(  # noqa: RUF009
         0, 800
-    )  # only for sanity check
+    )  # type: ignore
     # Body mass index in kg/m^2
     # calculated from weight and height
     # the lowest range is 10, the highest is 200
     # a value below 10 is considered incompatible with life
     # the highest value recorded is 186, we add a bit of a buffer
     # if someone wants to go for a new record
-    bmi: RangeValidator[int] = range_validated_field(10, 200)  # noqa: RUF009
+    bmi: util.RangeValidator[int] = util.range_validated_field(  # noqa: RUF009
+        10, 200
+    )  # type: ignore
 
     def __post_init__(self) -> None:
         """Post initialization validation."""
@@ -116,7 +97,7 @@ class Parameters:
             self.apply_validators(_field, value)
 
             # convert all MaybeUnknown values to MaybeUnknown objects
-            convert_to_maybe_unknown(self, _field, value)
+            util.convert_to_maybe_unknown(self, _field, value)
 
     def apply_validators(self, _field, value) -> None:  # type: ignore  # noqa: ANN001, D102
         if (  # we need to do this the hacky way
@@ -136,13 +117,47 @@ class Parameters:
         """Return the parameters as a string for Toml Serialization."""
         return str(self)
 
+    @staticmethod
+    def from_toml(toml_data: dict) -> "Parameters":
+        """Return the parameters as a string for Toml Serialization."""
+        return Parameters(**toml_data)  # TODO implement from_toml for parameters
+
+
+ParameterValue = int | float | str | date | bool
+_parametervalues = [int, float, str, date, bool]
+
+
+def _to_value_dict(values: dict) -> dict[str, ParameterValue]:
+    parameter_list = {}
+    for key, value in values.items():
+        if isinstance(value, ParameterValue):
+            parameter_list[key] = value
+        elif hasattr(value, "as_value_list"):
+            parameter_list.update(value.as_value_list())
+        #  recursively flatten nested values
+        elif isinstance(value, dict):
+            for k, v in value.items():
+                if isinstance(v, ParameterValue):
+                    k = f"{key}.{k}"
+                    parameter_list[k] = v
+                elif isinstance(v, list):
+                    ", ".join(v)
+                elif isinstance(v, dict):
+                    nested = {f"{key}.{k}": v for k, v in _to_value_dict(v).items()}
+                    parameter_list.update(nested)
+                else:
+                    raise ValueError(f"Value {v} not supported.")
+        else:
+            raise ValueError(f"Value {value} not supported.")
+    return parameter_list
+
 
 @dataclass
 class Patient:
     """Data class for storing patient data."""
 
     parameters: Parameters
-
+    name: str
     BetaSelector = Literal["Univariate", "Multivariate w/o Biomarkers", "Multivariate w Biomarkers"]
 
     def age(self) -> int:
@@ -151,7 +166,7 @@ class Patient:
         Returns:
             The age of the patient by subtracting the date of birth from the current date.
         """
-        return date.today() - self.parameters.dob
+        return (date.today() - self.parameters.dob.dob).days // 365
 
     def get_beta_values(self, selector: BetaSelector, select_keys: list[str]) -> dict:
         """Return the beta values of the patient.
@@ -160,3 +175,13 @@ class Patient:
             A dictionary of beta values.
         """
         raise NotImplementedError
+
+    def as_toml(self) -> util.TomlType:
+        """Return the patient as a string for toml serialization."""
+        raise NotImplementedError(
+            "Not implemented yet."
+        )  # TODO implement toml serialization for patient
+
+    def as_value_dict(self) -> dict[str, ParameterValue]:
+        """Return the patient as a dict."""
+        return _to_value_dict(self.parameters.__dict__)

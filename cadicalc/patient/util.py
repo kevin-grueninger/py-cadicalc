@@ -4,18 +4,43 @@
 import logging
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Any, Generic, Self, TypeVar
+from typing import Generic, TypeVar, Union
 
 import pycountry_convert
-import tomlkit as toml
+import tomlkit
+import tomlkit.items
 
-from cadicalc.country import Country, CountryCode, country_to_region
+import cadicalc.country as country
 
 T = TypeVar("T")
+# comparable bound type
+B = TypeVar("B", int, float)
+
+TomlConvertibleType = Union[str, int, float, bool, list, dict]
+tomlconvertible = (str, int, float, bool, list, dict)
+TomlType = Union[
+    tomlkit.items.String,
+    tomlkit.items.Integer,
+    tomlkit.items.Float,
+    tomlkit.items.Bool,
+    tomlkit.items.Array,
+    tomlkit.items.Table,
+    tomlkit.items.InlineTable,
+    tomlkit.items.DateTime,
+    tomlkit.items.AoT,
+]
+
+
+class TomlSerializable:
+    """Base class for toml serialization."""
+
+    def as_toml(self) -> TomlType | ValueError:
+        """Return the object as a string for toml serialization."""
+        ...
 
 
 @dataclass
-class MaybeUnknown(Generic[T]):
+class MaybeUnknown(Generic[T], TomlSerializable):
     """Holds data that might be unknown.
 
     This is to signal that a None value is not equivalent to a `No` value.
@@ -23,32 +48,37 @@ class MaybeUnknown(Generic[T]):
 
     data: T | None
 
-    def as_toml(self) -> Any:  # noqa: ANN401
+    def as_toml(self) -> TomlType | ValueError:
         """Return the data as a string for toml serialization."""
         if self.data is None:
-            return "Unknown"
+            return tomlkit.item("Unknown")
+        if isinstance(self.data, TomlSerializable):
+            toml_data = self.data.as_toml()
+        elif isinstance(self.data, tomlconvertible):
+            toml_data = tomlkit.item(self.data)
+        else:
+            raise ValueError(f"Data type {type(self.data)} not supported for toml serialization")
 
-        return self.data.as_toml() if hasattr(self.data, "as_toml") else toml.item(self.data)
+        return toml_data
 
 
 class Validator(Generic[T]):
     """Base class for validating data."""
 
-    @staticmethod
-    def validate(data: T) -> bool:
+    def validate(self, value: T) -> None | ValueError:
         """Validate the data."""
         ...
 
 
-class RangeValidator(Generic[T], Validator[T]):
+class RangeValidator(Generic[B], Validator[B]):
     """Validates data within a range."""
 
-    def __init__(self, min_value: T, max_value: T, only_warning: bool = False):
+    def __init__(self, min_value: B, max_value: B, only_warning: bool = False):
         self.min_value = min_value
         self.max_value = max_value
         self.only_warning = only_warning
 
-    def validate(self, value: T) -> ValueError | None:
+    def validate(self, value: B) -> ValueError | None:
         """Validate the data."""
         if not (self.min_value <= value <= self.max_value):
             logging.warning("Value %s not in range %s - %s", value, self.min_value, self.max_value)
@@ -56,11 +86,10 @@ class RangeValidator(Generic[T], Validator[T]):
                 raise ValueError(f"Value {value} not in range {self.min_value} - {self.max_value}")
 
 
-def range_validated_field(min_value: T, max_value: T, only_warning: bool = False) -> T:
+def range_validated_field(min_value: B, max_value: B, only_warning: bool = False) -> B:
     """Return a field with a range validator."""
     return field(
-        default=None,
-        metadata={"validator": (RangeValidator[type](min_value, max_value, only_warning))},
+        metadata={"validator": (RangeValidator[B](min_value, max_value, only_warning))},
     )
 
 
@@ -71,7 +100,7 @@ def validated_field(type: T, validator: Validator[T]) -> None:
 
 def dataclass_field_name(obj, _field: str) -> str:  # noqa: ANN001
     """Return the name of the field in the dataclass."""
-    return obj.__dataclass_fields__[_field].type.__name__
+    return repr(obj.__dataclass_fields__[_field].type)
 
 
 def dataclass_field_type_generic(obj, _field: str):  # noqa: ANN001, ANN201
@@ -128,11 +157,14 @@ class TimeInterval(Enum):
 class Concentration:
     """Concentration of the drug."""
 
-    unit: DosageUnitName
-    amount: TimeInterval
+    unit: DosageUnitName | None
+    amount: TimeInterval | None
 
     def as_toml(self) -> str:
         """Return the concentration as a string for toml serialization."""
+        return f"{self.amount} / {self.unit}"
+
+    def __str__(self) -> str:
         return f"{self.amount} / {self.unit}"
 
 
@@ -147,13 +179,16 @@ class Dosage:
         """Return the dosage as a string for toml serialization."""
         return f"{self.amount} {self.concentration.as_toml()}"
 
+    def __str__(self) -> str:
+        return f"{self.amount} {self.concentration}"
+
 
 @dataclass
 class Drug:
     """Drug details."""
 
-    name: str
-    dosage: Dosage
+    name: str | None
+    dosage: Dosage | str | None
     producer: str | None
 
     def __post_init__(self) -> None:
@@ -162,22 +197,29 @@ class Drug:
         if self.producer is None:
             self.producer = "Unknown"
         if self.dosage is None:
-            self.dosage = Dosage(DosageUnitName.mg, "Unknown")
+            self.dosage = "Unknown"
 
-    def as_toml(self) -> toml.items.InlineTable:
+    def as_toml(self) -> tomlkit.items.InlineTable:
         """Return the drug as a string for toml serialization."""
-        table = toml.inline_table()
+        table = tomlkit.inline_table()
+
+        if isinstance(self.dosage, str):
+            dosage_toml = "Unknown"
+        elif isinstance(self.dosage, Dosage):
+            dosage_toml = self.dosage.as_toml()
+        else:
+            dosage_toml = self.dosage
         table.update(
             {
                 "name": self.name,
-                "dosage": self.dosage.as_toml(),
+                "dosage": dosage_toml,
                 "producer": self.producer,
             }
         )
         return table
 
     def __str__(self) -> str:
-        return f"{self.name} {self.dosage.as_toml()} {self} {self.producer}"
+        return f"{self.name} {self.dosage} {self} {self.producer}"
 
 
 @dataclass
@@ -187,12 +229,12 @@ class Region:
     region: str
 
     @staticmethod
-    def get_region(region: "Country") -> Self | None:
+    def get_region(region: country.Country) -> "Region | None":
         """Return the region from country name."""
-        return Region(country_to_region(region))
+        return Region(country.country_to_region(region.value))
 
     @staticmethod
-    def from_country_code(country_code: CountryCode) -> Self | None:
+    def from_country_code(country_code: country.CountryCode) -> "Region | None":
         """Return the region from a country code."""
         name = pycountry_convert.country_alpha2_to_country_name(country_code)
         return Region.get_region(name)

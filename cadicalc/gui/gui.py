@@ -7,11 +7,16 @@ from pathlib import Path
 
 from PySide6.QtCore import Property, QObject, Slot
 
+import cadicalc
+import cadicalc.gui
+import cadicalc.gui.table
 import cadicalc.logic as logic
+import cadicalc.patient
 import cadicalc.resource as resource
 
 # package root dir of cadicalc
-_GUI_RESOURCE_ROOT = Path(sys.modules["cadicalc"].__file__).parent / ".." / "resources" / "gui"
+# we ignore the type here because we know that the module is always imported from the package
+_GUI_RESOURCE_ROOT = Path(sys.modules["cadicalc"].__file__).parent / ".." / "resources" / "gui"  # type: ignore
 
 
 # resource manager keys
@@ -70,20 +75,30 @@ class TopbarBridge(QObject):
     def open_profile(self) -> None:
         """Open the profile of the patient."""
         logging.debug("Open profile")
-        resource.ResourceManager.instance().get_resource("data/patientDataModel").add_row(
-            "Name", "Value"
+        patient_data_model = resource.ResourceManager.instance().get_resource(
+            "data/patientDataModel"
         )
+        if patient_data_model is None or not isinstance(
+            patient_data_model, cadicalc.gui.table.PatientDataModel
+        ):
+            logging.warning("No patient data model found.")
+            return
+        patient = resource.ResourceManager.instance().get_resource("data/patient")
+        if patient is None or not isinstance(patient, cadicalc.patient.patient.Patient):
+            logging.warning("No patient data found.")
+            return
+        patient_data_model.load_patient(patient=patient)
 
 
 class TableRowBridge(QObject):
     """The bridge for the table row containing the patient's test data."""
 
-    @Property(str)
+    @Property(str)  # type: ignore
     def name(self) -> str:
         """The name of the test."""  # TODO remove dummy data
         return "Name"
 
-    @Property(str)
+    @Property(str)  # type: ignore
     def value(self) -> str:
         """The value of the test."""  # TODO remove dummy data
         return "Value"
@@ -92,21 +107,27 @@ class TableRowBridge(QObject):
 class PatientInfo(QObject):
     """The patient information model."""
 
-    @Property(str)
+    def __init__(
+        self, patient: cadicalc.patient.patient.Patient, parent: QObject | None = None
+    ) -> None:
+        """Initialize the patient information model."""
+        super().__init__(parent)
+        self.patient = patient
+
+    @Property(str)  # type: ignore
     def name(self) -> str:
         """The name of the patient."""
-        return "John Doe"
+        return self.patient.name
 
 
 class ChadsVascBridge(QObject):
     """The bridge for the CHA₂DS₂-VASc score."""
 
     @Slot()
-    def calculateScore(self) -> None:
+    def calculateScore(self, patient: cadicalc.patient.patient.Patient) -> None:
         """Calculate the CHA₂DS₂-VASc score."""
         logging.debug("Calculating CHA₂DS₂-VASc Score")
-        _patient = None  # Replace with actual patient data
-        score = logic.chads_vasc(_patient)
+        score = logic.chads_vasc(patient)
         logging.debug(f"CHA₂DS₂-VASc Score: {score}")
 
 
@@ -114,11 +135,11 @@ class BcnBioBridge(QObject):
     """The bridge for the BCN-BIO score."""
 
     @Slot()
-    def calculateScore(self) -> None:
+    def calculateScore(self, patient: cadicalc.patient.patient.Patient) -> None:
         """Calculate the BCN-BIO score."""
         logging.debug("Calculating BCN-BIO Score")
         _patient = None  # Replace with actual patient data
-        score = logic.bcn_bio(_patient)
+        score = logic.bcn_bio(patient)
         logging.debug(f"BCN-BIO Score: {score}")
 
 
@@ -126,11 +147,11 @@ class SmartBridge(QObject):
     """The bridge for the SMART score."""
 
     @Slot()
-    def calculateScore(self) -> None:
+    def calculateScore(self, patient: cadicalc.patient.patient.Patient) -> None:
         """Calculate the SMART score."""
         logging.debug("Calculating SMART Score")
         _patient = None  # Replace with actual patient data
-        score = logic.smart(_patient)
+        score = logic.smart(patient)
         logging.debug(f"SMART Score: {score}")
 
 
@@ -138,9 +159,9 @@ class Smart2Bridge(QObject):
     """The bridge for the SMART-2 score."""
 
     @Slot()
-    def calculateScore(self) -> None:
+    def calculateScore(self, patient: cadicalc.patient.patient.Patient) -> None:
         """Calculate the SMART-2 score."""
         logging.debug("Calculating SMART-2 Score")
         _patient = None  # Replace with actual patient data
-        score = logic.smart2(_patient)
+        score = logic.smart2(patient)
         logging.debug(f"SMART-2 Score: {score}")
