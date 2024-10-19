@@ -9,5 +9,5 @@ cadicalc\resource.py:123: TODO ADD TYPE HINTS
 cadicalc\gui\gui.py:98: TODO remove dummy data
 cadicalc\gui\gui.py:103: TODO remove dummy data
 cadicalc\patient\patient.py:123: TODO implement from_toml for parameters
-cadicalc\patient\patient.py:183: TODO implement toml serialization for patient
+cadicalc\patient\patient.py:196: TODO implement toml serialization for patient
 cadicalc\patient\util.py:3: TODO implement loaders and validators

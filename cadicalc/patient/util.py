@@ -93,7 +93,7 @@ def range_validated_field(min_value: B, max_value: B, only_warning: bool = False
     )
 
 
-def validated_field(type: T, validator: Validator[T]) -> None:
+def validated_field(validator: Validator[T]) -> None:
     """Return a field with a custom validator."""
     return field(default=None, metadata={"validator": validator})
 
@@ -226,7 +226,7 @@ class Drug:
 class Region:
     """Region of the patient."""
 
-    region: str
+    region_name: str
 
     @staticmethod
     def get_region(region: country.Country) -> "Region | None":
@@ -241,4 +241,4 @@ class Region:
 
     def as_toml(self) -> str:
         """Return the region as a string for toml serialization."""
-        return self.region
+        return self.region_name

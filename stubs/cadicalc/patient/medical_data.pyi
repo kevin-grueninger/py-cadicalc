@@ -112,7 +112,7 @@ class SmokingStatus(Enum):
 @dataclass
 class Dob:
     """Date of Birth of the patient."""
-    dob: date
+    date_of_birth: date
     def __post_init__(self) -> None: ...
     def as_toml(self) -> str:
         """Return the date of birth as a string for toml serialization."""

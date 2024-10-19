@@ -42,7 +42,7 @@ class RangeValidator(Generic[B], Validator[B]):
 
 def range_validated_field(min_value: B, max_value: B, only_warning: bool = False) -> B:
     """Return a field with a range validator."""
-def validated_field(type: T, validator: Validator[T]) -> None:
+def validated_field(validator: Validator[T]) -> None:
     """Return a field with a custom validator."""
 def dataclass_field_name(obj, _field: str) -> str:
     """Return the name of the field in the dataclass."""
@@ -97,7 +97,7 @@ class Drug:
 @dataclass
 class Region:
     """Region of the patient."""
-    region: str
+    region_name: str
     @staticmethod
     def get_region(region: country.Country) -> Region | None:
         """Return the region from country name."""

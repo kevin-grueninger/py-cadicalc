@@ -45,12 +45,6 @@ def run_cadicalc(config: cadicalc.config.Config) -> Never:
     logging.getLogger().addHandler(list_handler)
 
     logging.info("Starting cadicalc version %s", config.version)
-    logging.info("Some more logs")
-    logging.info("Some more logs")
-    logging.info("Some more logs")
-    logging.info("Some more logs")
-    logging.info("Some more logs")
-    logging.info("Some more logs")
 
     engine.rootContext().setContextProperty("logModel", log_model)
     engine.load(str(resource.ResourceManager.instance()["gui/main"]))

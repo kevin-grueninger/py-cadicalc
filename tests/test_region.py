@@ -28,7 +28,7 @@ def test_region_initialization() -> None:
     from cadicalc.patient.util import Region
 
     region = Region("Europe")
-    assert region.region == "Europe"
+    assert region.region_name == "Europe"
     assert region.as_toml() == "Europe"
 
 
@@ -50,4 +50,4 @@ def test_from_country_code() -> None:
     country_code = CountryCode("DE")
     region = Region.from_country_code(country_code)
     assert region is not None
-    assert region.region == "Western Europe"
+    assert region.region_name == "Western Europe"

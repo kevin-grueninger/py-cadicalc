@@ -146,7 +146,7 @@ with open("resources/countries/countries.json") as f:
     def _f_country_to_subregion(country: CountryName) -> SubregionName:
         return _country_to_region[country]
 
-    country_to_subregion = country_to_subregion
+    country_to_subregion = _f_country_to_subregion
 
     rm.add_resource("subregion_names", resource.Resource(_subregion_names))
     rm.add_resource("country_to_subregion", resource.Resource(_country_to_region))

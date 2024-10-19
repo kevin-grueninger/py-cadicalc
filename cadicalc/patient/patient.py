@@ -128,28 +128,39 @@ _parametervalues = [int, float, str, date, bool]
 
 
 def _to_value_dict(values: dict) -> dict[str, ParameterValue]:
+    """Convert a dictionary to a dictionary of ParameterValues."""
     parameter_list = {}
+
     for key, value in values.items():
-        if isinstance(value, ParameterValue):
-            parameter_list[key] = value
-        elif hasattr(value, "as_value_list"):
-            parameter_list.update(value.as_value_list())
-        #  recursively flatten nested values
-        elif isinstance(value, dict):
-            for k, v in value.items():
-                if isinstance(v, ParameterValue):
-                    k = f"{key}.{k}"
-                    parameter_list[k] = v
-                elif isinstance(v, list):
-                    ", ".join(v)
-                elif isinstance(v, dict):
-                    nested = {f"{key}.{k}": v for k, v in _to_value_dict(v).items()}
-                    parameter_list.update(nested)
-                else:
-                    raise ValueError(f"Value {v} not supported.")
-        else:
-            raise ValueError(f"Value {value} not supported.")
+        _process_value(key, value, parameter_list)
     return parameter_list
+
+
+def _process_value(key: str, value: ParameterValue | dict | list, parameter_list: dict) -> None:
+    """Process a value and add it to the parameter list."""
+    if isinstance(value, ParameterValue):
+        parameter_list[key] = value
+    elif not isinstance(value, (dict, list)) and hasattr(value, "as_value_list"):
+        parameter_list.update(value.as_value_list())
+    elif isinstance(value, dict):
+        _process_dict(key, value, parameter_list)
+    else:
+        raise ValueError(f"Value {value} not supported.")
+
+
+def _process_dict(key: str, value: dict, parameter_list: dict) -> None:
+    """Process a dictionary and add it to the parameter list."""
+    for k, v in value.items():
+        if isinstance(v, ParameterValue):
+            k = f"{key}.{k}"
+            parameter_list[k] = v
+        elif isinstance(v, list):
+            parameter_list.update({key: ", ".join(v)})
+        elif isinstance(v, dict):
+            nested = {f"{key}.{k}": v for k, v in _to_value_dict(v).items()}
+            parameter_list.update(nested)
+        else:
+            raise ValueError(f"Value {v} not supported.")
 
 
 @dataclass
@@ -158,7 +169,9 @@ class Patient:
 
     parameters: Parameters
     name: str
-    BetaSelector = Literal["Univariate", "Multivariate w/o Biomarkers", "Multivariate w Biomarkers"]
+    BetaSelector = Literal[  # NOSONAR # False positive, this is a static type
+        "Univariate", "Multivariate w/o Biomarkers", "Multivariate w Biomarkers"
+    ]
 
     def age(self) -> int:
         """Return the age of the patient.
@@ -166,7 +179,7 @@ class Patient:
         Returns:
             The age of the patient by subtracting the date of birth from the current date.
         """
-        return (date.today() - self.parameters.dob.dob).days // 365
+        return (date.today() - self.parameters.dob.date_of_birth).days // 365
 
     def get_beta_values(self, selector: BetaSelector, select_keys: list[str]) -> dict:
         """Return the beta values of the patient.

@@ -210,14 +210,14 @@ class SmokingStatus(Enum):
 class Dob:
     """Date of Birth of the patient."""
 
-    dob: date
+    date_of_birth: date
 
     def __post_init__(self) -> None:
         util.check_all_maybe_unknown(self)
 
     def as_toml(self) -> str:
         """Return the date of birth as a string for toml serialization."""
-        return self.dob.isoformat()
+        return self.date_of_birth.isoformat()
 
 
 class Ethnicity(Enum):

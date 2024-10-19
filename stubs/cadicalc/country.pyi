@@ -57,6 +57,6 @@ countries: Incomplete
 subregions: Incomplete
 country_to_region: Incomplete
 country_to_continent: Incomplete
-country_to_subregion = country_to_subregion
+country_to_subregion: Incomplete
 SubregionNames: Incomplete
 RegionNames: Incomplete
