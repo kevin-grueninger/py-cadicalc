@@ -42,8 +42,6 @@ class PatientDataModel(QAbstractListModel):
 
     def rowCount(self, parent: QModelIndex | QPersistentModelIndex | None = None) -> int:
         """Return the number of rows in the model."""
-        if parent is None:
-            parent = QModelIndex()
         return len(self._data)
 
     def roleNames(self) -> dict[int, QByteArray]:
