@@ -5,7 +5,7 @@ import sys
 from enum import Enum
 from pathlib import Path
 
-from PySide6.QtCore import Property, QObject, Slot
+from PySide6.QtCore import Property, QObject, QUrl, Slot
 
 import cadicalc
 import cadicalc.gui
@@ -43,11 +43,11 @@ class MainBridge(QObject):
         """Save the file or open the save dialog."""
         logging.debug("Save file")
 
-    @Slot(str)
-    def load_file(self, filename: str) -> None:
+    @Slot(QUrl)
+    def load_file(self, url: QUrl) -> None:
         """Open the file dialog to load a file."""
-        logging.debug("Load file")
-
+        filename: str = url.toLocalFile()
+        logging.debug("Load file `%s`", filename)
         if not filename:
             logging.debug("No file selected.")
             return

@@ -1,5 +1,5 @@
 import cadicalc.patient
-from PySide6.QtCore import QObject
+from PySide6.QtCore import QObject, QUrl
 from _typeshed import Incomplete
 from cadicalc import file as file
 from enum import Enum
@@ -17,7 +17,7 @@ class MainBridge(QObject):
         """Open the file dialog."""
     def save_file(self) -> None:
         """Save the file or open the save dialog."""
-    def load_file(self, filename: str) -> None:
+    def load_file(self, url: QUrl) -> None:
         """Open the file dialog to load a file."""
     def create_file(self) -> None:
         """Open a dialog to create a new file."""

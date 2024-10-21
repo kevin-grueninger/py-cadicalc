@@ -1,6 +1,7 @@
 import "."
 import QtQuick 2.0
 import QtQuick.Controls 2.15
+import QtQuick.Dialogs
 import QtQuick.Layouts 1.15
 
 // TODO fix main content layout
@@ -78,6 +79,15 @@ ApplicationWindow {
         width: mainWindow.width
     }
 
+    FileDialog {
+        id: openDialog
+        title: "Open File"
+        nameFilters: ["Patient toml (*.toml)", "Patient xslx (*.xlsx)"]
+        onAccepted: {
+            mainBridge.load_file(selectedFile);
+        }
+    }
+
     menuBar: MenuBar {
         Menu {
             title: "File"
@@ -90,11 +100,9 @@ ApplicationWindow {
             }
 
             MenuItem {
-                // Implement Load functionality
-
                 text: "Load"
                 onTriggered: {
-                    mainBridge.load_file("./dummy_patient.toml");
+                    openDialog.open();
                 }
             }
 
