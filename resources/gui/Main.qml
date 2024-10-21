@@ -1,6 +1,7 @@
 import "."
 import QtQuick 2.0
 import QtQuick.Controls 2.15
+import QtQuick.Layouts 1.15
 
 // TODO fix main content layout
 ApplicationWindow {
@@ -14,81 +15,68 @@ ApplicationWindow {
     Topbar {
         id: topBar
 
+        height: 100
         anchors.top: menuBar.bottom
         width: mainWindow.width
     }
 
-    Column {
-        // Add the top bar
-        // LogConsole {
-        //     height: 200
-        //     anchors.bottom: parent.bottom
-        // }
+    Rectangle {
+        // height: parent.height - topBar.height
+
+        id: mainContent
 
         anchors.top: topBar.bottom
 
-        // Load the main content
+        width: parent.width
+        height: parent.height - topBar.height - logConsole.height
+
+        Loader {
+            // anchors.fill: parent
+
+            id: patientLoader
+
+            height: parent.height - buttonBar.height
+            width: parent.width
+        }
+
         Rectangle {
-            id: mainContent
+            id: buttonBar
 
-            width: mainWindow.width
-            color: "#ffffff"
-            anchors.bottom: LogConsole.top
-            anchors.fill: parent
+            color: "lightgrey"
+            anchors.bottom: parent.bottom
+            width: parent.width
+            height: 50
 
-            StackView {
-                id: stackView
-
-                initialItem: undefined
-                width: mainWindow.width
-                height: mainContent.height - 50
-                anchors.top: mainContent.top
-                anchors.bottom: LogConsole.top
-            }
-
-            // Button bar
-            Rectangle {
-                id: buttonBar
-
-                width: mainWindow.width
+            Button {
+                anchors.left: parent.left
+                width: 100
                 height: 50
-                // anchors.top: stackView.bottom
-                anchors.bottom: mainContent.bottom
-
-                Button {
-                    id: patientInfoButton
-
-                    width: 100
-                    text: "Patient Info"
-                    onClicked: {
-                        stackView.push("PatientInfo.qml");
-                    }
+                text: "Patient Info"
+                onClicked: {
+                    patientLoader.source = "PatientInfo.qml";
                 }
-
-                Button {
-                    id: tableButton
-
-                    width: 100
-                    anchors.right: parent.right
-                    text: "Table"
-                    onClicked: {
-                        stackView.push("Table.qml");
-                    }
-                }
-
             }
 
-            LogConsole {
-                id: logConsole
-
-                anchors.bottom: parent.bottom
-                anchors.top: buttonBar.bottom
-                width: mainWindow.width
-                height: 200
+            Button {
+                anchors.right: parent.right
+                width: 100
+                height: 50
+                text: "Patient Data"
+                onClicked: {
+                    patientLoader.source = "Table.qml";
+                }
             }
 
         }
 
+    }
+
+    LogConsole {
+        id: logConsole
+
+        height: 100
+        anchors.bottom: parent.bottom
+        width: mainWindow.width
     }
 
     menuBar: MenuBar {
