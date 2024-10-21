@@ -127,7 +127,7 @@ ParameterValue = int | float | str | date | bool
 _parametervalues = [int, float, str, date, bool]
 
 
-def _to_value_dict(values: dict) -> dict[str, ParameterValue]:
+def _to_value_dict(values: dict) -> dict[str, str]:
     """Convert a dictionary to a dictionary of ParameterValues."""
     parameter_list = {}
 
@@ -136,14 +136,14 @@ def _to_value_dict(values: dict) -> dict[str, ParameterValue]:
     return parameter_list
 
 
-def _process_value(key: str, value: ParameterValue | dict | list, parameter_list: dict) -> None:
+def _process_value(key: str, value: ParameterValue | dict | list, parameter_values: dict) -> None:
     """Process a value and add it to the parameter list."""
     if isinstance(value, ParameterValue):
-        parameter_list[key] = value
+        parameter_values[key] = str(value)
     elif not isinstance(value, (dict, list)) and hasattr(value, "as_value_list"):
-        parameter_list.update(value.as_value_list())
+        parameter_values.update(", ".join(value.as_value_list()))
     elif isinstance(value, dict):
-        _process_dict(key, value, parameter_list)
+        _process_dict(key, value, parameter_values)
     else:
         raise ValueError(f"Value {value} not supported.")
 
@@ -153,7 +153,7 @@ def _process_dict(key: str, value: dict, parameter_list: dict) -> None:
     for k, v in value.items():
         if isinstance(v, ParameterValue):
             k = f"{key}.{k}"
-            parameter_list[k] = v
+            parameter_list[k] = str(v)
         elif isinstance(v, list):
             parameter_list.update({key: ", ".join(v)})
         elif isinstance(v, dict):
@@ -195,6 +195,6 @@ class Patient:
             "Not implemented yet."
         )  # TODO implement toml serialization for patient
 
-    def as_value_dict(self) -> dict[str, ParameterValue]:
+    def as_value_dict(self) -> dict[str, str]:
         """Return the patient as a dict."""
         return _to_value_dict(self.parameters.__dict__)

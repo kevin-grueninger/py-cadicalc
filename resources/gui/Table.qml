@@ -7,7 +7,6 @@ import QtQuick.Layouts 1.15
 Rectangle {
     id: table
 
-    // anchors.fill: parent
     width: parent.width
     height: parent.height
 
@@ -18,14 +17,12 @@ Rectangle {
             width: parent.width
 
             Repeater {
+                id: patientRepeater
                 model: patientDataModel
 
                 delegate: Rectangle {
                     width: parent.width
                     height: 50
-                    // color: "lightgray"
-                    // border.color: "black"
-                    // border.width: 1
 
                     TableRow {
                         id: tableRow
@@ -35,13 +32,8 @@ Rectangle {
                         name: model.name
                         value: model.value
                     }
-
                 }
-
             }
-
         }
-
     }
-
 }

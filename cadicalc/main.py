@@ -55,6 +55,7 @@ def run_cadicalc(config: cadicalc.config.Config) -> Never:
     topbar_bridge = gui.TopbarBridge()
     tablerow_bridge = gui.TableRowBridge()
     patient_data_model = table.PatientDataModel()
+    patient_info = gui.PatientInfo(patient=None)
     chads_vasc_bridge = gui.ChadsVascBridge()
     bcn_bio_bridge = gui.BcnBioBridge()
     smart_bridge = gui.SmartBridge()

@@ -7,10 +7,6 @@ import QtQuick.Layouts 1.15
 Rectangle {
     id: patientInfo
 
-    property var patient: null
-
-    width: 10
-    height: 10
 
     Component {
         id: patientInfoComponent
@@ -52,7 +48,7 @@ Rectangle {
             }
 
             RowLayout {
-                width: patientInfoColumn.width
+                width: parent.width
                 spacing: 10
 
                 Button {
@@ -86,11 +82,19 @@ Rectangle {
 
         sourceComponent: patientInfoComponent
         onLoaded: {
-            patientName.text = "Name: " + patient.name;
-            patientAge.text = "Age: " + patient.age;
-            patientGender.text = "Gender: " + patient.gender;
-            patientDob.text = "Date of Birth: " + patient.dob;
-            patientWeight.text = "Weight: " + patient.weight;
+            if (patient) {
+                patientName.text = "Name: " + patient.name;
+                patientAge.text = "Age: " + patient.age;
+                patientGender.text = "Gender: " + patient.gender;
+                patientDob.text = "Date of Birth: " + patient.dob;
+                patientWeight.text = "Weight: " + patient.weight;
+            } else {
+                patientName.text = "Name: Unknown";
+                patientAge.text = "Age: Unknown";
+                patientGender.text = "Gender: Unknown";
+                patientDob.text = "Date of Birth: Unknown";
+                patientWeight.text = "Weight: Unknown";
+            }
         }
     }
 

@@ -28,9 +28,7 @@ class LogModel(QAbstractListModel):
             return None
         return self._data[index.row()]
 
-    def rowCount(
-        self, parent: QModelIndex | QPersistentModelIndex | None = None
-    ) -> int:
+    def rowCount(self, parent: QModelIndex | QPersistentModelIndex | None = None) -> int:
         """Return the number of rows in the model."""
         return len(self._data)
 
