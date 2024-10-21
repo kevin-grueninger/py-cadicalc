@@ -55,19 +55,20 @@ def run_cadicalc(config: cadicalc.config.Config) -> Never:
     topbar_bridge = gui.TopbarBridge()
     tablerow_bridge = gui.TableRowBridge()
     patient_data_model = table.PatientDataModel()
-    chadsVascBridge = gui.ChadsVascBridge()
-    bcnBioBridge = gui.BcnBioBridge()
-    smartBridge = gui.SmartBridge()
-    smart2Bridge = gui.Smart2Bridge()
+    chads_vasc_bridge = gui.ChadsVascBridge()
+    bcn_bio_bridge = gui.BcnBioBridge()
+    smart_bridge = gui.SmartBridge()
+    smart2_bridge = gui.Smart2Bridge()
 
     engine.rootContext().setContextProperty("mainBridge", main_bridge)
     engine.rootContext().setContextProperty("topbarBridge", topbar_bridge)
     engine.rootContext().setContextProperty("tableRowBridge", tablerow_bridge)
     engine.rootContext().setContextProperty("patientDataModel", patient_data_model)
-    engine.rootContext().setContextProperty("chadsVascBridge", chadsVascBridge)
-    engine.rootContext().setContextProperty("bcnBioBridge", bcnBioBridge)
-    engine.rootContext().setContextProperty("smartBridge", smartBridge)
-    engine.rootContext().setContextProperty("smart2Bridge", smart2Bridge)
+    engine.rootContext().setContextProperty("patientInfo", patient_info)
+    engine.rootContext().setContextProperty("chadsVascBridge", chads_vasc_bridge)
+    engine.rootContext().setContextProperty("bcnBioBridge", bcn_bio_bridge)
+    engine.rootContext().setContextProperty("smartBridge", smart_bridge)
+    engine.rootContext().setContextProperty("smart2Bridge", smart2_bridge)
 
     # load row data from parameters.toml
     parameters = None
