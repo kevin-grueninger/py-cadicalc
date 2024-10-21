@@ -1,4 +1,4 @@
-from PySide6.QtCore import QAbstractListModel, QModelIndex, QPersistentModelIndex
+from PySide6.QtCore import QAbstractListModel, QByteArray, QModelIndex, QPersistentModelIndex
 from _typeshed import Incomplete
 
 class LogModel(QAbstractListModel):
@@ -9,3 +9,5 @@ class LogModel(QAbstractListModel):
         """Return the data for the given index and role."""
     def rowCount(self, parent: QModelIndex | QPersistentModelIndex | None = None) -> int:
         """Return the number of rows in the model."""
+    def roleNames(self) -> dict[int, QByteArray]:
+        """Return the roles used by the model."""

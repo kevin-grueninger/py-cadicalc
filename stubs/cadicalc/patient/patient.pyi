@@ -97,5 +97,5 @@ class Patient:
         """
     def as_toml(self) -> util.TomlType:
         """Return the patient as a string for toml serialization."""
-    def as_value_dict(self) -> dict[str, ParameterValue]:
+    def as_value_dict(self) -> dict[str, str]:
         """Return the patient as a dict."""
