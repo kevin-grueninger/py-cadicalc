@@ -99,3 +99,6 @@ class Patient:
         """Return the patient as a string for toml serialization."""
     def as_value_dict(self) -> dict[str, str]:
         """Return the patient as a dict."""
+    @staticmethod
+    def from_toml(toml_data: dict) -> Patient:
+        """Return the patient as a string for Toml Serialization."""

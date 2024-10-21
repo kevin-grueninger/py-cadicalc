@@ -26,7 +26,6 @@ ApplicationWindow {
         id: mainContent
 
         anchors.top: topBar.bottom
-
         width: parent.width
         height: parent.height - topBar.height - logConsole.height
 
@@ -95,7 +94,7 @@ ApplicationWindow {
 
                 text: "Load"
                 onTriggered: {
-                    mainBridge.load_file();
+                    mainBridge.load_file("./dummy_patient.toml");
                 }
             }
 

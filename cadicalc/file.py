@@ -2,6 +2,7 @@
 
 import logging
 from os import PathLike
+from pathlib import Path
 from typing import Literal
 
 import tomlkit as toml
@@ -25,14 +26,6 @@ class XslxData:
         """Import data from an XSLX file."""
 
 
-def import_patient_data(filename: PathLike[str]) -> patient.Patient | None:
-    """Import patient data from a file.
-
-    Delegates to the appropriate import function based on the file extension
-    or type.
-    """
-
-
 def save_patient_data(
     patient: patient.Patient,
     save_path: PathLike[str],
@@ -54,3 +47,37 @@ def save_patient_data(
     else:
         logging.error("Unsupported file format `%s`.", file_format)
         return OSError(f"Unsupported file format `{file_format}`.")
+
+
+def import_patient_data(filename: PathLike[str]) -> patient.Patient | OSError | None:
+    """Import patient data from a file.
+
+    Delegates to the appropriate import function based on the file extension
+    or type.
+    """
+    logging.info("Loading patient data from `%s`.", filename)
+    path = Path(filename)
+    if not (path.exists() and path.is_file()):
+        logging.error("File `%s` not found.", filename)
+        return None
+
+    try:
+        match path.suffix:
+            case ".toml":
+                with open(filename, "r") as file:
+                    doc = toml.parse(file.read())
+                    return patient.Patient.from_toml(doc)
+            case ".xslx":
+                logging.error("XSLX file format not supported yet.")
+                raise NotImplementedError(
+                    "XSLX file format not supported yet."
+                )  # TODO implement XSLX loading
+            case _:
+                logging.error("Unsupported file format `%s`.", path.suffix)
+                return None
+    except OSError as e:
+        logging.error("Error reading file `%s`.", filename)
+        return e
+    except Exception as _e:
+        logging.error("Error parsing file `%s`.", filename)
+        # TODO: add more specific error handling

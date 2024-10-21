@@ -1,6 +1,7 @@
 import cadicalc.patient
 from PySide6.QtCore import QObject
 from _typeshed import Incomplete
+from cadicalc import file as file
 from enum import Enum
 
 class ComponentKey(Enum):
@@ -16,7 +17,7 @@ class MainBridge(QObject):
         """Open the file dialog."""
     def save_file(self) -> None:
         """Save the file or open the save dialog."""
-    def load_file(self) -> None:
+    def load_file(self, filename: str) -> None:
         """Open the file dialog to load a file."""
     def create_file(self) -> None:
         """Open a dialog to create a new file."""
@@ -38,14 +39,6 @@ class TableRowBridge(QObject):
         """The name of the test."""
     def value(self) -> str:
         """The value of the test."""
-
-class PatientInfo(QObject):
-    """The patient information model."""
-    patient: Incomplete
-    def __init__(self, patient: cadicalc.patient.patient.Patient, parent: QObject | None = None) -> None:
-        """Initialize the patient information model."""
-    def name(self) -> str:
-        """The name of the patient."""
 
 class ChadsVascBridge(QObject):
     """The bridge for the CHA₂DS₂-VASc score."""

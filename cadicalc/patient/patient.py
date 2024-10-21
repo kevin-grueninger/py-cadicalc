@@ -198,3 +198,10 @@ class Patient:
     def as_value_dict(self) -> dict[str, str]:
         """Return the patient as a dict."""
         return _to_value_dict(self.parameters.__dict__)
+
+    @staticmethod
+    def from_toml(toml_data: dict) -> "Patient":
+        """Return the patient as a string for Toml Serialization."""
+        name = toml_data.pop("name")
+        param = Parameters.from_toml(toml_data)
+        return Patient(parameters=param, name=name)

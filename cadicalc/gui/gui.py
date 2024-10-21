@@ -13,6 +13,7 @@ import cadicalc.gui.table
 import cadicalc.logic as logic
 import cadicalc.patient
 import cadicalc.resource as resource
+from cadicalc import file
 
 # package root dir of cadicalc
 # we ignore the type here because we know that the module is always imported from the package
@@ -42,10 +43,27 @@ class MainBridge(QObject):
         """Save the file or open the save dialog."""
         logging.debug("Save file")
 
-    @Slot()
-    def load_file(self) -> None:
+    @Slot(str)
+    def load_file(self, filename: str) -> None:
         """Open the file dialog to load a file."""
         logging.debug("Load file")
+
+        if not filename:
+            logging.debug("No file selected.")
+            return
+        patient = file.import_patient_data(Path(filename))
+        if patient is None:
+            logging.warning("Failed to load patient data.")
+            return
+        if isinstance(patient, OSError):
+            logging.error("Failed to load patient data: %s", patient)
+            return
+        resource.ResourceManager.instance().add_resource("data/patient", resource.Resource(patient))
+        patientDataModel: object | None = resource.ResourceManager.instance()[
+            "data/patientDataModel"
+        ]
+        if patientDataModel is not None and isinstance(patientDataModel, resource.Resource):
+            patientDataModel.value().load_patient(patient)
 
     @Slot()
     def create_file(self) -> None:
@@ -102,22 +120,6 @@ class TableRowBridge(QObject):
     def value(self) -> str:
         """The value of the test."""  # TODO remove dummy data
         return "Value"
-
-
-class PatientInfo(QObject):
-    """The patient information model."""
-
-    def __init__(
-        self, patient: cadicalc.patient.patient.Patient, parent: QObject | None = None
-    ) -> None:
-        """Initialize the patient information model."""
-        super().__init__(parent)
-        self.patient = patient
-
-    @Property(str)  # type: ignore
-    def name(self) -> str:
-        """The name of the patient."""
-        return self.patient.name
 
 
 class ChadsVascBridge(QObject):

@@ -13,11 +13,11 @@ class XslxData:
     def import_xslx(filename: PathLike[str]) -> XslxData | None:
         """Import data from an XSLX file."""
 
-def import_patient_data(filename: PathLike[str]) -> patient.Patient | None:
+def save_patient_data(patient: patient.Patient, save_path: PathLike[str], file_format: Literal['toml', 'xslx']) -> OSError | None:
+    """Save the patiend data to a toml file."""
+def import_patient_data(filename: PathLike[str]) -> patient.Patient | OSError | None:
     """Import patient data from a file.
 
     Delegates to the appropriate import function based on the file extension
     or type.
     """
-def save_patient_data(patient: patient.Patient, save_path: PathLike[str], file_format: Literal['toml', 'xslx']) -> OSError | None:
-    """Save the patiend data to a toml file."""

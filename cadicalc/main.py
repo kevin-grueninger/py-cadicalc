@@ -4,7 +4,6 @@ import logging
 import sys
 from typing import Never
 
-import tomlkit as toml
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtQml import QQmlApplicationEngine
 
@@ -55,34 +54,36 @@ def run_cadicalc(config: cadicalc.config.Config) -> Never:
     topbar_bridge = gui.TopbarBridge()
     tablerow_bridge = gui.TableRowBridge()
     patient_data_model = table.PatientDataModel()
-    patient_info = gui.PatientInfo(patient=None)
     chads_vasc_bridge = gui.ChadsVascBridge()
     bcn_bio_bridge = gui.BcnBioBridge()
     smart_bridge = gui.SmartBridge()
     smart2_bridge = gui.Smart2Bridge()
 
+    resource.ResourceManager.instance().add_resource(
+        "data/patientDataModel", resource.Resource(patient_data_model)
+    )
+
     engine.rootContext().setContextProperty("mainBridge", main_bridge)
     engine.rootContext().setContextProperty("topbarBridge", topbar_bridge)
     engine.rootContext().setContextProperty("tableRowBridge", tablerow_bridge)
     engine.rootContext().setContextProperty("patientDataModel", patient_data_model)
-    engine.rootContext().setContextProperty("patientInfo", patient_info)
     engine.rootContext().setContextProperty("chadsVascBridge", chads_vasc_bridge)
     engine.rootContext().setContextProperty("bcnBioBridge", bcn_bio_bridge)
     engine.rootContext().setContextProperty("smartBridge", smart_bridge)
     engine.rootContext().setContextProperty("smart2Bridge", smart2_bridge)
 
     # load row data from parameters.toml
-    parameters = None
-    try:
-        with open("parameters.toml", "r", encoding="utf-8") as file:
-            parameters = cadicalc.patient.patient.Parameters.from_toml(toml.parse(file.read()))
+    # parameters = None
+    # try:
+    #     with open("parameters.toml", "r", encoding="utf-8") as file:
+    #         parameters = cadicalc.patient.patient.Parameters.from_toml(toml.parse(file.read()))
 
-    except FileNotFoundError:
-        logging.warning("No parameters.toml file found.")
-    if parameters is not None:
-        patient_data_model.load_patient(
-            cadicalc.patient.patient.Patient(parameters=parameters, name="Test Dummy")
-        )
+    # except FileNotFoundError:
+    #     logging.warning("No parameters.toml file found.")
+    # if parameters is not None:
+    #     patient_data_model.load_patient(
+    #         cadicalc.patient.patient.Patient(parameters=parameters, name="Test Dummy")
+    #     )
 
     # Add the patient data model to the resource manager
     resource.ResourceManager.instance().add_resource(
