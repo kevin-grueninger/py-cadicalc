@@ -46,9 +46,6 @@ def run_cadicalc(config: cadicalc.config.Config) -> Never:
     logging.info("Starting cadicalc version %s", config.version)
 
     engine.rootContext().setContextProperty("logModel", log_model)
-    engine.load(str(resource.ResourceManager.instance()["gui/main"]))
-    engine.addImportPath(str(resource.ResourceManager.instance()["gui/topbar"]))
-    engine.addImportPath(str(resource.ResourceManager.instance()["gui/table"]))
 
     main_bridge = gui.MainBridge()
     topbar_bridge = gui.TopbarBridge()
@@ -72,23 +69,7 @@ def run_cadicalc(config: cadicalc.config.Config) -> Never:
     engine.rootContext().setContextProperty("smartBridge", smart_bridge)
     engine.rootContext().setContextProperty("smart2Bridge", smart2_bridge)
 
-    # load row data from parameters.toml
-    # parameters = None
-    # try:
-    #     with open("parameters.toml", "r", encoding="utf-8") as file:
-    #         parameters = cadicalc.patient.patient.Parameters.from_toml(toml.parse(file.read()))
-
-    # except FileNotFoundError:
-    #     logging.warning("No parameters.toml file found.")
-    # if parameters is not None:
-    #     patient_data_model.load_patient(
-    #         cadicalc.patient.patient.Patient(parameters=parameters, name="Test Dummy")
-    #     )
-
-    # Add the patient data model to the resource manager
-    resource.ResourceManager.instance().add_resource(
-        "data/patientDataModel", resource.Resource(patient_data_model)
-    )
+    engine.load(str(resource.ResourceManager.instance()["gui/main"]))
 
     if not engine.rootObjects():
         sys.exit(-1)

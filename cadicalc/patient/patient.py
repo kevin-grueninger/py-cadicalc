@@ -74,11 +74,15 @@ class Parameters:
     cholesterol: medical_data.Cholesterol
     hemoglobin: int  # g/dL
     # Height in cm
-    height: util.RangeValidator[medical_data.Height] = util.range_validated_field(  # noqa: RUF009
+    height: util.RangeValidator[
+        medical_data.Height
+    ] = util.range_validated_field(  # noqa: RUF009
         0, 300
     )  # type: ignore
     # Weightutil. in kg
-    weight: util.RangeValidator[medical_data.Weight] = util.range_validated_field(  # noqa: RUF009
+    weight: util.RangeValidator[
+        medical_data.Weight
+    ] = util.range_validated_field(  # noqa: RUF009
         0, 800
     )  # type: ignore
     # Body mass index in kg/m^2
@@ -136,7 +140,9 @@ def _to_value_dict(values: dict) -> dict[str, str]:
     return parameter_list
 
 
-def _process_value(key: str, value: ParameterValue | dict | list, parameter_values: dict) -> None:
+def _process_value(
+    key: str, value: ParameterValue | dict | list, parameter_values: dict
+) -> None:
     """Process a value and add it to the parameter list."""
     if isinstance(value, ParameterValue):
         parameter_values[key] = str(value)

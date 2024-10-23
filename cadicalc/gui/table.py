@@ -1,11 +1,16 @@
 """Model to store patient data."""
 
+from datetime import datetime
+from typing import Any
+
 from PySide6.QtCore import (
+    Property,
     QAbstractListModel,
     QByteArray,
     QModelIndex,
     QPersistentModelIndex,
     Qt,
+    Signal,
 )
 
 import cadicalc.patient.patient as cad_patient
@@ -15,6 +20,7 @@ class PatientDataModel(QAbstractListModel):
     """Model to store patient data."""
 
     # pylint: disable=invalid-name # overriden names do not conform to snake_case
+    patientLoaded = Signal()
 
     NameRole = Qt.ItemDataRole.UserRole + 1  # role to access the row name
     ValueRole = Qt.ItemDataRole.UserRole + 2  # role to access the row value
@@ -22,6 +28,8 @@ class PatientDataModel(QAbstractListModel):
     def __init__(self, patient: cad_patient.Patient | None = None) -> None:
         super().__init__()
         self._data = patient.as_value_dict() if patient else {}
+        self._patient = patient
+        self.patient_props = self.PatientProps(patient)
 
     def data(
         self,
@@ -40,7 +48,9 @@ class PatientDataModel(QAbstractListModel):
             case _:
                 return None
 
-    def rowCount(self, parent: QModelIndex | QPersistentModelIndex | None = None) -> int:
+    def rowCount(
+        self, parent: QModelIndex | QPersistentModelIndex | None = None
+    ) -> int:
         """Return the number of rows in the model."""
         return len(self._data)
 
@@ -55,4 +65,51 @@ class PatientDataModel(QAbstractListModel):
         """Load the patient data into the model."""
         self.beginResetModel()
         self._data = patient.as_value_dict()
+        self._patient = patient
+        self.set_props()
         self.endResetModel()
+        self.patientLoaded.emit()
+
+    @Property(str)  # type: ignore
+    def name(self) -> str:
+        """Qml prop for the patient's name."""
+        return self.patient_props.name()  # type: ignore
+
+    @Property(str)  # type: ignore
+    def dob(self) -> datetime:
+        """Qml prop for the patient's name."""
+        return self.patient_props.dob()  # type: ignore
+
+    @Property(bool)  # type: ignore
+    def is_loaded(self) -> bool:
+        """Return whether the model has patient data."""
+        return self._patient is not None
+
+    def set_props(self) -> None:
+        """Set the patient properties."""
+        self.patient_props = self.PatientProps(self._patient)
+
+    # expose patiend data as properties
+    class PatientProps:
+        """Properties of the patient data model.
+
+        Nested class to expose patient data as properties.
+        """
+
+        def __init__(self, patient: cad_patient.Patient | None = None) -> None:
+            self._patient = patient
+
+            # get the patient class' data and expose it as properties
+            self.name = lambda: self._patient.__getattribute__("name")
+
+            if self._patient is not None:
+                attribs = self._patient.parameters.__dataclass_fields__.keys()
+                for attrib in attribs:
+
+                    # @Property(type=type(attrib))  # type: ignore
+                    def _getter(attrib: str = attrib) -> Any:  # noqa: ANN401
+                        if self._patient is None:
+                            return None
+                        return self._patient.parameters.__getattribute__(attrib)
+
+                    setattr(self, attrib, _getter)

@@ -58,12 +58,16 @@ class MainBridge(QObject):
         if isinstance(patient, OSError):
             logging.error("Failed to load patient data: %s", patient)
             return
-        resource.ResourceManager.instance().add_resource("data/patient", resource.Resource(patient))
-        patientDataModel: object | None = resource.ResourceManager.instance()[
+        resource.ResourceManager.instance().add_resource(
+            "data/patient", resource.Resource(patient)
+        )
+        patient_data_model: object | None = resource.ResourceManager.instance()[
             "data/patientDataModel"
         ]
-        if patientDataModel is not None and isinstance(patientDataModel, resource.Resource):
-            patientDataModel.value().load_patient(patient)
+        if patient_data_model is not None and isinstance(
+            patient_data_model, cadicalc.gui.table.PatientDataModel
+        ):
+            patient_data_model.load_patient(patient)
 
     @Slot()
     def create_file(self) -> None:
@@ -93,15 +97,24 @@ class TopbarBridge(QObject):
     def open_profile(self) -> None:
         """Open the profile of the patient."""
         logging.debug("Open profile")
-        patient_data_model = resource.ResourceManager.instance().get_resource(
+
+        patient_data_model = resource.ResourceManager.instance()[
             "data/patientDataModel"
-        )
-        if patient_data_model is None or not isinstance(
-            patient_data_model, cadicalc.gui.table.PatientDataModel
-        ):
+        ]
+
+        if patient_data_model is None:
             logging.warning("No patient data model found.")
             return
+
+        if not isinstance(
+            patient_data_model,
+            cadicalc.gui.table.PatientDataModel,
+        ):
+            logging.warning("Model is not of type PatientDataModel.")
+            return
+
         patient = resource.ResourceManager.instance().get_resource("data/patient")
+
         if patient is None or not isinstance(patient, cadicalc.patient.patient.Patient):
             logging.warning("No patient data found.")
             return

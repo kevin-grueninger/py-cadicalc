@@ -7,95 +7,127 @@ import QtQuick.Layouts 1.15
 Rectangle {
     id: patientInfo
 
-
-    Component {
-        id: patientInfoComponent
-
-        Column {
-            id: patientInfoColumn
-
-            spacing: 10
-
-            Text {
-                id: patientName
-
-                text: patient ? "Name: " + patient.name : "Unknown"
-                font.bold: true
-            }
-
-            Text {
-                id: patientAge
-
-                text: patient ? "Age: " + patient.age : "Unknown"
-            }
-
-            Text {
-                id: patientGender
-
-                text: patient ? "Gender: " + patient.gender : "Unknown"
-            }
-
-            Text {
-                id: patientDob
-
-                text: patient ? "Date of Birth: " + patient.dob : "Unknown"
-            }
-
-            Text {
-                id: patientWeight
-
-                text: patient ? "Weight: " + patient.weight : "Unknown"
-            }
-
-            RowLayout {
-                width: parent.width
-                spacing: 10
-
-                Button {
-                    text: "Calculate CHA₂DS₂-VASc"
-                    Layout.fillWidth: true
-                }
-
-                Button {
-                    text: "Calculate BCN-BIO"
-                    Layout.fillWidth: true
-                }
-
-                Button {
-                    text: "Calculate SMART"
-                    Layout.fillWidth: true
-                }
-
-                Button {
-                    text: "Calculate SMART-2"
-                    Layout.fillWidth: true
-                }
-
-            }
-
-        }
-
-    }
+    property var patient: patientDataModel
 
     Loader {
         id: patientLoader
 
         sourceComponent: patientInfoComponent
-        onLoaded: {
+    }
+
+    Connections {
+        function onPatientLoaded() {
+            console.log(patient.is_loaded);
             if (patient) {
-                patientName.text = "Name: " + patient.name;
-                patientAge.text = "Age: " + patient.age;
-                patientGender.text = "Gender: " + patient.gender;
-                patientDob.text = "Date of Birth: " + patient.dob;
-                patientWeight.text = "Weight: " + patient.weight;
-            } else {
-                patientName.text = "Name: Unknown";
-                patientAge.text = "Age: Unknown";
-                patientGender.text = "Gender: Unknown";
-                patientDob.text = "Date of Birth: Unknown";
-                patientWeight.text = "Weight: Unknown";
+                if (patient.is_loaded) {
+                    patientLoader.item.visible = true;
+                    patientLoader.item.text = "Name: " + patient.name();
+                    patientLoader.item.text = "Age: " + patient.patient_props.age();
+                    patientLoader.item.text = "Gender: " + patient.patient_props.gender();
+                    patientLoader.item.text = "Date of Birth: " + patient.patient_props.dob();
+                    patientLoader.item.text = "Weight: " + patient.patient_props.weight();
+                } else {
+                    patientInfoColumn.visible = false;
+                    patientName.text = "Name: Unknown";
+                    patientAge.text = "Age: Unknown";
+                    patientGender.text = "Gender: Unknown";
+                    patientDob.text = "Date of Birth: Unknown";
+                    patientWeight.text = "Weight: Unknown";
+                }
             }
         }
+
+        target: patient
+    }
+
+    Component {
+        id: patientInfoComponent
+
+        Item {
+            id: patientInfoItem
+
+            Rectangle {
+                id: noPatientInfo
+
+                anchors.fill: parent
+                visible: false
+                anchors.centerIn: parent
+
+                Text {
+                    text: "No patient information available"
+                }
+
+            }
+
+            Column {
+                id: patientInfoColumn
+
+                visible: false
+                spacing: 10
+
+                Text {
+                    id: patientName
+
+                    text: "Name: "
+                    font.bold: true
+                }
+
+                Text {
+                    id: patientAge
+
+                    text: "Age: "
+                }
+
+                Text {
+                    id: patientGender
+
+                    text: "Gender: "
+                }
+
+                Text {
+                    id: patientDob
+
+                    text: "Date of Birth: "
+                }
+
+                Text {
+                    id: patientWeight
+
+                    text: "Weight: "
+                }
+
+                RowLayout {
+                    width: parent.width
+                    spacing: 10
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+
+                    Button {
+                        text: "Calculate CHA₂DS₂-VASc"
+                        Layout.fillWidth: true
+                    }
+
+                    Button {
+                        text: "Calculate BCN-BIO"
+                        Layout.fillWidth: true
+                    }
+
+                    Button {
+                        text: "Calculate SMART"
+                        Layout.fillWidth: true
+                    }
+
+                    Button {
+                        text: "Calculate SMART-2"
+                        Layout.fillWidth: true
+                    }
+
+                }
+
+            }
+
+        }
+
     }
 
 }

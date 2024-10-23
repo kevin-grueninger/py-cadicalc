@@ -8,6 +8,8 @@ import QtQuick.Layouts 2.15
 Rectangle {
     id: topBar
 
+    property var patient: patientDataModel
+
     height: 100
     color: "#333333"
 
@@ -22,82 +24,59 @@ Rectangle {
 
         anchors {
             right: parent.right
-            // rightMargin: 10
             verticalCenter: parent.verticalCenter
         }
 
         MouseArea {
-            // Add your custom click handling logic here
-
             anchors.fill: parent
             onClicked: {
-                topbarBridge.open_profile()
+                topbarBridge.open_profile();
             }
 
-            RowLayout {
-                id: userProfileLayout
-
-                //grow
-                anchors.fill: parent
-
-                anchors {
-                    // rightMargin: 10
-
-                    left: parent.left
-                    leftMargin: 10
-                }
-
-                ColumnLayout {
-                    id: userProfileDetails
-
-                    Text {
-                        id: userProfileName
-
-                        // User profile name
-                        text: "Max Mustermann"
-                        font.pixelSize: 12
-                        Layout.alignment: Qt.AlignLeft
-                    }
-
-                    Text {
-                        id: userProfileDob
-
-                        text: "01/01/2000"
-                        font.pixelSize: 12
-                        Layout.alignment: Qt.AlignLeft
-                    }
-
-                }
-                // User profile icon image
+            Component {
+                id: emptyProfileComponent
 
                 Rectangle {
-                    width: 80
-                    height: 80
-                    color: "#ffffff"
-                    border.color: "#000000"
-                    border.width: 5
-                    radius: 10
-                    Layout.alignment: Qt.AlignRight
-
-                    Image {
-                        id: userProfileIcon
-
-                        // source: "user_profile_icon.png"
-                        width: 50
-                        height: 50
-
-                        anchors {
-                            centerIn: parent
-                        }
-
-                    }
-
+                    anchors.fill: parent
                 }
 
+            }
+
+            Component {
+                id: profileComponent
+
+                Profile {
+                    name: "patient.patient_props.name"
+                    dob: new Date()
+                    anchors.fill: parent
+                }
+
+            }
+
+            Loader {
+                id: userProfileLoader
+
+                sourceComponent: emptyProfileComponent
             }
 
         }
 
+    }
+
+    Connections {
+        function onPatientLoaded() {
+            if (patient && patient.is_loaded) {
+                userProfileLoader.sourceComponent = profileComponent;
+                if (userProfileLoader.item) {
+                    userProfileLoader.item.name = patient.name;
+                    userProfileLoader.item.dob = new Date(patient.dob);
+                }
+            } else {
+                userProfileLoader.sourceComponent = emptyProfileComponent;
+            }
+        }
+
+        target: patient
     }
 
 }
