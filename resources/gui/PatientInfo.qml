@@ -8,33 +8,41 @@ Rectangle {
     id: patientInfo
 
     property var patient: patientDataModel
+    property alias loaderItem: patientLoader.item
+
+    function loadPatientData() {
+        if (patient.is_loaded) {
+            patientLoader.sourceComponent = patientInfoComponent;
+            patientLoader.item.name = "Name: " + patient.name;
+            patientLoader.item.age = "Age: " + patient.get_field("age");
+            patientLoader.item.gender = "Sex: " + patient.get_field("sex");
+            patientLoader.item.dob = "Date of Birth: " + patient.dob;
+            patientLoader.item.weight = "Weight: " + patient.get_field("weight");
+        } else {
+            patientLoader.sourceComponent = emptyPatientComponent;
+        }
+    }
+
+    Component.onCompleted: {
+        if (patient.is_loaded)
+            loadPatientData();
+
+    }
+    onVisibleChanged: {
+        if (visible && patient.is_loaded)
+            loadPatientData();
+
+    }
 
     Loader {
         id: patientLoader
 
-        sourceComponent: patientInfoComponent
+        sourceComponent: emptyPatientComponent
     }
 
     Connections {
         function onPatientLoaded() {
-            console.log(patient.is_loaded);
-            if (patient) {
-                if (patient.is_loaded) {
-                    patientLoader.item.visible = true;
-                    patientLoader.item.text = "Name: " + patient.name();
-                    patientLoader.item.text = "Age: " + patient.patient_props.age();
-                    patientLoader.item.text = "Gender: " + patient.patient_props.gender();
-                    patientLoader.item.text = "Date of Birth: " + patient.patient_props.dob();
-                    patientLoader.item.text = "Weight: " + patient.patient_props.weight();
-                } else {
-                    patientInfoColumn.visible = false;
-                    patientName.text = "Name: Unknown";
-                    patientAge.text = "Age: Unknown";
-                    patientGender.text = "Gender: Unknown";
-                    patientDob.text = "Date of Birth: Unknown";
-                    patientWeight.text = "Weight: Unknown";
-                }
-            }
+            loadPatientData();
         }
 
         target: patient
@@ -43,87 +51,94 @@ Rectangle {
     Component {
         id: patientInfoComponent
 
-        Item {
-            id: patientInfoItem
+        Column {
+            id: patientInfoColumn
 
-            Rectangle {
-                id: noPatientInfo
+            property alias info_visibility: patientInfoColumn.visible
+            property alias name: patientName.text
+            property alias age: patientAge.text
+            property alias gender: patientGender.text
+            property alias dob: patientDob.text
+            property alias weight: patientWeight.text
 
-                anchors.fill: parent
-                visible: false
-                anchors.centerIn: parent
+            spacing: 10
 
-                Text {
-                    text: "No patient information available"
+            Text {
+                id: patientName
+
+                text: "Name: "
+                font.bold: true
+            }
+
+            Text {
+                id: patientAge
+
+                text: "Age: "
+            }
+
+            Text {
+                id: patientGender
+
+                text: "Gender: "
+            }
+
+            Text {
+                id: patientDob
+
+                text: "Date of Birth: "
+            }
+
+            Text {
+                id: patientWeight
+
+                text: "Weight: "
+            }
+
+            RowLayout {
+                width: parent.width
+                spacing: 10
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+
+                Button {
+                    text: "Calculate CHA₂DS₂-VASc"
+                    Layout.fillWidth: true
+                }
+
+                Button {
+                    text: "Calculate BCN-BIO"
+                    Layout.fillWidth: true
+                }
+
+                Button {
+                    text: "Calculate SMART"
+                    Layout.fillWidth: true
+                }
+
+                Button {
+                    text: "Calculate SMART-2"
+                    Layout.fillWidth: true
                 }
 
             }
 
-            Column {
-                id: patientInfoColumn
+        }
 
-                visible: false
-                spacing: 10
+    }
 
-                Text {
-                    id: patientName
+    Component {
+        id: emptyPatientComponent
 
-                    text: "Name: "
-                    font.bold: true
-                }
+        Rectangle {
+            id: emptyPatientInfo
 
-                Text {
-                    id: patientAge
+            width: parent.width
+            height: parent.height
+            anchors.centerIn: parent
+            color: "red"
 
-                    text: "Age: "
-                }
-
-                Text {
-                    id: patientGender
-
-                    text: "Gender: "
-                }
-
-                Text {
-                    id: patientDob
-
-                    text: "Date of Birth: "
-                }
-
-                Text {
-                    id: patientWeight
-
-                    text: "Weight: "
-                }
-
-                RowLayout {
-                    width: parent.width
-                    spacing: 10
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-
-                    Button {
-                        text: "Calculate CHA₂DS₂-VASc"
-                        Layout.fillWidth: true
-                    }
-
-                    Button {
-                        text: "Calculate BCN-BIO"
-                        Layout.fillWidth: true
-                    }
-
-                    Button {
-                        text: "Calculate SMART"
-                        Layout.fillWidth: true
-                    }
-
-                    Button {
-                        text: "Calculate SMART-2"
-                        Layout.fillWidth: true
-                    }
-
-                }
-
+            Text {
+                text: "No patient data loaded"
             }
 
         }

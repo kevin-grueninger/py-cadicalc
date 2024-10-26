@@ -74,15 +74,11 @@ class Parameters:
     cholesterol: medical_data.Cholesterol
     hemoglobin: int  # g/dL
     # Height in cm
-    height: util.RangeValidator[
-        medical_data.Height
-    ] = util.range_validated_field(  # noqa: RUF009
+    height: util.RangeValidator[medical_data.Height] = util.range_validated_field(  # noqa: RUF009
         0, 300
     )  # type: ignore
     # Weightutil. in kg
-    weight: util.RangeValidator[
-        medical_data.Weight
-    ] = util.range_validated_field(  # noqa: RUF009
+    weight: util.RangeValidator[medical_data.Weight] = util.range_validated_field(  # noqa: RUF009
         0, 800
     )  # type: ignore
     # Body mass index in kg/m^2
@@ -102,6 +98,10 @@ class Parameters:
 
             # convert all MaybeUnknown values to MaybeUnknown objects
             util.convert_to_maybe_unknown(self, _field, value)
+
+        # TODO impl convert from basic types to medical_data types
+        if isinstance(self.dob, str):
+            self.dob = medical_data.Dob(date_of_birth=date.fromisoformat(self.dob))
 
     def apply_validators(self, _field, value) -> None:  # type: ignore  # noqa: ANN001, D102
         if (  # we need to do this the hacky way
@@ -140,16 +140,18 @@ def _to_value_dict(values: dict) -> dict[str, str]:
     return parameter_list
 
 
-def _process_value(
-    key: str, value: ParameterValue | dict | list, parameter_values: dict
-) -> None:
+def _process_value(key: str, value: ParameterValue | dict | list, parameter_values: dict) -> None:
     """Process a value and add it to the parameter list."""
     if isinstance(value, ParameterValue):
         parameter_values[key] = str(value)
-    elif not isinstance(value, (dict, list)) and hasattr(value, "as_value_list"):
-        parameter_values.update(", ".join(value.as_value_list()))
+    elif isinstance(value, list):
+        parameter_values.update({key: ", ".join(value)})
     elif isinstance(value, dict):
         _process_dict(key, value, parameter_values)
+    elif hasattr(value, "as_value_list") and callable(
+        callable(getattr(value, "as_value_list"))  # noqa: B009
+    ):
+        parameter_values.update({key: ", ".join(value.as_value_list())})
     else:
         raise ValueError(f"Value {value} not supported.")
 

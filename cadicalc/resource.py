@@ -87,9 +87,7 @@ class ResourceManager:
         else:
             self._resources[key] = resource
 
-    def add_later(
-        self, key: str, loader: Callable[[], ResourceType | CompatibleType]
-    ) -> LaterType:
+    def add_later(self, key: str, loader: Callable[[], ResourceType | CompatibleType]) -> LaterType:
         """Add a resource that will be lazily loaded when accessed."""
         logging.debug("Adding lazy resource: `%s`", key)
         lazy_resource = LaterType(loader)

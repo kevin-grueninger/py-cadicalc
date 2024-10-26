@@ -1,6 +1,5 @@
 """Model to store patient data."""
 
-from datetime import datetime
 from typing import Any
 
 from PySide6.QtCore import (
@@ -11,6 +10,7 @@ from PySide6.QtCore import (
     QPersistentModelIndex,
     Qt,
     Signal,
+    Slot,
 )
 
 import cadicalc.patient.patient as cad_patient
@@ -48,9 +48,7 @@ class PatientDataModel(QAbstractListModel):
             case _:
                 return None
 
-    def rowCount(
-        self, parent: QModelIndex | QPersistentModelIndex | None = None
-    ) -> int:
+    def rowCount(self, parent: QModelIndex | QPersistentModelIndex | None = None) -> int:
         """Return the number of rows in the model."""
         return len(self._data)
 
@@ -70,15 +68,25 @@ class PatientDataModel(QAbstractListModel):
         self.endResetModel()
         self.patientLoaded.emit()
 
+    @Slot(str, result=str)  # type: ignore
+    def get_field(self, field: str) -> str:
+        """Return the value of the given field."""
+        if self._patient is None:
+            raise ValueError("No patient data loaded.")
+        if not hasattr(self.patient_props, field):
+            raise ValueError(f"Attribute `{field}` not found.")
+        field_value = self.patient_props.__getattribute__(field)()
+        return str(field_value)
+
     @Property(str)  # type: ignore
     def name(self) -> str:
         """Qml prop for the patient's name."""
         return self.patient_props.name()  # type: ignore
 
     @Property(str)  # type: ignore
-    def dob(self) -> datetime:
+    def dob(self) -> str:
         """Qml prop for the patient's name."""
-        return self.patient_props.dob()  # type: ignore
+        return str(self.patient_props.dob())  # type: ignore
 
     @Property(bool)  # type: ignore
     def is_loaded(self) -> bool:
@@ -101,12 +109,12 @@ class PatientDataModel(QAbstractListModel):
 
             # get the patient class' data and expose it as properties
             self.name = lambda: self._patient.__getattribute__("name")
+            self.age = lambda: self._patient.age()  # type: ignore
 
             if self._patient is not None:
                 attribs = self._patient.parameters.__dataclass_fields__.keys()
                 for attrib in attribs:
 
-                    # @Property(type=type(attrib))  # type: ignore
                     def _getter(attrib: str = attrib) -> Any:  # noqa: ANN401
                         if self._patient is None:
                             return None

@@ -314,7 +314,7 @@ class SaveFile:
         self.is_loaded = True
 
     def close(self) -> None:
-        """Close the save file."""
+        """Close the save file, clearing all data."""
         self.is_loaded = False
         self.meta_data = None  # type: ignore
         self.config_files = []

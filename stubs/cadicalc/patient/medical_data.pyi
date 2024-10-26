@@ -110,9 +110,11 @@ class SmokingStatus(Enum):
         """Return the smoking status as a string for toml serialization."""
 
 @dataclass
-class Dob:
+class Dob(date):
     """Date of Birth of the patient."""
     date_of_birth: date
+    def __new__(cls, date_of_birth: date) -> Dob:
+        """Override date creation to allow for custom initialization."""
     def __post_init__(self) -> None: ...
     def as_toml(self) -> str:
         """Return the date of birth as a string for toml serialization."""

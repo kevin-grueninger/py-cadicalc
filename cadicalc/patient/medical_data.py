@@ -207,10 +207,14 @@ class SmokingStatus(Enum):
 
 
 @dataclass
-class Dob:
+class Dob(date):
     """Date of Birth of the patient."""
 
     date_of_birth: date
+
+    def __new__(cls, date_of_birth: date) -> "Dob":
+        """Override date creation to allow for custom initialization."""
+        return super().__new__(cls, date_of_birth.year, date_of_birth.month, date_of_birth.day)
 
     def __post_init__(self) -> None:
         util.check_all_maybe_unknown(self)
