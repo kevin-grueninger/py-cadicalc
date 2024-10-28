@@ -7,7 +7,7 @@ from datetime import datetime
 from enum import Enum
 from os import PathLike
 from pathlib import Path
-from typing import Literal, NewType, Optional
+from typing import Literal, NewType, Optional, ValuesView
 
 import tomlkit as toml
 import ujson as json
@@ -24,6 +24,25 @@ def to_toml_item(value: util.TomlConvertibleType) -> util.TomlType:
         return toml.item(value)
 
 
+class FileFormat(Enum):
+    """Supported file formats."""
+
+    TOML = "toml"
+    XLSX = "xslx"
+
+    @staticmethod
+    def from_str(fmt: str) -> "FileFormat | ValueError":
+        """Return the file format from a string."""
+        if fmt not in FileFormat.__members__:
+            return ValueError(f"Invalid file format `{fmt}`.")
+        return FileFormat[fmt.upper()]
+
+
+def file_formats() -> ValuesView[FileFormat]:
+    """Return a list of supported file formats."""
+    return FileFormat.__members__.values()
+
+
 # TODO implement Table data format
 class XslxData:
     """Class for handling data from an XSLX file."""
@@ -36,15 +55,14 @@ class XslxData:
 def save_patient_data(
     patient: patient.Patient,
     save_path: PathLike[str],
-    file_format: Literal["toml", "xslx"],
+    file_format: str,
 ) -> OSError | None:
     """Save the patiend data to a toml file."""
     logging.info("Saving patient data to `%s`.", save_path)
 
     if file_format == "toml":
         with open(save_path, "w") as file:
-            doc = toml.document()
-            doc.append(None, patient.as_toml())
+            doc = patient.as_toml()
             file.write(doc.as_string())
     elif file_format == "xslx":
         logging.error("XSLX file format not supported yet.")
@@ -102,7 +120,9 @@ def import_patient_data(filename: PathLike[str]) -> patient.Patient | OSError | 
 
 ChangeUri = NewType("ChangeUri", str)
 
-ZIP_PATH_ALLOWD_CHARS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_./"
+ZIP_PATH_ALLOWD_CHARS = (
+    "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_./"
+)
 
 
 @dataclass
@@ -263,8 +283,7 @@ class SaveFile:
 
             # save patient data
             with zf.open("patient.toml", "w") as f:
-                doc = toml.document()
-                doc.append(None, self.patient_data.as_toml())
+                doc = self.patient_data.as_toml()
                 f.write(doc.as_string().encode("utf-8"))
 
             # save resource files

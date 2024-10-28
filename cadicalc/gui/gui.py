@@ -38,10 +38,26 @@ class MainBridge(QObject):
         """Open the file dialog."""
         logging.debug("Open file dialog")
 
-    @Slot()
-    def save_file(self) -> None:
+    @Slot(QUrl)
+    def save_file(self, url: QUrl) -> bool:  # TODO return error type instead of bool
         """Save the file or open the save dialog."""
-        logging.debug("Save file")
+        filename = url.toLocalFile()
+        logging.debug("Saving to file `%s`", filename)
+        if not filename:
+            logging.debug("No file selected.")
+            return False
+
+        patient = resource.ResourceManager.instance()["data/patient"]
+
+        if patient is None:
+            logging.warning("No patient data to save.")
+            return False
+
+        file_format = (Path(filename).suffix)[1:]
+        if isinstance(patient, cadicalc.patient.patient.Patient):
+            file.save_patient_data(patient, Path(filename), file_format)
+
+        return True
 
     @Slot(QUrl)
     def load_file(self, url: QUrl) -> None:

@@ -6,7 +6,7 @@ RowLayout {
     id: userProfileLayout
 
     property string name
-    property date dob
+    property string dob
 
     anchors.fill: parent
     anchors.left: parent.left
@@ -33,11 +33,11 @@ RowLayout {
     }
 
     Rectangle {
-        width: 80
-        height: 80
+        width: 40
+        height: 40
         color: "#ffffff"
         border.color: "#000000"
-        border.width: 5
+        border.width: 3
         radius: 10
         Layout.alignment: Qt.AlignRight
 

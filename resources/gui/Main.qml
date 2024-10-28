@@ -29,14 +29,15 @@ ApplicationWindow {
         anchors.top: topBar.bottom
         width: parent.width
         height: parent.height - topBar.height - logConsole.height
+        anchors.centerIn: parent
 
         Loader {
-            // anchors.fill: parent
-
             id: patientLoader
 
-            height: parent.height - buttonBar.height
             width: parent.width
+            height: parent.height
+            anchors.centerIn: parent
+            source: "PatientInfo.qml"
         }
 
         Rectangle {
@@ -81,11 +82,23 @@ ApplicationWindow {
 
     FileDialog {
         id: openDialog
+
         title: "Open File"
         nameFilters: ["Patient toml (*.toml)", "Patient xslx (*.xlsx)"]
         onAccepted: {
             mainBridge.load_file(selectedFile);
         }
+    }
+
+    FileDialog {
+        id: saveDialog
+
+        title: "Save File"
+        nameFilters: ["Patient toml (*.toml)", "Patient xslx (*.xlsx)"]
+        onAccepted: {
+            mainBridge.save_file(selectedFile);
+        }
+        fileMode: FileDialog.SaveFile
     }
 
     menuBar: MenuBar {
@@ -95,7 +108,7 @@ ApplicationWindow {
             MenuItem {
                 text: "Save"
                 onTriggered: {
-                    mainBridge.save_file();
+                    saveDialog.open();
                 }
             }
 

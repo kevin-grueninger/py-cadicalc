@@ -10,6 +10,28 @@ Rectangle {
 
     property var patient: patientDataModel
 
+    function loadPatientData() {
+        if (patient && patient.is_loaded) {
+            userProfileLoader.sourceComponent = profileComponent;
+            if (userProfileLoader.item) {
+                userProfileLoader.item.name = patient.name;
+                userProfileLoader.item.dob = patient.get_field("dob");
+            }
+        } else {
+            userProfileLoader.sourceComponent = emptyProfileComponent;
+        }
+    }
+
+    Component.onCompleted: {
+        if (patient.is_loaded)
+            loadPatientData();
+
+    }
+    onVisibleChanged: {
+        if (visible && patient.is_loaded)
+            loadPatientData();
+
+    }
     height: 100
     color: "#333333"
 
@@ -46,8 +68,7 @@ Rectangle {
                 id: profileComponent
 
                 Profile {
-                    name: "patient.patient_props.name"
-                    dob: new Date()
+                    Layout.alignment: Qt.AlignLeft
                     anchors.fill: parent
                 }
 
@@ -65,15 +86,7 @@ Rectangle {
 
     Connections {
         function onPatientLoaded() {
-            if (patient && patient.is_loaded) {
-                userProfileLoader.sourceComponent = profileComponent;
-                if (userProfileLoader.item) {
-                    userProfileLoader.item.name = patient.name;
-                    userProfileLoader.item.dob = new Date(patient.dob);
-                }
-            } else {
-                userProfileLoader.sourceComponent = emptyProfileComponent;
-            }
+            loadPatientData();
         }
 
         target: patient

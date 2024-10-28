@@ -1,8 +1,13 @@
 """Module for the Patient class and associated Data."""
 
+import logging
 from dataclasses import dataclass
 from datetime import date
 from typing import Literal
+
+import tomlkit
+import tomlkit.items
+import tomlkit.toml_document
 
 import cadicalc.patient.medical_data as medical_data
 import cadicalc.patient.util as util
@@ -74,11 +79,15 @@ class Parameters:
     cholesterol: medical_data.Cholesterol
     hemoglobin: int  # g/dL
     # Height in cm
-    height: util.RangeValidator[medical_data.Height] = util.range_validated_field(  # noqa: RUF009
+    height: util.RangeValidator[
+        medical_data.Height
+    ] = util.range_validated_field(  # noqa: RUF009
         0, 300
     )  # type: ignore
     # Weightutil. in kg
-    weight: util.RangeValidator[medical_data.Weight] = util.range_validated_field(  # noqa: RUF009
+    weight: util.RangeValidator[
+        medical_data.Weight
+    ] = util.range_validated_field(  # noqa: RUF009
         0, 800
     )  # type: ignore
     # Body mass index in kg/m^2
@@ -126,6 +135,28 @@ class Parameters:
         """Return the parameters as a string for Toml Serialization."""
         return Parameters(**toml_data)  # TODO implement from_toml for parameters
 
+    def as_toml(self) -> dict[str, util.TomlType]:
+        """Return the parameters as a string for Toml Serialization."""
+        doc = tomlkit.toml_document.TOMLDocument()
+        for key, value in self.__dict__.items():
+            if isinstance(value, util.tomlconvertible):
+                doc.add(key, tomlkit.item(value))
+            elif hasattr(value, "as_toml") and callable(value.as_toml):
+                toml_value = value.as_toml()
+                assert isinstance(
+                    toml_value, util.tomlconvertible
+                ), "Value must be a toml item"
+                doc.add(key, tomlkit.item(toml_value))
+            else:
+                logging.warning(
+                    "Value `%s` of field `%s` not supported, trying to add as string",
+                    value,
+                    key,
+                )
+                doc.add(key, tomlkit.item(str(value)))
+
+        return dict(doc.items())
+
 
 ParameterValue = int | float | str | date | bool
 _parametervalues = [int, float, str, date, bool]
@@ -140,7 +171,9 @@ def _to_value_dict(values: dict) -> dict[str, str]:
     return parameter_list
 
 
-def _process_value(key: str, value: ParameterValue | dict | list, parameter_values: dict) -> None:
+def _process_value(
+    key: str, value: ParameterValue | dict | list, parameter_values: dict
+) -> None:
     """Process a value and add it to the parameter list."""
     if isinstance(value, ParameterValue):
         parameter_values[key] = str(value)
@@ -197,11 +230,15 @@ class Patient:
         """
         raise NotImplementedError
 
-    def as_toml(self) -> util.TomlType:
+    def as_toml(self) -> tomlkit.TOMLDocument:
         """Return the patient as a string for toml serialization."""
-        raise NotImplementedError(
-            "Not implemented yet."
-        )  # TODO implement toml serialization for patient
+        doc = tomlkit.toml_document.TOMLDocument()
+        doc.add("name", tomlkit.string(self.name))
+
+        for key, value in self.parameters.as_toml().items():
+            doc.add(key, tomlkit.item(value))
+
+        return doc
 
     def as_value_dict(self) -> dict[str, str]:
         """Return the patient as a dict."""

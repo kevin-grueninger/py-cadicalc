@@ -16,6 +16,7 @@ from PySide6.QtCore import (
 import cadicalc.patient.patient as cad_patient
 
 
+# TODO refactor and move to gui module
 class PatientDataModel(QAbstractListModel):
     """Model to store patient data."""
 

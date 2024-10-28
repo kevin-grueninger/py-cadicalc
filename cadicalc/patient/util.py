@@ -28,6 +28,7 @@ TomlType = Union[
     tomlkit.items.InlineTable,
     tomlkit.items.DateTime,
     tomlkit.items.AoT,
+    dict["TomlType", "TomlType"],
 ]
 
 
