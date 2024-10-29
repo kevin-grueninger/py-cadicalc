@@ -74,7 +74,9 @@ class MainBridge(QObject):
         if isinstance(patient, OSError):
             logging.error("Failed to load patient data: %s", patient)
             return
-        resource.ResourceManager.instance().add_resource("data/patient", resource.Resource(patient))
+        resource.ResourceManager.instance().add_resource(
+            "data/patient", resource.Resource(patient)
+        )
         patient_data_model: object | None = resource.ResourceManager.instance()[
             "data/patientDataModel"
         ]
@@ -84,9 +86,11 @@ class MainBridge(QObject):
             patient_data_model.load_patient(patient)
 
     @Slot()
-    def create_file(self) -> None:
-        """Open a dialog to create a new file."""
-        logging.debug("Create file")
+    def new_patient(
+        self,
+    ) -> None:
+        """Create a new patient."""
+        logging.debug("New patient")
 
     @Slot()
     def close_file(self) -> None:
@@ -172,3 +176,37 @@ class Smart2Bridge(QObject):
         _patient = None  # Replace with actual patient data
         score = logic.smart2(patient)
         logging.debug(f"SMART-2 Score: {score}")
+
+
+class CreatePatientBridge(QObject):
+    """The bridge for creating a new patient."""
+
+    @Slot()
+    def create_patient(self) -> None:
+        """Create a new patient."""
+        logging.debug("Creating new patient")
+
+    @Slot(result="QStringList")  # type: ignore
+    def get_patient_fields(self) -> list:
+        """Get the field names of the patient attributes."""
+        patient_info = resource.ResourceManager.instance()["data/text/display"][  # type: ignore
+            "patient_info"
+        ]
+        return [
+            patient_info[field]
+            for field in cadicalc.patient.patient.Patient.__dataclass_fields__.keys()
+            if field != "parameters"  # TODO add get parameter names function in patient
+        ]
+
+    @Slot(result="QStringList")  # type: ignore
+    def get_medical_fields(self) -> list:
+        """Get the field names of the parameter attributes."""
+        medical_data_display = resource.ResourceManager.instance()["data/text/display"][  # type: ignore
+            "medical_data"
+        ]
+        parameter_fields = [
+            medical_data_display[field]  # type: ignore
+            for field in cadicalc.patient.patient.Parameters.__dataclass_fields__.keys()
+        ]
+
+        return parameter_fields

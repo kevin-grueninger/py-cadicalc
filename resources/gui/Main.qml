@@ -122,7 +122,7 @@ ApplicationWindow {
             MenuItem {
                 text: "Create New Patient"
                 onTriggered: {
-                    mainBridge.create_file();
+                    patientLoader.source = "CreatePatient.qml";
                 }
             }
 

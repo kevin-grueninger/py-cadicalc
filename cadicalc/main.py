@@ -55,6 +55,7 @@ def run_cadicalc(config: cadicalc.config.Config) -> Never:
     bcn_bio_bridge = gui.BcnBioBridge()
     smart_bridge = gui.SmartBridge()
     smart2_bridge = gui.Smart2Bridge()
+    create_patient_bridge = gui.CreatePatientBridge()
 
     resource.ResourceManager.instance().add_resource(
         "data/patientDataModel", resource.Resource(patient_data_model)
@@ -68,6 +69,9 @@ def run_cadicalc(config: cadicalc.config.Config) -> Never:
     engine.rootContext().setContextProperty("bcnBioBridge", bcn_bio_bridge)
     engine.rootContext().setContextProperty("smartBridge", smart_bridge)
     engine.rootContext().setContextProperty("smart2Bridge", smart2_bridge)
+    engine.rootContext().setContextProperty(
+        "createPatientBridge", create_patient_bridge
+    )
 
     engine.load(str(resource.ResourceManager.instance()["gui/main"]))
 
