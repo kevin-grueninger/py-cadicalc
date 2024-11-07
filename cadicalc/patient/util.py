@@ -3,14 +3,16 @@
 # TODO implement loaders and validators
 import logging
 from dataclasses import dataclass, field
+from datetime import date
 from enum import Enum
-from typing import Generic, TypeVar, Union
+from typing import Callable, Generic, TypeVar, Union
 
 import pycountry_convert
 import tomlkit
 import tomlkit.items
 
 import cadicalc.country as country
+import cadicalc.resource as resource
 
 T = TypeVar("T")
 # comparable bound type
@@ -58,7 +60,9 @@ class MaybeUnknown(Generic[T], TomlSerializable):
         elif isinstance(self.data, tomlconvertible):
             toml_data = tomlkit.item(self.data)
         else:
-            raise ValueError(f"Data type {type(self.data)} not supported for toml serialization")
+            raise ValueError(
+                f"Data type {type(self.data)} not supported for toml serialization"
+            )
 
         return toml_data
 
@@ -82,9 +86,13 @@ class RangeValidator(Generic[B], Validator[B]):
     def validate(self, value: B) -> ValueError | None:
         """Validate the data."""
         if not (self.min_value <= value <= self.max_value):
-            logging.warning("Value %s not in range %s - %s", value, self.min_value, self.max_value)
+            logging.warning(
+                "Value %s not in range %s - %s", value, self.min_value, self.max_value
+            )
             if not self.only_warning:
-                raise ValueError(f"Value {value} not in range {self.min_value} - {self.max_value}")
+                raise ValueError(
+                    f"Value {value} not in range {self.min_value} - {self.max_value}"
+                )
 
 
 def range_validated_field(min_value: B, max_value: B, only_warning: bool = False) -> B:
@@ -111,13 +119,17 @@ def dataclass_field_type_generic(obj, _field: str):  # noqa: ANN001, ANN201
 
 def convert_to_maybe_unknown(obj, _field: str, value) -> None:  # noqa: ANN001
     """Convert a field to a MaybeUnknown object if it was defined as such."""
-    if dataclass_field_name(obj, _field) == MaybeUnknown.__name__:  # pylint: disable=no-member
+    if (
+        dataclass_field_name(obj, _field) == MaybeUnknown.__name__
+    ):  # pylint: disable=no-member
         maybe_unknown_type = dataclass_field_type_generic(obj, _field)
         if value is None:
             obj.__dict__[_field] = MaybeUnknown[maybe_unknown_type](None)
         else:
             if isinstance(value, dict):
-                value = {k: (MaybeUnknown[maybe_unknown_type](v)) for k, v in value.items()}
+                value = {
+                    k: (MaybeUnknown[maybe_unknown_type](v)) for k, v in value.items()
+                }
             elif isinstance(value, list):
                 value = [(MaybeUnknown[maybe_unknown_type](v)) for v in value]
             else:
@@ -192,13 +204,13 @@ class Drug:
     dosage: Dosage | str | None
     producer: str | None
 
-    def __post_init__(self) -> None:
-        if self.name is None:
-            self.name = "Unknown"
-        if self.producer is None:
-            self.producer = "Unknown"
-        if self.dosage is None:
-            self.dosage = "Unknown"
+    # def __post_init__(self) -> None:
+    #     if self.name is None:
+    #         self.name = "Unknown"
+    #     if self.producer is None:
+    #         self.producer = "Unknown"
+    #     if self.dosage is None:
+    #         self.dosage = "Unknown"
 
     def as_toml(self) -> tomlkit.items.InlineTable:
         """Return the drug as a string for toml serialization."""
@@ -218,6 +230,26 @@ class Drug:
             }
         )
         return table
+
+    def as_value_list(self) -> list[str]:
+        """Return the drug as a list for toml serialization."""
+        return [str(self.name), str(self.dosage), str(self.producer)]
+
+    @staticmethod
+    def from_toml(value: tomlkit.items.InlineTable | bool) -> "Drug":
+        """Return the drug from a string."""
+        if isinstance(value, bool):
+            if value is False:
+                return Drug(None, None, None)
+            else:
+                raise ValueError(
+                    "Invalid value for Drug, expected InlineTable or False, but got True"
+                )
+        return Drug(
+            name=value.get("name", "Unknown"),
+            dosage=value.get("dosage", "Unknown"),
+            producer=value.get("producer", "Unknown"),
+        )
 
     def __str__(self) -> str:
         return f"{self.name} {self.dosage} {self} {self.producer}"
@@ -243,3 +275,43 @@ class Region:
     def as_toml(self) -> str:
         """Return the region as a string for toml serialization."""
         return self.region_name
+
+    def as_value_list(self) -> list[str]:
+        """Return the region as a list for toml serialization."""
+        return [self.region_name]
+
+    @staticmethod
+    def from_toml(value: str) -> "Region":
+        """Return the region from a string."""
+        return Region(
+            region_name=value
+        )  # TODO validate region name is in list of regions
+
+
+height_field_validator = range_validated_field(0, 300)
+weight_field_validator = range_validated_field(0, 800)
+bmi_field_validator = range_validated_field(10, 200)
+
+
+# Register Validators
+_rm = resource.ResourceManager.instance()
+_rm.add_resource("data/validators", {})  # type: ignore
+
+
+def _register_validator(validator_key: str, validator: Callable[[T], bool]) -> None:
+    _rm = resource.ResourceManager.instance()
+    validators: dict = _rm["data/validators"]  # type: ignore
+    validators[validator_key] = resource.CallableResource[T, bool](validator)
+
+
+_register_validator(
+    "cadicalc.patient.medical_data.Dob",
+    lambda dob: isinstance(dob, date) and (0 < dob.year - date.today().year < 150),
+)
+_register_validator(
+    "Height", lambda height: isinstance(height, int) and 0 < height < 300
+)
+
+_register_validator(
+    "Weight", lambda weight: isinstance(weight, int) and 0 < weight < 800
+)

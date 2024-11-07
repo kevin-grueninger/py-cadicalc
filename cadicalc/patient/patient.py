@@ -1,9 +1,12 @@
 """Module for the Patient class and associated Data."""
 
+import inspect
 import logging
 from dataclasses import dataclass
 from datetime import date
-from typing import Literal
+from enum import Enum
+from typing import Any, Literal, Optional, Type, Union
+import typing
 
 import tomlkit
 import tomlkit.items
@@ -11,6 +14,8 @@ import tomlkit.toml_document
 
 import cadicalc.patient.medical_data as medical_data
 import cadicalc.patient.util as util
+
+ParameterValue = int | float | str | date | bool
 
 
 @dataclass
@@ -25,6 +30,18 @@ class Parameters:
     sex: medical_data.Sex
     # The region the patient lives in
     region: util.Region
+    # Height in cm
+    height: medical_data.Height
+    # Weightutil. in kg
+    weight: medical_data.Weight
+    # Body mass index in kg/m^2
+    # calculated from weight and height
+    # the lowest range is 10, the highest is 200
+    # a value below 10 is considered incompatible with life
+    # the highest value recorded is 186, we add a bit of a buffer
+    # if someone wants to go for a new record
+    bmi: int
+
     ethnicity: util.MaybeUnknown[medical_data.Ethnicity]
     smoking_status: medical_data.SmokingStatus
     arterial_hypertension: util.MaybeUnknown[bool]
@@ -61,7 +78,7 @@ class Parameters:
     beta_blocker: util.Drug
     diuretics: medical_data.Diuretics
     calcium_channel_blocker: util.Drug
-    statins: medical_data.Statins | None
+    statins: Optional[medical_data.Statins]
     ezetimibe: int  # in mg/d
     pcsk9_inhibitor: util.Drug
     sodium: int  # in mmol/l
@@ -78,39 +95,18 @@ class Parameters:
     hs_crp: int  # mg/dL
     cholesterol: medical_data.Cholesterol
     hemoglobin: int  # g/dL
-    # Height in cm
-    height: util.RangeValidator[
-        medical_data.Height
-    ] = util.range_validated_field(  # noqa: RUF009
-        0, 300
-    )  # type: ignore
-    # Weightutil. in kg
-    weight: util.RangeValidator[
-        medical_data.Weight
-    ] = util.range_validated_field(  # noqa: RUF009
-        0, 800
-    )  # type: ignore
-    # Body mass index in kg/m^2
-    # calculated from weight and height
-    # the lowest range is 10, the highest is 200
-    # a value below 10 is considered incompatible with life
-    # the highest value recorded is 186, we add a bit of a buffer
-    # if someone wants to go for a new record
-    bmi: util.RangeValidator[int] = util.range_validated_field(  # noqa: RUF009
-        10, 200
-    )  # type: ignore
 
-    def __post_init__(self) -> None:
-        """Post initialization validation."""
-        for _field, value in self.__dict__.items():
-            self.apply_validators(_field, value)
+    # def __post_init__(self) -> None:
+    #     """Post initialization validation."""
+    #     for _field, value in self.__dict__.items():
+    #         self.apply_validators(_field, value)
 
-            # convert all MaybeUnknown values to MaybeUnknown objects
-            util.convert_to_maybe_unknown(self, _field, value)
+    #         # convert all MaybeUnknown values to MaybeUnknown objects
+    #         util.convert_to_maybe_unknown(self, _field, value)
 
-        # TODO impl convert from basic types to medical_data types
-        if isinstance(self.dob, str):
-            self.dob = medical_data.Dob(date_of_birth=date.fromisoformat(self.dob))
+    #     # TODO impl convert from basic types to medical_data types
+    #     if isinstance(self.dob, str):
+    #         self.dob = medical_data.Dob(date_of_birth=date.fromisoformat(self.dob))
 
     def apply_validators(self, _field, value) -> None:  # type: ignore  # noqa: ANN001, D102
         if (  # we need to do this the hacky way
@@ -131,9 +127,130 @@ class Parameters:
         return str(self)
 
     @staticmethod
-    def from_toml(toml_data: dict) -> "Parameters":
-        """Return the parameters as a string for Toml Serialization."""
-        return Parameters(**toml_data)  # TODO implement from_toml for parameters
+    def _is_maybeUnknown(field_type: Type) -> bool:
+        unpacked_type = Parameters._extract_union_types(field_type)
+        if isinstance(unpacked_type, tuple):
+            return any(typing.get_origin(t) is util.MaybeUnknown for t in unpacked_type)
+        return typing.get_origin(field_type) is util.MaybeUnknown
+
+    @staticmethod
+    def _parse_maybe_unknown(value, field_type, field_name) -> util.MaybeUnknown:
+        # Check if the value is None or "Unknown"
+        if value is None or value == "Unknown":
+            return util.MaybeUnknown(None)
+        # Check if the value is an instance of the expected field type
+        elif isinstance(value, field_type.__args__):  # type:
+            return util.MaybeUnknown(value)
+        else:
+            # Attempt to parse the value using the from_toml method if available
+            if hasattr(cl := field_type.__args__[0], "from_toml") and callable(
+                cl.from_toml
+            ):
+                return util.MaybeUnknown(
+                    field_type.__args__[0].from_toml(value)  # type: ignore
+                )
+            else:
+                # try to assign directly
+                return util.MaybeUnknown(value)
+
+    @staticmethod
+    def _extract_union_types(t: Type) -> tuple[Type, ...]:
+        origin: Type
+        if (origin := typing.get_origin(t)) is not None:  # type: ignore
+            if origin == Union:
+                return t.__args__
+        return (t,)
+
+    @staticmethod
+    def _parse_field_toml(
+        field_name: str, field_type: Type, value, parameters: dict  # noqa: ANN001
+    ) -> None:
+
+        # exact match or a newtype
+        if value.__class__ is field_type or (
+            hasattr(field_type, "__supertype__")
+            and isinstance(value, field_type.__supertype__)
+        ):
+            parameters[field_name] = value
+
+        # if the value is a MaybeUnknown type
+        elif Parameters._is_maybeUnknown(field_type):
+            parameters[field_name] = Parameters._parse_maybe_unknown(
+                value, field_type, field_name
+            )
+        # if the type was optional, bypass the option and directly assign the value
+        elif typing.get_origin(field_type) is Union and field_type.__args__[1] is type(
+            None
+        ):
+            parameters[field_name] = value
+
+        # check if the field is constructible from the value
+        elif any(
+            isinstance(value, Parameters._extract_union_types(t.__class__))
+            for t in typing.get_args(field_type) or (field_type,)
+        ):
+            parameters[field_name] = field_type(value)
+
+        # Check if type has from_toml method
+        elif hasattr(field_type, "from_toml") and callable(field_type.from_toml):
+            parameters[field_name] = field_type.from_toml(value)
+
+        # Check if the field_type has a simple constructor with only one parameter
+        elif hasattr(field_type, "__init__") and isinstance(
+            value,
+            list(inspect.signature(field_type.__init__).parameters.values())[
+                1
+            ].annotation,
+        ):
+            parameters[field_name] = field_type(value)
+
+        # Check if field_type is an Enum
+        elif inspect.isclass(field_type) and issubclass(field_type, Enum):
+            if value in field_type.__members__:  # type: ignore
+                parameters[field_name] = field_type(value)
+
+        else:
+            logging.error(
+                "Field `%s` not supported, expected field to be type %s, but got %s",
+                field_name,
+                field_type.__name__,
+                type(value).__name__,
+            )
+
+    @staticmethod
+    def from_toml(toml_data: dict[str, Any]) -> "Parameters | ValueError":
+        """Create a Parameters instance from a TOML dictionary."""
+        parameters: dict[str, Any] = {}
+
+        for field in Parameters.__dataclass_fields__.values():
+            field_name = field.name
+            field_type = field.type
+            value = toml_data.get(field_name)
+            Parameters._parse_field_toml(field_name, field_type, value, parameters)
+
+        plist = Parameters.__dataclass_fields__.keys()
+
+        # check all missing fields
+        # if they are optional, they will be set to None
+        for field in plist:
+            if field not in parameters and Parameters._is_maybeUnknown(
+                type(Parameters.__dataclass_fields__[field].type)
+            ):
+                parameters[field] = None
+
+        if any((x not in parameters for x in plist)):
+            logging.error(
+                msg := "Some fields are not in the dataclass fields: {}".format(
+                    ", ".join(set(plist) - set(parameters.keys()))
+                ),
+            )
+            raise ValueError(msg)
+
+        ret = Parameters(**parameters)
+        # now run the validators
+        # TODO implement validators from global store
+
+        return ret
 
     def as_toml(self) -> dict[str, util.TomlType]:
         """Return the parameters as a string for Toml Serialization."""
@@ -158,10 +275,7 @@ class Parameters:
         return dict(doc.items())
 
 
-ParameterValue = int | float | str | date | bool
-_parametervalues = [int, float, str, date, bool]
-
-
+# TODO allow the table to display more complex data
 def _to_value_dict(values: dict) -> dict[str, str]:
     """Convert a dictionary to a dictionary of ParameterValues."""
     parameter_list = {}
@@ -175,33 +289,31 @@ def _process_value(
     key: str, value: ParameterValue | dict | list, parameter_values: dict
 ) -> None:
     """Process a value and add it to the parameter list."""
-    if isinstance(value, ParameterValue):
-        parameter_values[key] = str(value)
-    elif isinstance(value, list):
-        parameter_values.update({key: ", ".join(value)})
-    elif isinstance(value, dict):
-        _process_dict(key, value, parameter_values)
-    elif hasattr(value, "as_value_list") and callable(
-        callable(getattr(value, "as_value_list"))  # noqa: B009
-    ):
-        parameter_values.update({key: ", ".join(value.as_value_list())})
-    else:
-        raise ValueError(f"Value {value} not supported.")
+
+    match value:  # TODO dont convert to string, but convert to a all types displayable by Qt
+        case _ if isinstance(value, ParameterValue):
+            parameter_values[key] = str(value)
+        case list():
+            parameter_values[key] = ", ".join(value)
+        case dict():
+            _process_dict(key, value, parameter_values)
+        case util.MaybeUnknown():
+            if value.data is None:
+                parameter_values[key] = "Unknown"
+            else:
+                _process_value(key, value.data, parameter_values)
+        case Enum():
+            parameter_values[key] = value.value
+        case _ if hasattr(value, "as_value_list") and callable(value.as_value_list):  # type: ignore
+            parameter_values[key] = ", ".join(value.as_value_list())  # type: ignore
+        case _:
+            raise ValueError(f"Value {value} not supported.")
 
 
 def _process_dict(key: str, value: dict, parameter_list: dict) -> None:
     """Process a dictionary and add it to the parameter list."""
     for k, v in value.items():
-        if isinstance(v, ParameterValue):
-            k = f"{key}.{k}"
-            parameter_list[k] = str(v)
-        elif isinstance(v, list):
-            parameter_list.update({key: ", ".join(v)})
-        elif isinstance(v, dict):
-            nested = {f"{key}.{k}": v for k, v in _to_value_dict(v).items()}
-            parameter_list.update(nested)
-        else:
-            raise ValueError(f"Value {v} not supported.")
+        _process_value(f"{key}.{k}", v, parameter_list)
 
 
 @dataclass
@@ -249,4 +361,6 @@ class Patient:
         """Return the patient as a string for Toml Serialization."""
         name = toml_data.pop("name")
         param = Parameters.from_toml(toml_data)
+        if isinstance(param, ValueError):
+            raise param
         return Patient(parameters=param, name=name)

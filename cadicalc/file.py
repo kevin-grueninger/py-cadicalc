@@ -7,9 +7,10 @@ from datetime import datetime
 from enum import Enum
 from os import PathLike
 from pathlib import Path
-from typing import Literal, NewType, Optional, ValuesView
+from typing import Any, Literal, NewType, Optional, ValuesView
 
 import tomlkit as toml
+import tomlkit.items
 import ujson as json
 
 import cadicalc
@@ -65,10 +66,9 @@ def save_patient_data(
             doc = patient.as_toml()
             file.write(doc.as_string())
     elif file_format == "xslx":
-        logging.error("XSLX file format not supported yet.")
-        raise NotImplementedError(
-            "XSLX file format not supported yet."
-        )  # TODO implement XSLX saving
+        msg = "XSLX file format not supported yet."
+        logging.error(msg)
+        raise NotImplementedError(msg)  # TODO implement XSLX saving
     else:
         logging.error("Unsupported file format `%s`.", file_format)
         return OSError(f"Unsupported file format `{file_format}`.")
@@ -90,8 +90,35 @@ def import_patient_data(filename: PathLike[str]) -> patient.Patient | OSError | 
         match path.suffix:
             case ".toml":
                 with open(filename, "r") as file:
-                    doc = toml.parse(file.read())
-                    return patient.Patient.from_toml(doc)
+                    doc = toml.loads(file.read())
+
+                    # TODO recursively convert to dicts and builtin types
+                    # recursively convert to dicts and builtin types
+                    def toml_to_builtin(value):  # type: ignore  # noqa: ANN001, ANN202
+                        """Recursively convert toml types to dicts and builtin types."""
+                        match value:
+                            case tomlkit.items.Table():
+                                return {k: toml_to_builtin(v) for k, v in value.items()}
+                            case tomlkit.items.Array():
+                                return [toml_to_builtin(v) for v in value]
+                            case tomlkit.items.InlineTable():
+                                return {k: toml_to_builtin(v) for k, v in value.items()}
+                            case tomlkit.items.String():
+                                return str(value.value)
+                            case tomlkit.items.Integer():
+                                return int(value.value)
+                            case tomlkit.items.Float():
+                                return float(value.value)
+                            case dict():
+                                return {k: toml_to_builtin(v) for k, v in value.items()}
+                            case list():
+                                return [toml_to_builtin(v) for v in value]
+                            case _:
+                                return value
+
+                    doc = toml_to_builtin(doc)
+
+                    return patient.Patient.from_toml(toml_data=doc)  # type: ignore
             case ".xslx":
                 logging.error("XSLX file format not supported yet.")
                 raise NotImplementedError(

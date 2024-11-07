@@ -210,3 +210,24 @@ class CreatePatientBridge(QObject):
         ]
 
         return parameter_fields
+
+
+class ValidatorBridge(QObject):
+    """The bridge for validating text input based on data type."""
+
+    @Slot(str, str, result=bool)
+    def validate(self, input_text: str, data_type: str) -> bool:
+        """Validate the input text based on the data type."""
+        # Iterate over Parameters dataclass's members and call validate function
+
+        if len(input_text) < 3:
+            logging.debug("Validation failed: Text is too short.")
+            return False
+
+        from cadicalc.resource import ResourceManager as rm
+
+        validator = rm.instance()["data/validators"].get(data_type)  # type: ignore
+        if validator is None:
+            # No validator found, skip validation
+            return True
+        return validator(input_text)

@@ -1,6 +1,8 @@
 """Model to store patient data."""
 
-from typing import Any
+from datetime import date
+from types import UnionType
+from typing import Any, Optional, Union, get_args, get_origin
 
 from PySide6.QtCore import (
     Property,
@@ -12,8 +14,12 @@ from PySide6.QtCore import (
     Signal,
     Slot,
 )
+from pytest import param
 
 import cadicalc.patient.patient as cad_patient
+
+# Define the primitive types
+PrimitiveTypes = (int, float, str, bool, date)
 
 
 # TODO refactor and move to gui module
@@ -25,6 +31,7 @@ class PatientDataModel(QAbstractListModel):
 
     NameRole = Qt.ItemDataRole.UserRole + 1  # role to access the row name
     ValueRole = Qt.ItemDataRole.UserRole + 2  # role to access the row value
+    TypeRole = Qt.ItemDataRole.UserRole + 3  # role to access the row type
 
     def __init__(self, patient: cad_patient.Patient | None = None) -> None:
         super().__init__()
@@ -36,7 +43,7 @@ class PatientDataModel(QAbstractListModel):
         self,
         index: QModelIndex | QPersistentModelIndex,
         role: int = Qt.ItemDataRole.DisplayRole,
-    ) -> None | cad_patient.ParameterValue:
+    ) -> Optional[cad_patient.ParameterValue]:
         """Return the data for the given index and role."""
         if not index.isValid():
             return None
@@ -46,10 +53,50 @@ class PatientDataModel(QAbstractListModel):
                 return patient[0]
             case self.ValueRole:
                 return patient[1]
+            case self.TypeRole:
+                return self._get_type_role(patient[0])
             case _:
                 return None
 
-    def rowCount(self, parent: QModelIndex | QPersistentModelIndex | None = None) -> int:
+    def _get_type_role(self, patient_key: str) -> str:
+        """Retrieve the type of the value from the Parameters dataclass."""
+        if "." in patient_key:
+            return self._get_nested_type(patient_key)
+        else:
+            return self._get_direct_type(patient_key)
+
+    def _get_nested_type(self, patient_key: str) -> str:
+        nested_type = patient_key.split(".")
+        parameter_field = cad_patient.Parameters.__dataclass_fields__.get(
+            nested_type[0]
+        )
+        if parameter_field is None:
+            raise ValueError(
+                f"Parameter `{nested_type[0]}` not found in nested type `{patient_key}`."
+            )
+        param_type = parameter_field.type
+        for field in nested_type[1:]:
+            if get_origin(param_type) is not None:
+                param_type = get_args(param_type)[0]
+            param_field = param_type.__dataclass_fields__.get(field)
+            if param_field is None:
+                raise ValueError(
+                    f"Parameter `{field}` not found in nested type `{nested_type}`."
+                )
+            param_type = param_field.type
+        return resolve_type(param_type)
+
+    def _get_direct_type(self, patient_key: str) -> str:
+        parameter_field = cad_patient.Parameters.__dataclass_fields__.get(patient_key)
+        if parameter_field is None:
+            raise ValueError(
+                f"Parameter `{patient_key}` not found in Parameters dataclass."
+            )
+        return resolve_type(parameter_field.type)
+
+    def rowCount(
+        self, parent: QModelIndex | QPersistentModelIndex | None = None
+    ) -> int:
         """Return the number of rows in the model."""
         return len(self._data)
 
@@ -58,6 +105,7 @@ class PatientDataModel(QAbstractListModel):
         roles = super().roleNames()
         roles[self.NameRole] = QByteArray(b"name")
         roles[self.ValueRole] = QByteArray(b"value")
+        roles[self.TypeRole] = QByteArray(b"type")
         return roles
 
     def load_patient(self, patient: cad_patient.Patient) -> None:
@@ -122,3 +170,52 @@ class PatientDataModel(QAbstractListModel):
                         return self._patient.parameters.__getattribute__(attrib)
 
                     setattr(self, attrib, _getter)
+
+
+def get_type_name(t: Union[type, UnionType]) -> str:
+    """Return the name of the type or union type.
+
+    Args:
+        t: The type or union type to get the name of.
+
+    Returns:
+        The name of the type or union type as a string.
+    """
+    if hasattr(t, "__name__"):
+        if hasattr(t, "__origin__") and hasattr(t, "__args__"):
+            args = ", ".join(get_type_name(arg) for arg in t.__args__)
+            return f"{t.__origin__.__name__}[{args}]"  # type: ignore
+        return t.__name__  # type: ignore
+    elif isinstance(t, UnionType):
+        return " | ".join([get_type_name(x) for x in t.__args__])
+    elif hasattr(t, "__module__") and hasattr(t, "__qualname__"):
+        module = t.__module__
+        qualname = t.__qualname__
+        return f"{module}.{qualname}"
+    return str(t)
+
+
+def resolve_type(t: Union[type, UnionType]) -> str:
+    """Recursively resolve the type until a primitive field is found.
+
+    Args:
+        t: The type or union type to resolve.
+
+    Returns:
+        The resolved type name as a string.
+    """
+    if get_origin(t) is not None:
+        origin = get_origin(t)
+        args = get_args(t)
+        if origin and args:
+            resolved_args = ", ".join(resolve_type(arg) for arg in args)
+            return f"{origin.__name__}[{resolved_args}]"
+    if isinstance(t, PrimitiveTypes):
+        return t.__name__
+    if hasattr(t, "__args__"):
+        return " | ".join(resolve_type(arg) for arg in t.__args__)
+    if hasattr(t, "__module__") and hasattr(t, "__qualname__"):
+        module = t.__module__
+        qualname = t.__qualname__
+        return f"{module}.{qualname}"
+    return get_type_name(t)

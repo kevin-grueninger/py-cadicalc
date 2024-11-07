@@ -157,6 +157,20 @@ class StringResource(ResourceType):
         return hash(self._value)
 
 
+U = TypeVar("U")
+
+
+class CallableResource(ResourceType, Generic[T, U]):
+    """Resource for storing a callable value. For use with ResourceManager."""
+
+    def __init__(self, value: Callable[..., U]) -> None:
+        self._value = value
+
+    def __call__(self, t: T) -> U:
+        """Call the stored function and return the result."""
+        return self._value(t)
+
+
 ### Add static resources here ###
 
 

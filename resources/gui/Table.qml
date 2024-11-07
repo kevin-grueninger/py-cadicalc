@@ -31,6 +31,7 @@ Rectangle {
                         height: parent.height
                         name: model.name
                         value: model.value
+                        dataType: model.type.toString()
                     }
                 }
             }

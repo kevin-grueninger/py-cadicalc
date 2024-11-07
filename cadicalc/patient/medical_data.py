@@ -1,9 +1,10 @@
 """Definitions of medical data structures for the patient module."""
 
+from binascii import Incomplete
 from dataclasses import dataclass
 from datetime import date
 from enum import Enum
-from typing import NewType
+from typing import Any, NewType
 
 import tomlkit
 import tomlkit.items
@@ -28,6 +29,14 @@ class BloodPressure:
         table.add("diastolic", self.diastolic)
         return table
 
+    def as_value_list(self) -> list[str]:
+        """Return the blood pressure as a list of values."""
+        return [str(self.systolic), str(self.diastolic)]
+
+    @staticmethod
+    def from_toml(table: dict[str, Any]) -> "BloodPressure":
+        return BloodPressure(**table)
+
 
 @dataclass
 class AntiplateletTherapy:
@@ -47,6 +56,19 @@ class AntiplateletTherapy:
         table.add("marcumar_falithrom", self.marcumar_falithrom)
         return table
 
+    def as_value_list(self) -> list[str]:
+        """Return the antiplatelet therapy as a list of values."""
+        return [
+            self.aspirin_plus_dual_antiplatelet,
+            self.aspirin_plus_low_dose_doac,
+            self.aspirin,
+            self.marcumar_falithrom,
+        ]
+
+    @staticmethod
+    def from_toml(table: dict[str, Any]) -> "AntiplateletTherapy":
+        return AntiplateletTherapy(**table)
+
 
 @dataclass
 class Diuretics:
@@ -65,6 +87,15 @@ class Diuretics:
         if self.thiazide_diuretics == "" or self.thiazide_diuretics is None:
             self.thiazide_diuretics = util.Drug(None, None, None)
 
+    def as_value_list(self) -> list[str]:
+        """Return the diuretics as a list of values."""
+        return [
+            str(self.loop_diuretics),
+            *self.torasemide.as_value_list(),
+            *self.furosemide.as_value_list(),
+            *self.thiazide_diuretics.as_value_list(),
+        ]
+
     def as_toml(self) -> tomlkit.items.Table:
         """Return the diuretics as a string for toml serialization."""
         table = tomlkit.table()
@@ -73,6 +104,16 @@ class Diuretics:
         table.add("furosemide", self.furosemide.as_toml())
         table.add("thiazide_diuretics", self.thiazide_diuretics.as_toml())
         return table
+
+    @staticmethod
+    def from_toml(table: dict[str, Any]) -> "Diuretics":
+
+        return Diuretics(
+            table["loop_diuretics"],
+            util.Drug.from_toml(table["torasemide"]),
+            util.Drug.from_toml(table["furosemide"]),
+            util.Drug.from_toml(table["thiazide_diuretics"]),
+        )
 
 
 @dataclass
@@ -97,6 +138,10 @@ class Statins:
         table.add("rosuvastatin", self.rosuvastatin)
         return table
 
+    @staticmethod
+    def from_toml(table: dict[str, Any]) -> "Statins":
+        return Statins(**table)
+
 
 @dataclass
 class Cholesterol:
@@ -113,6 +158,14 @@ class Cholesterol:
         table.add("hdl", self.hdl)
         table.add("ldl", self.ldl)
         return table
+
+    @staticmethod
+    def from_toml(table: dict[str, Any]) -> "Cholesterol":
+        return Cholesterol(**table)
+
+    def as_value_list(self) -> list[str]:
+        """Return the cholesterol as a list of values."""
+        return [str(self.total), str(self.hdl), str(self.ldl)]
 
 
 class _Sex(Enum):
@@ -171,6 +224,36 @@ class HeartInsufficiency:
         table.add("nyha_stage", self.nyha_stage.value)
         return table
 
+    @staticmethod
+    def from_toml(table: dict[str, Any]) -> "HeartInsufficiency":
+        treatment_in_hospital_value = (
+            None
+            if table["treatment_in_hospital"] == "Unknown"
+            else table["treatment_in_hospital"]
+        )
+        _date = (
+            date.fromisoformat(table["first_diagnosis"])
+            if isinstance(table["first_diagnosis"], str)
+            else table["first_diagnosis"]
+        )
+        return HeartInsufficiency(
+            _date,
+            util.MaybeUnknown(treatment_in_hospital_value),
+            HeartInsufficiency.NyhaStage(table["nyha_stage"]),
+        )
+
+    def as_value_list(self) -> list[str]:
+        """Return the heart insufficiency as a list of values."""
+        return [
+            self.first_diagnosis.isoformat(),
+            (
+                "Unknown"
+                if self.treatment_in_hospital is None
+                else str(self.treatment_in_hospital.data)
+            ),
+            str(self.nyha_stage.value),
+        ]
+
 
 @dataclass
 class EmbolicVascularOcclusion:
@@ -193,6 +276,32 @@ class EmbolicVascularOcclusion:
         table.add("cerebro_vascular", self.cerebro_vascular.as_toml())
         return table
 
+    @staticmethod
+    def from_toml(table: dict[str, Any]) -> "EmbolicVascularOcclusion":
+        peripheral_value = (
+            None if table["peripheral"] == "Unknown" else table["peripheral"]
+        )
+        cerebro_vascular_value = (
+            None
+            if table["cerebro_vascular"] == "Unknown"
+            else table["cerebro_vascular"]
+        )
+        return EmbolicVascularOcclusion(
+            util.MaybeUnknown(peripheral_value),
+            util.MaybeUnknown(cerebro_vascular_value),
+        )
+
+    def as_value_list(self) -> list[str]:
+        """Return the embolic vascular occlusion as a list of values."""
+        return [
+            ("Unknown" if self.peripheral is None else str(self.peripheral.data)),
+            (
+                "Unknown"
+                if self.cerebro_vascular is None
+                else str(self.cerebro_vascular.data)
+            ),
+        ]
+
 
 class SmokingStatus(Enum):
     """Smoking status of the patient."""
@@ -214,7 +323,9 @@ class Dob(date):
 
     def __new__(cls, date_of_birth: date) -> "Dob":
         """Override date creation to allow for custom initialization."""
-        return super().__new__(cls, date_of_birth.year, date_of_birth.month, date_of_birth.day)
+        return super().__new__(
+            cls, date_of_birth.year, date_of_birth.month, date_of_birth.day
+        )
 
     def __post_init__(self) -> None:
         util.check_all_maybe_unknown(self)
@@ -229,6 +340,13 @@ class Ethnicity(Enum):
 
     Will be filled dynamically from resources/data/ethnicities.txt.
     """
+
+    @staticmethod
+    def from_toml(value: str) -> "Ethnicity | ValueError":
+        """Create an instance of the enum from a toml string."""
+        return Ethnicity.__dict__.get(value, None) or ValueError(
+            f"Invalid value: {value}"
+        )
 
     def as_toml(self) -> str:
         """Append to a toml document."""
@@ -246,4 +364,5 @@ with open("resources/data/ethnicities.txt", "r", encoding="utf-8") as f:
     ethnicities.extend(cadicalc.util.flatten_list(country.regions()))
     ethnicities.extend(cadicalc.util.flatten_list(country.subregions()))
 
-    Enum("Ethnicity", {n: n for n in ethnicities})
+    for n in ethnicities:
+        setattr(Ethnicity, n, n)

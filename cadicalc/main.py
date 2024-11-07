@@ -18,7 +18,7 @@ import cadicalc.resource as resource
 class ListHandler(logging.Handler):
     """Custom logging handler that stores log records in a list."""
 
-    def __init__(self, log_list: list[str], log_model: log.LogModel):
+    def __init__(self, log_list: list[tuple[str, str]], log_model: log.LogModel):
         super().__init__()
         self.log_list = log_list
         self.log_model = log_model
@@ -26,7 +26,8 @@ class ListHandler(logging.Handler):
     def emit(self, record: logging.LogRecord) -> None:
         """Store the log record in the list and notify the model."""
         log_entry = self.format(record)
-        self.log_list.append(log_entry)
+        level = record.levelname
+        self.log_list.append((level, log_entry))
         self.log_model.layoutChanged.emit()  # Notify the model that the data has changed
 
 
@@ -36,7 +37,7 @@ def run_cadicalc(config: cadicalc.config.Config) -> Never:
     engine = QQmlApplicationEngine()
 
     # Create a list to store log records
-    log_list: list[str] = []
+    log_list: list[tuple[str, str]] = []
     log_model = log.LogModel(log_list)
     list_handler = ListHandler(log_list, log_model)
     formatter = logging.Formatter("[%(asctime)s][%(levelname)s] %(message)s")
@@ -56,6 +57,7 @@ def run_cadicalc(config: cadicalc.config.Config) -> Never:
     smart_bridge = gui.SmartBridge()
     smart2_bridge = gui.Smart2Bridge()
     create_patient_bridge = gui.CreatePatientBridge()
+    validator_bridge = gui.ValidatorBridge()
 
     resource.ResourceManager.instance().add_resource(
         "data/patientDataModel", resource.Resource(patient_data_model)
@@ -72,6 +74,7 @@ def run_cadicalc(config: cadicalc.config.Config) -> Never:
     engine.rootContext().setContextProperty(
         "createPatientBridge", create_patient_bridge
     )
+    engine.rootContext().setContextProperty("validatorBridge", validator_bridge)
 
     engine.load(str(resource.ResourceManager.instance()["gui/main"]))
 

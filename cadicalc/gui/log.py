@@ -1,5 +1,7 @@
 """Model for the log view."""
 
+from typing import Optional
+
 from PySide6.QtCore import (
     QAbstractListModel,
     QByteArray,
@@ -14,7 +16,7 @@ class LogModel(QAbstractListModel):
 
     LogRole = Qt.ItemDataRole.UserRole + 1  # role to access the log message
 
-    def __init__(self, log_list: list[str]) -> None:
+    def __init__(self, log_list: list[tuple[str, str]]) -> None:
         super().__init__()
         self._data = log_list
 
@@ -22,13 +24,20 @@ class LogModel(QAbstractListModel):
         self,
         index: QModelIndex | QPersistentModelIndex,
         role: int = Qt.ItemDataRole.DisplayRole,
-    ) -> None | str:
+    ) -> Optional[str]:
         """Return the data for the given index and role."""
-        if not index.isValid() or role != self.LogRole:
+        if not index.isValid():
             return None
-        return self._data[index.row()]
+        if role == self.LogRole:
+            return self._data[index.row()][1]
+        # role to access the log level
+        elif role == Qt.ItemDataRole.UserRole + 2:
+            return self._data[index.row()][0]
+        return None
 
-    def rowCount(self, parent: QModelIndex | QPersistentModelIndex | None = None) -> int:
+    def rowCount(
+        self, parent: Optional[QModelIndex | QPersistentModelIndex] = None
+    ) -> int:
         """Return the number of rows in the model."""
         return len(self._data)
 
@@ -36,4 +45,5 @@ class LogModel(QAbstractListModel):
         """Return the roles used by the model."""
         roles = super().roleNames()
         roles[self.LogRole] = QByteArray(b"text")
+        roles[Qt.ItemDataRole.UserRole + 2] = QByteArray(b"type")
         return roles
