@@ -7,7 +7,7 @@ from datetime import datetime
 from enum import Enum
 from os import PathLike
 from pathlib import Path
-from typing import Any, Literal, NewType, Optional, ValuesView
+from typing import NewType, Optional, ValuesView
 
 import tomlkit as toml
 import tomlkit.items
@@ -147,9 +147,7 @@ def import_patient_data(filename: PathLike[str]) -> patient.Patient | OSError | 
 
 ChangeUri = NewType("ChangeUri", str)
 
-ZIP_PATH_ALLOWD_CHARS = (
-    "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_./"
-)
+ZIP_PATH_ALLOWD_CHARS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_./"
 
 
 @dataclass

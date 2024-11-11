@@ -74,9 +74,7 @@ class MainBridge(QObject):
         if isinstance(patient, OSError):
             logging.error("Failed to load patient data: %s", patient)
             return
-        resource.ResourceManager.instance().add_resource(
-            "data/patient", resource.Resource(patient)
-        )
+        resource.ResourceManager.instance().add_resource("data/patient", resource.Resource(patient))
         patient_data_model: object | None = resource.ResourceManager.instance()[
             "data/patientDataModel"
         ]

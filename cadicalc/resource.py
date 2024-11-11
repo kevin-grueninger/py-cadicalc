@@ -89,9 +89,7 @@ class ResourceManager:
         else:
             self._resources[key] = resource
 
-    def add_later(
-        self, key: str, loader: Callable[[], ResourceType | CompatibleType]
-    ) -> LaterType:
+    def add_later(self, key: str, loader: Callable[[], ResourceType | CompatibleType]) -> LaterType:
         """Add a resource that will be lazily loaded when accessed."""
         logging.debug("Adding lazy resource: `%s`", key)
         lazy_resource = LaterType(loader)
@@ -214,7 +212,5 @@ with ResourceManager() as manager:
 
     manager.add_later(
         "data/text/display",
-        Then(lambda: "resources/data/display.json")
-        .then(_later_load_file)
-        .then(ujson.loads),
+        Then(lambda: "resources/data/display.json").then(_later_load_file).then(ujson.loads),
     )

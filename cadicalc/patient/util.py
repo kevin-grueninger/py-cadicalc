@@ -60,9 +60,7 @@ class MaybeUnknown(Generic[T], TomlSerializable):
         elif isinstance(self.data, tomlconvertible):
             toml_data = tomlkit.item(self.data)
         else:
-            raise ValueError(
-                f"Data type {type(self.data)} not supported for toml serialization"
-            )
+            raise ValueError(f"Data type {type(self.data)} not supported for toml serialization")
 
         return toml_data
 
@@ -86,13 +84,9 @@ class RangeValidator(Generic[B], Validator[B]):
     def validate(self, value: B) -> ValueError | None:
         """Validate the data."""
         if not (self.min_value <= value <= self.max_value):
-            logging.warning(
-                "Value %s not in range %s - %s", value, self.min_value, self.max_value
-            )
+            logging.warning("Value %s not in range %s - %s", value, self.min_value, self.max_value)
             if not self.only_warning:
-                raise ValueError(
-                    f"Value {value} not in range {self.min_value} - {self.max_value}"
-                )
+                raise ValueError(f"Value {value} not in range {self.min_value} - {self.max_value}")
 
 
 def range_validated_field(min_value: B, max_value: B, only_warning: bool = False) -> B:
@@ -119,17 +113,13 @@ def dataclass_field_type_generic(obj, _field: str):  # noqa: ANN001, ANN201
 
 def convert_to_maybe_unknown(obj, _field: str, value) -> None:  # noqa: ANN001
     """Convert a field to a MaybeUnknown object if it was defined as such."""
-    if (
-        dataclass_field_name(obj, _field) == MaybeUnknown.__name__
-    ):  # pylint: disable=no-member
+    if dataclass_field_name(obj, _field) == MaybeUnknown.__name__:  # pylint: disable=no-member
         maybe_unknown_type = dataclass_field_type_generic(obj, _field)
         if value is None:
             obj.__dict__[_field] = MaybeUnknown[maybe_unknown_type](None)
         else:
             if isinstance(value, dict):
-                value = {
-                    k: (MaybeUnknown[maybe_unknown_type](v)) for k, v in value.items()
-                }
+                value = {k: (MaybeUnknown[maybe_unknown_type](v)) for k, v in value.items()}
             elif isinstance(value, list):
                 value = [(MaybeUnknown[maybe_unknown_type](v)) for v in value]
             else:
@@ -283,9 +273,7 @@ class Region:
     @staticmethod
     def from_toml(value: str) -> "Region":
         """Return the region from a string."""
-        return Region(
-            region_name=value
-        )  # TODO validate region name is in list of regions
+        return Region(region_name=value)  # TODO validate region name is in list of regions
 
 
 height_field_validator = range_validated_field(0, 300)
@@ -308,10 +296,6 @@ _register_validator(
     "cadicalc.patient.medical_data.Dob",
     lambda dob: isinstance(dob, date) and (0 < dob.year - date.today().year < 150),
 )
-_register_validator(
-    "Height", lambda height: isinstance(height, int) and 0 < height < 300
-)
+_register_validator("Height", lambda height: isinstance(height, int) and 0 < height < 300)
 
-_register_validator(
-    "Weight", lambda weight: isinstance(weight, int) and 0 < weight < 800
-)
+_register_validator("Weight", lambda weight: isinstance(weight, int) and 0 < weight < 800)

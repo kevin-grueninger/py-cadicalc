@@ -2,11 +2,11 @@
 
 import inspect
 import logging
+import typing
 from dataclasses import dataclass
 from datetime import date
 from enum import Enum
 from typing import Any, Literal, Optional, Type, Union
-import typing
 
 import tomlkit
 import tomlkit.items
@@ -162,40 +162,44 @@ class Parameters:
         return (t,)
 
     @staticmethod
-    def _parse_field_toml(
-        field_name: str, field_type: Type, value, parameters: dict  # noqa: ANN001
-    ) -> None:
-
-        # exact match or a newtype
-        if value.__class__ is field_type or (
+    def _handle_exact_match(field_type: Type, value) -> bool:
+        return value.__class__ is field_type or (
             hasattr(field_type, "__supertype__")
             and isinstance(value, field_type.__supertype__)
-        ):
-            parameters[field_name] = value
+        )
 
-        # if the value is a MaybeUnknown type
+    @staticmethod
+    def _handle_optional(field_type: Type) -> bool:
+        return typing.get_origin(field_type) is Union and field_type.__args__[
+            1
+        ] is type(None)
+
+    @staticmethod
+    def _handle_constructible(field_type: Type, value) -> bool:
+        return any(
+            isinstance(value, Parameters._extract_union_types(t.__class__))
+            for t in typing.get_args(field_type) or (field_type,)
+        )
+
+    @staticmethod
+    def _parse_field_toml(
+        field_name: str,
+        field_type: Type,
+        value,
+        parameters: dict,
+    ) -> None:
+        if Parameters._handle_exact_match(field_type, value):
+            parameters[field_name] = value
         elif Parameters._is_maybeUnknown(field_type):
             parameters[field_name] = Parameters._parse_maybe_unknown(
                 value, field_type, field_name
             )
-        # if the type was optional, bypass the option and directly assign the value
-        elif typing.get_origin(field_type) is Union and field_type.__args__[1] is type(
-            None
-        ):
+        elif Parameters._handle_optional(field_type):
             parameters[field_name] = value
-
-        # check if the field is constructible from the value
-        elif any(
-            isinstance(value, Parameters._extract_union_types(t.__class__))
-            for t in typing.get_args(field_type) or (field_type,)
-        ):
+        elif Parameters._handle_constructible(field_type, value):
             parameters[field_name] = field_type(value)
-
-        # Check if type has from_toml method
         elif hasattr(field_type, "from_toml") and callable(field_type.from_toml):
             parameters[field_name] = field_type.from_toml(value)
-
-        # Check if the field_type has a simple constructor with only one parameter
         elif hasattr(field_type, "__init__") and isinstance(
             value,
             list(inspect.signature(field_type.__init__).parameters.values())[
@@ -203,12 +207,9 @@ class Parameters:
             ].annotation,
         ):
             parameters[field_name] = field_type(value)
-
-        # Check if field_type is an Enum
         elif inspect.isclass(field_type) and issubclass(field_type, Enum):
             if value in field_type.__members__:  # type: ignore
                 parameters[field_name] = field_type(value)
-
         else:
             logging.error(
                 "Field `%s` not supported, expected field to be type %s, but got %s",
@@ -289,7 +290,6 @@ def _process_value(
     key: str, value: ParameterValue | dict | list, parameter_values: dict
 ) -> None:
     """Process a value and add it to the parameter list."""
-
     match value:  # TODO dont convert to string, but convert to a all types displayable by Qt
         case _ if isinstance(value, ParameterValue):
             parameter_values[key] = str(value)
