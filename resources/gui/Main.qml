@@ -1,6 +1,8 @@
 import "."
 import QtQuick 2.0
 import QtQuick.Controls 2.15
+import QtQuick.Dialogs
+import QtQuick.Layouts 1.15
 
 // TODO fix main content layout
 ApplicationWindow {
@@ -14,81 +16,89 @@ ApplicationWindow {
     Topbar {
         id: topBar
 
+        height: 100
         anchors.top: menuBar.bottom
         width: mainWindow.width
     }
 
-    Column {
-        // Add the top bar
-        // LogConsole {
-        //     height: 200
-        //     anchors.bottom: parent.bottom
-        // }
+    Rectangle {
+        // height: parent.height - topBar.height
+
+        id: mainContent
 
         anchors.top: topBar.bottom
+        width: parent.width
+        height: parent.height - topBar.height - logConsole.height
+        anchors.centerIn: parent
 
-        // Load the main content
+        Loader {
+            id: patientLoader
+
+            width: parent.width
+            height: parent.height
+            anchors.centerIn: parent
+            source: "PatientInfo.qml"
+        }
+
         Rectangle {
-            id: mainContent
+            id: buttonBar
 
-            width: mainWindow.width
-            color: "#ffffff"
-            anchors.bottom: LogConsole.top
-            anchors.fill: parent
+            color: "lightgrey"
+            anchors.bottom: parent.bottom
+            width: parent.width
+            height: 50
 
-            StackView {
-                id: stackView
-
-                initialItem: undefined
-                width: mainWindow.width
-                height: mainContent.height - 50
-                anchors.top: mainContent.top
-                anchors.bottom: LogConsole.top
-            }
-
-            // Button bar
-            Rectangle {
-                id: buttonBar
-
-                width: mainWindow.width
+            Button {
+                anchors.left: parent.left
+                width: 100
                 height: 50
-                // anchors.top: stackView.bottom
-                anchors.bottom: mainContent.bottom
-
-                Button {
-                    id: patientInfoButton
-
-                    width: 100
-                    text: "Patient Info"
-                    onClicked: {
-                        stackView.push("PatientInfo.qml");
-                    }
+                text: "Patient Info"
+                onClicked: {
+                    patientLoader.source = "PatientInfo.qml";
                 }
-
-                Button {
-                    id: tableButton
-
-                    width: 100
-                    anchors.right: parent.right
-                    text: "Table"
-                    onClicked: {
-                        stackView.push("Table.qml");
-                    }
-                }
-
             }
 
-            LogConsole {
-                id: logConsole
-
-                anchors.bottom: parent.bottom
-                anchors.top: buttonBar.bottom
-                width: mainWindow.width
-                height: 200
+            Button {
+                anchors.right: parent.right
+                width: 100
+                height: 50
+                text: "Patient Data"
+                onClicked: {
+                    patientLoader.source = "Table.qml";
+                }
             }
 
         }
 
+    }
+
+    LogConsole {
+        id: logConsole
+
+        height: 100
+        anchors.bottom: parent.bottom
+        width: mainWindow.width
+    }
+
+    FileDialog {
+        id: openDialog
+
+        title: "Open File"
+        nameFilters: ["Patient toml (*.toml)", "Patient xslx (*.xlsx)"]
+        onAccepted: {
+            mainBridge.load_file(selectedFile);
+        }
+    }
+
+    FileDialog {
+        id: saveDialog
+
+        title: "Save File"
+        nameFilters: ["Patient toml (*.toml)", "Patient xslx (*.xlsx)"]
+        onAccepted: {
+            mainBridge.save_file(selectedFile);
+        }
+        fileMode: FileDialog.SaveFile
     }
 
     menuBar: MenuBar {
@@ -98,23 +108,21 @@ ApplicationWindow {
             MenuItem {
                 text: "Save"
                 onTriggered: {
-                    mainBridge.save_file();
+                    saveDialog.open();
                 }
             }
 
             MenuItem {
-                // Implement Load functionality
-
                 text: "Load"
                 onTriggered: {
-                    mainBridge.load_file();
+                    openDialog.open();
                 }
             }
 
             MenuItem {
                 text: "Create New Patient"
                 onTriggered: {
-                    mainBridge.create_file();
+                    patientLoader.source = "CreatePatient.qml";
                 }
             }
 

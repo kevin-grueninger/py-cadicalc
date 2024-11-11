@@ -2,11 +2,11 @@
 
 import os
 
-from cadicalc.config import Config
-
 
 def test_config_from_dict() -> None:
     """Test creating a Config object from a dictionary."""
+    from cadicalc.config import Config
+
     data = {
         "DEFAULT_SAVE_PATH": "my_save_path",
         "AUTOSAVE_INTERVAL": 300,
@@ -20,23 +20,25 @@ def test_config_from_dict() -> None:
         "PARAMETERS_TEMPLATE": None,
     }
     config = Config.from_dict(data)
-    assert config.DEFAULT_SAVE_PATH == "my_save_path"
-    assert config.AUTOSAVE_INTERVAL == 300
-    assert not config.AUTOSAVE
-    assert config.VERBOSE
-    assert not config.DEBUG
-    assert config.LOGGING
-    assert config.LOG_PATH == "my_log_path"
-    assert config.LOG_LEVEL == "INFO"
-    assert config.LOG_FILE == "my_log_file.log"
-    assert config.PARAMETERS_TEMPLATE is None
+    assert config.default_save_path == "my_save_path"
+    assert config.autosave_interval == 300
+    assert not config.autosave
+    assert config.verbose
+    assert not config.debug
+    assert config.logging
+    assert config.log_path == "my_log_path"
+    assert config.log_level == "INFO"
+    assert config.log_file == "my_log_file.log"
+    assert config.parameters_template is None
 
 
 def test_config_from_toml() -> None:
     """Test creating a Config object from a TOML file."""
+    from cadicalc.config import Config
+
+    # create a dummy config.toml file
+    config_file = "test_dummy_config.toml"
     try:
-        # create a dummy config.toml file
-        config_file = "test_dummy_config.toml"
         with open(config_file, "w", encoding="utf-8") as f:
             f.write(
                 """
@@ -53,19 +55,21 @@ def test_config_from_toml() -> None:
             )
 
         config = Config.from_toml(config_file)
-        assert config.DEFAULT_SAVE_PATH == "cadicalc/data"
-        assert config.AUTOSAVE_INTERVAL == 300
-        assert config.AUTOSAVE
-        assert config.VERBOSE
-        assert not config.DEBUG
-        assert config.LOGGING
-        assert config.LOG_PATH == "cadicalc/logs"
-        assert config.LOG_LEVEL == "DEBUG"
-        assert config.LOG_FILE == "cadicalc.log"
-        assert config.PARAMETERS_TEMPLATE is None
+        assert isinstance(config, Config)
+
+        assert config.default_save_path == "cadicalc/data"
+        assert config.autosave_interval == 300
+        assert config.autosave
+        assert config.verbose
+        assert not config.debug
+        assert config.logging
+        assert config.log_path == "cadicalc/logs"
+        assert config.log_level == "DEBUG"
+        assert config.log_file == "cadicalc.log"
+        assert config.parameters_template is None
     except Exception as e:
         raise e
     finally:
         # remove the dummy config.toml file
-        if os.path.exists(config_file):
+        if config_file and os.path.exists(config_file):
             os.remove(config_file)

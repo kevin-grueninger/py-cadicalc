@@ -4,7 +4,8 @@ from dataclasses import dataclass
 from enum import Enum
 from math import exp, gamma, log
 
-import cadicalc.patient as patient
+import cadicalc.patient.medical_data as medical_data
+import cadicalc.patient.patient as patient
 
 
 @dataclass
@@ -18,7 +19,7 @@ class Score:
         INTERMEDIATE = 1
         HIGH = 2
 
-    score: int
+    score: int | float
     grade: Grade
 
     def __str__(self) -> str:
@@ -26,7 +27,7 @@ class Score:
         return f"{self.score} ({self.grade.name})"
 
 
-def chf_from_parameters(hi: patient.HeartInsufficiency) -> bool:
+def chf_from_parameters(params: patient.Parameters) -> bool:
     """Analyse the Parameters for Congestive Heart Failure.
 
     Including the following:
@@ -35,7 +36,15 @@ def chf_from_parameters(hi: patient.HeartInsufficiency) -> bool:
 
         or any positive indication in the Parameter's HeartInsufficiency section.
     """
-    return hi.lvef < 40 or hi.nyha in [3, 4] or hi.treatment_in_hospital
+    hi = params.heart_insufficiency.data
+    if hi is None:
+        raise ValueError("HeartInsufficiency data is missing")
+    if hi.nyha_stage is None:
+        raise ValueError("NYHA stage is missing")
+    if hi.treatment_in_hospital is None or hi.treatment_in_hospital.data is None:
+        raise ValueError("Treatment in hospital is missing")
+
+    return params.lvef < 40 or hi.nyha_stage in [3, 4] or hi.treatment_in_hospital.data
 
 
 def chads_vasc(_patient: patient.Patient) -> Score:  # noqa: C901
@@ -66,7 +75,7 @@ def chads_vasc(_patient: patient.Patient) -> Score:  # noqa: C901
     parameters: patient.Parameters = _patient.parameters
     score: int = 0
     # congestive heart failure? (1 point)
-    if chf_from_parameters(parameters.heart_insufficiency):  # heart failure
+    if chf_from_parameters(parameters):
         score += 1
     # hypertension? (1 point)
     if parameters.arterial_hypertension:
@@ -85,7 +94,7 @@ def chads_vasc(_patient: patient.Patient) -> Score:  # noqa: C901
         score += 1
     if 65 >= _patient.age() >= 74:
         score += 1
-    if parameters.sex == patient.Sex.Female:
+    if parameters.sex == medical_data.Sex.Female:
         score += 1
 
     match score:
@@ -228,15 +237,20 @@ def bcn_bio(_patient: patient.Patient) -> Score:
 
     # TODO replace with correct µ value
     µ_hat = 0.0  # estimated intercept obtained from the model
-    x = _patient.get_beta_values(_patient, "Univariate without marker", beta_mean_univariate.keys())
+    x = _patient.get_beta_values("Univariate", list(beta_mean_univariate.keys()))
     # TODO replace with correct sigma value
     sigma_hat = 0.0  # estimated "scale" parameter obtained from the model
 
-    e_t = exp(µ_hat + beta * x) * gamma(1 + sigma_hat)
+    e_t = exp(µ_hat + _dict_mul(beta, x)) * gamma(1 + sigma_hat)
 
     match e_t:  # TODO score calculation
         case _:
             return Score(e_t, Score.Grade.HIGH)
+
+
+def _dict_mul(d1: dict[str, float], d2: dict[str, float]) -> float:
+    """Multiply two dictionaries of floats."""
+    return sum(d1[k] * d2[k] for k in d1)
 
 
 def smart(_patient: patient.Patient) -> Score:

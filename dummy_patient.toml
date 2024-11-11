@@ -1,0 +1,92 @@
+# Dummy patient data
+
+name = "Max Mustermann"
+
+dob = "1994-08-18"
+sex = "Male"
+region = "Western Europe"
+ethnicity = "Europe"
+smoking_status = "Former"
+arterial_hypertension = "Unknown"
+diabetis_mellitus = "Unknown"
+alcohol_consumption = false
+time_since_first_event = 0.0
+coronary_heart_disease = false
+myokardial_infarction = false
+lvef = 0
+atrial_fibrillation = false
+pavk = false
+stroke = false
+tia = 2024-10-02
+cerebral_hemorrhage = false
+aortic_plaques = false
+abdominal_aortic_aneurysm = false
+pulmonary_embolism = false
+previous_bleeding = false
+chronic_kidney_insufficiency = false
+chronic_lung_disease = false
+chronic_liver_disease = false
+cardiac_device_implantation = false
+ace_inhibitor = false
+angiotensin_receptor_blocker = false
+mineralocorticoid_receptor_antagonist = false
+sacubitril_valsartan = false
+sglt_inhibitor = false
+beta_blocker = false
+calcium_channel_blocker = false
+ezetimibe = false
+pcsk9_inhibitor = false
+sodium = 0.0
+creatinine = 0.0
+egfr = 0.0
+cystatin_c = 0.0
+gdf_15 = 0.0
+total_bilirubin = 0.0
+alt = 0.0
+ast = 0.0
+troponin_t_hs_ctnt = 0.0
+nt_probnp = 0.0
+st2 = 0.0
+hs_crp = 0.0
+hemoglobin = 0.0
+height = 180.0
+weight = 80.0
+bmi = 200
+
+[blood_pressure]
+systolic = 0
+diastolic = 0
+
+[heart_insufficiency]
+first_diagnosis = "2024-10-02"
+treatment_in_hospital = true
+nyha_stage = 1
+
+[embolic_vascular_occlusion]
+peripheral = ""
+cerebro_vascular = ""
+
+[antiplatelet_therapy]
+aspirin_plus_dual_antiplatelet = ""
+aspirin_plus_low_dose_doac = ""
+aspirin = ""
+marcumar_falithrom = ""
+
+[diuretics]
+loop_diuretics = false
+torasemide = { name = "Unknown", dosage = "Unknown mg", producer = "Unknown" }
+furosemide = { name = "Unknown", dosage = "Unknown mg", producer = "Unknown" }
+thiazide_diuretics = { name = "Unknown", dosage = "Unknown mg", producer = "Unknown" }
+
+[statins]
+fluvastatin = []
+pravastatin = []
+simvastatin = []
+atorvastatin = []
+lovastatin = []
+rosuvastatin = []
+
+[cholesterol]
+total = 0
+hdl = 0
+ldl = 0

@@ -1,5 +1,7 @@
-from PySide6.QtCore import QObject
+import cadicalc.patient
+from PySide6.QtCore import QObject, QUrl
 from _typeshed import Incomplete
+from cadicalc import file as file
 from enum import Enum
 
 class ComponentKey(Enum):
@@ -15,7 +17,7 @@ class MainBridge(QObject):
         """Open the file dialog."""
     def save_file(self) -> None:
         """Save the file or open the save dialog."""
-    def load_file(self) -> None:
+    def load_file(self, url: QUrl) -> None:
         """Open the file dialog to load a file."""
     def create_file(self) -> None:
         """Open a dialog to create a new file."""
@@ -38,27 +40,22 @@ class TableRowBridge(QObject):
     def value(self) -> str:
         """The value of the test."""
 
-class PatientInfo(QObject):
-    """The patient information model."""
-    def name(self) -> str:
-        """The name of the patient."""
-
 class ChadsVascBridge(QObject):
     """The bridge for the CHA₂DS₂-VASc score."""
-    def calculateScore(self) -> None:
+    def calculateScore(self, patient: cadicalc.patient.patient.Patient) -> None:
         """Calculate the CHA₂DS₂-VASc score."""
 
 class BcnBioBridge(QObject):
     """The bridge for the BCN-BIO score."""
-    def calculateScore(self) -> None:
+    def calculateScore(self, patient: cadicalc.patient.patient.Patient) -> None:
         """Calculate the BCN-BIO score."""
 
 class SmartBridge(QObject):
     """The bridge for the SMART score."""
-    def calculateScore(self) -> None:
+    def calculateScore(self, patient: cadicalc.patient.patient.Patient) -> None:
         """Calculate the SMART score."""
 
 class Smart2Bridge(QObject):
     """The bridge for the SMART-2 score."""
-    def calculateScore(self) -> None:
+    def calculateScore(self, patient: cadicalc.patient.patient.Patient) -> None:
         """Calculate the SMART-2 score."""

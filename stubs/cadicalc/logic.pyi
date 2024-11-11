@@ -1,4 +1,4 @@
-import cadicalc.patient as patient
+import cadicalc.patient.patient as patient
 from dataclasses import dataclass
 from enum import Enum
 
@@ -10,10 +10,10 @@ class Score:
         LOW = ...
         INTERMEDIATE = ...
         HIGH = ...
-    score: int
+    score: int | float
     grade: Grade
 
-def chf_from_parameters(hi: patient.HeartInsufficiency) -> bool:
+def chf_from_parameters(params: patient.Parameters) -> bool:
     """Analyse the Parameters for Congestive Heart Failure.
 
     Including the following:

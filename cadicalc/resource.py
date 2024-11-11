@@ -5,7 +5,14 @@ to manages all resources required by the cadicalc appliaction.
 """
 
 import logging
-from typing import Any, Callable, Self
+from typing import Any, Callable, Generic, Self, TypeVar
+
+import ujson
+
+CompatibleType = str | int | float | bool
+compatibletypes = (str, int, float, bool)
+
+T = TypeVar("T")
 
 
 class ResourceManagerError(Exception):
@@ -19,22 +26,30 @@ class ResourceType:
     """Base class for resources that can be managed by ResourceManager."""
 
 
-class Resource(ResourceType):
+class Resource(Generic[T], ResourceType):
     """Resource type that is loaded immediately."""
 
-    def __init__(self, value) -> None:  # noqa: ANN001
+    def __init__(self, value: T) -> None:
         self._value = value
+
+    def value(self) -> T:
+        """Return the value of the resource."""
+        return self._value
+
+
+LoaderReturnType = ResourceType | CompatibleType
+LoaderFunc = Callable[[], LoaderReturnType]
 
 
 class LaterType(ResourceType):
     """Resource type that will be lazily loaded when accessed."""
 
-    def __init__(self, loader: Callable[[], ResourceType]) -> None:
+    def __init__(self, loader: LoaderFunc) -> None:
         self._loader = loader
-        self._value: ResourceType | None = None
+        self._value: LoaderReturnType | None = None
 
     @property
-    def value(self) -> ResourceType:
+    def value(self) -> LoaderReturnType:
         """Return the value of the resource, loading it if necessary."""
         if self._value is None:
             self._value = self._loader()
@@ -51,7 +66,7 @@ class ResourceManager:
             raise ResourceManagerError("This class is a singleton!")
         else:
             """Initialize a new instance of the ResourceManager."""
-            self._resources = {}
+            self._resources: dict[str, ResourceType] = {}
             ResourceManager._instance = self
             logging.info("ResourceManager initialized.")
 
@@ -63,25 +78,36 @@ class ResourceManager:
         return ResourceManager._instance  # type: ignore
 
     # !NOTICE false positive, since we fill a dict that will accept any
-    def add_resource(self, key: str, resource: Any) -> None:  # noqa: ANN401
+    def add_resource(self, key: str, resource: ResourceType | CompatibleType) -> None:
         """Add a resource to the manager."""
-        self._resources[key] = resource
+        logging.debug("Adding resource: `%s`", key)
+        if isinstance(resource, compatibletypes):
+            if isinstance(resource, str):
+                self._resources[key] = StringResource(resource)
+            else:
+                self._resources[key] = Resource(resource)
+        else:
+            self._resources[key] = resource
 
-    def add_later(self, key: str, loader: Callable[[], ResourceType]) -> LaterType:
+    def add_later(self, key: str, loader: Callable[[], ResourceType | CompatibleType]) -> LaterType:
         """Add a resource that will be lazily loaded when accessed."""
         logging.debug("Adding lazy resource: `%s`", key)
         lazy_resource = LaterType(loader)
         self._resources[key] = lazy_resource
         return lazy_resource
 
-    def get_resource(self, key: str) -> Any:  # noqa: ANN401
+    def get_resource(self, key: str) -> object | None:
         """Retrieve a resource from the manager."""
         logging.debug("Getting resource: `%s`", key)
         if key not in self._resources:
             return None
         resource = self._resources.get(key)
         if isinstance(resource, LaterType):
-            return resource.value
+            value = Resource(resource.value)
+            self._resources[key] = value
+            return value.value()
+        if isinstance(resource, Resource):
+            return resource.value()
         return resource
 
     def remove_resource(self, key: str) -> None:
@@ -89,7 +115,7 @@ class ResourceManager:
         if key in self._resources:
             del self._resources[key]
 
-    def __getitem__(self, key: str) -> ResourceType | None:
+    def __getitem__(self, key: str) -> object | None:
         """Override the subscript operator for getting a resource."""
         return self.get_resource(key)
 
@@ -111,13 +137,68 @@ class StringResource(ResourceType):
         self._value = value
 
     def __str__(self) -> str:
-        return self._value or ValueError("No value set for this resource.")
+        if self._value is None:
+            raise ValueError("No value set for this resource.")
+        return self._value
 
     def __repr__(self) -> str:
         return self.__str__()
 
+    def __eq__(self, other: Any) -> bool:  # noqa: ANN401
+        if isinstance(other, StringResource):
+            return self._value == other._value
+        if isinstance(other, str):
+            return self._value == other
+        return False
+
+    def __hash__(self) -> int:
+        return hash(self._value)
+
+
+U = TypeVar("U")
+
+
+class CallableResource(ResourceType, Generic[T, U]):
+    """Resource for storing a callable value. For use with ResourceManager."""
+
+    def __init__(self, value: Callable[..., U]) -> None:
+        self._value = value
+
+    def __call__(self, t: T) -> U:
+        """Call the stored function and return the result."""
+        return self._value(t)
+
 
 ### Add static resources here ###
+
+
+def _later_load_file(filename: str) -> str:
+    """Load a file and return the contents."""
+    with open(filename, encoding="utf-8") as file:
+        return file.read()
+
+
+T = TypeVar("T")
+U = TypeVar("U")
+
+
+class Then(Generic[T, U]):
+    """Utility class for chaining functions."""
+
+    def __init__(self, value: Callable[[], T]) -> None:
+        self.value = value
+
+    def then(self, func: Callable[[T], U]) -> "Then[U, U]":
+        """Chain a function to be called after the current one."""
+        return Then(lambda: func(self.value()))
+
+    def result(self) -> T:
+        """Get the final result of the chained functions."""
+        return self.value()
+
+    def __call__(self) -> T:
+        """Call the value function."""
+        return self.result()
 
 
 # add the resources lazily to the resource manager
@@ -128,3 +209,8 @@ with ResourceManager() as manager:
     manager.add_later("gui/topbar", lambda: gui.ComponentKey.TOPBAR.value)
     manager.add_later("gui/file", lambda: gui.ComponentKey.FILE.value)
     manager.add_later("gui/table", lambda: gui.ComponentKey.TABLE.value)
+
+    manager.add_later(
+        "data/text/display",
+        Then(lambda: "resources/data/display.json").then(_later_load_file).then(ujson.loads),
+    )

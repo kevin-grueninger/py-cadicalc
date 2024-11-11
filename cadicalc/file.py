@@ -1,29 +1,47 @@
 """Module for importing data from files and parsing."""
 
 import logging
+import zipfile
+from dataclasses import dataclass
+from datetime import datetime
 from enum import Enum
 from os import PathLike
-from typing import Self
+from pathlib import Path
+from typing import NewType, Optional, ValuesView
 
 import tomlkit as toml
-from tomlkit.items import Array, Item, Table
+import tomlkit.items
+import ujson as json
 
-import cadicalc.config as config
-import cadicalc.patient as patient
+import cadicalc
+import cadicalc.patient
+import cadicalc.patient.patient as patient
+import cadicalc.patient.util as util
 
 
-def to_toml_item(value) -> Table | Item | Array | str:  # noqa: ANN001
+def to_toml_item(value: util.TomlConvertibleType) -> util.TomlType:
     """Convert a value to a toml item."""
-    if isinstance(value, (int, float, str)):
+    if isinstance(value, util.TomlConvertibleType):
         return toml.item(value)
-    if isinstance(value, bool):
-        return toml.boolean(value)
-    if isinstance(value, list):
-        return toml.array(value)
-    if hasattr(value, "as_toml"):
-        return value.as_toml()
-    if isinstance(value, Enum):
-        return toml.string(value.value)
+
+
+class FileFormat(Enum):
+    """Supported file formats."""
+
+    TOML = "toml"
+    XLSX = "xslx"
+
+    @staticmethod
+    def from_str(fmt: str) -> "FileFormat | ValueError":
+        """Return the file format from a string."""
+        if fmt not in FileFormat.__members__:
+            return ValueError(f"Invalid file format `{fmt}`.")
+        return FileFormat[fmt.upper()]
+
+
+def file_formats() -> ValuesView[FileFormat]:
+    """Return a list of supported file formats."""
+    return FileFormat.__members__.values()
 
 
 # TODO implement Table data format
@@ -31,24 +49,358 @@ class XslxData:
     """Class for handling data from an XSLX file."""
 
     @staticmethod
-    def import_xslx(filename: PathLike[str]) -> Self | None:
+    def import_xslx(filename: PathLike[str]) -> "XslxData | None":
         """Import data from an XSLX file."""
 
 
-def import_patient_data(filename: PathLike[str]) -> patient.Patient | None:
+def save_patient_data(
+    patient: patient.Patient,
+    save_path: PathLike[str],
+    file_format: str,
+) -> OSError | None:
+    """Save the patiend data to a toml file."""
+    logging.info("Saving patient data to `%s`.", save_path)
+
+    if file_format == "toml":
+        with open(save_path, "w") as file:
+            doc = patient.as_toml()
+            file.write(doc.as_string())
+    elif file_format == "xslx":
+        msg = "XSLX file format not supported yet."
+        logging.error(msg)
+        raise NotImplementedError(msg)  # TODO implement XSLX saving
+    else:
+        logging.error("Unsupported file format `%s`.", file_format)
+        return OSError(f"Unsupported file format `{file_format}`.")
+
+
+def import_patient_data(filename: PathLike[str]) -> patient.Patient | OSError | None:
     """Import patient data from a file.
 
     Delegates to the appropriate import function based on the file extension
     or type.
     """
+    logging.info("Loading patient data from `%s`.", filename)
+    path = Path(filename)
+    if not (path.exists() and path.is_file()):
+        logging.error("File `%s` not found.", filename)
+        return None
 
-
-def save_patient_data(patient: patient.Patient, config: config.Config) -> OSError | None:
-    """Save the patiend data to a toml file."""
     try:
-        with open(config.data_file, "r+", encoding="utf-8") as file:
-            file.seek(0)
-            file.write(str(patient))
-    except OSError as error:
-        logging.error("Error saving patient data: %s", error)
-        return error
+        match path.suffix:
+            case ".toml":
+                with open(filename, "r") as file:
+                    doc = toml.loads(file.read())
+
+                    # TODO recursively convert to dicts and builtin types
+                    # recursively convert to dicts and builtin types
+                    def toml_to_builtin(value):  # type: ignore  # noqa: ANN001, ANN202
+                        """Recursively convert toml types to dicts and builtin types."""
+                        match value:
+                            case tomlkit.items.Table():
+                                return {k: toml_to_builtin(v) for k, v in value.items()}
+                            case tomlkit.items.Array():
+                                return [toml_to_builtin(v) for v in value]
+                            case tomlkit.items.InlineTable():
+                                return {k: toml_to_builtin(v) for k, v in value.items()}
+                            case tomlkit.items.String():
+                                return str(value.value)
+                            case tomlkit.items.Integer():
+                                return int(value.value)
+                            case tomlkit.items.Float():
+                                return float(value.value)
+                            case dict():
+                                return {k: toml_to_builtin(v) for k, v in value.items()}
+                            case list():
+                                return [toml_to_builtin(v) for v in value]
+                            case _:
+                                return value
+
+                    doc = toml_to_builtin(doc)
+
+                    return patient.Patient.from_toml(toml_data=doc)  # type: ignore
+            case ".xslx":
+                logging.error("XSLX file format not supported yet.")
+                raise NotImplementedError(
+                    "XSLX file format not supported yet."
+                )  # TODO implement XSLX loading
+            case _:
+                logging.error("Unsupported file format `%s`.", path.suffix)
+                return None
+    except OSError as e:
+        logging.error("Error reading file `%s`.", filename)
+        return e
+    except Exception as _e:
+        logging.error("Error parsing file `%s`.", filename)
+        # TODO: add more specific error handling
+
+
+# Save-file format:
+# - json format
+# - collection of many config and save files
+# - zip everything
+# - meta data file
+# - resource files
+# - parameters
+# - possibly encryption
+
+
+ChangeUri = NewType("ChangeUri", str)
+
+ZIP_PATH_ALLOWD_CHARS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_./"
+
+
+@dataclass
+class ZipPath(str):
+    """Path to a file in a zip archive."""
+
+    path: str
+
+    def __new__(cls, path: str) -> "ZipPath":
+        """Create a new instance of ZipPath."""
+        instance = str.__new__(cls, path.replace("\\", "/"))
+        return instance
+
+    def __post_init__(self):
+        invalid_chars = set(self.path) - set(ZIP_PATH_ALLOWD_CHARS)
+        if invalid_chars:
+            raise ValueError(f"Invalid characters in path: {''.join(invalid_chars)}")
+
+    def __str__(self) -> str:
+        return self.path
+
+    def __repr__(self) -> str:
+        return f"ZipPath({self.path})"
+
+
+class ChangePath:
+    """Exact location of a change in a save file.
+
+    has format `path/to/file.ext:line_from:column_from::line_to:column_to`.
+    """
+
+    path: str
+    entire_file: bool
+
+    def __init__(self, path: ChangeUri | Path):
+        if isinstance(path, Path):
+            # entire file
+            self.path = path.as_posix()
+            self.entire_file = True
+        else:
+            self.path = path
+            self.entire_file = False
+
+    def file(self) -> Path:
+        """Get the file path of the change."""
+        if self.entire_file:
+            return Path(self.path)
+        else:
+            path = self.path.split(":")[0]
+            return Path(path)
+
+    def __str__(self) -> str:
+        return self.path
+
+    def __repr__(self) -> str:
+        return f"ChangePath({self.path})"
+
+    def range(self) -> tuple[int, int, int, int] | None:
+        """Get the range of the change."""
+        if self.entire_file:
+            return None
+        else:
+            parts = self.path.split(":")[1:]
+            tup = tuple(map(int, parts))
+            assert len(tup) == 4, "Invalid range"
+            return tup
+
+
+class ChangeType(Enum):
+    """Type of change."""
+
+    ADD = "add"
+    REMOVE = "remove"
+    UPDATE = "update"
+
+
+@dataclass
+class Change:
+    """Change history entry."""
+
+    date: datetime
+    type: ChangeType
+    path: ChangePath | None
+
+
+@dataclass
+class Diff:
+    """Data difference between two versions."""
+
+    date: datetime
+    changes: list[Change]
+    data: dict[str, util.TomlType]
+
+
+@dataclass
+class MetaData:
+    """Meta data for a save file."""
+
+    version: str
+    last_updated: datetime
+    creation_date: datetime
+    change_history: Optional[list[Diff]]
+
+
+@dataclass
+class SaveFile:
+    """Class for handling save files."""
+
+    save_path: Path  # Path to the save file, zip format
+    meta_data: MetaData
+    config_files: list[ZipPath]
+    patient_data: cadicalc.patient.patient.Patient
+    resource_files: dict[str, ZipPath]
+    data_diff: list[Diff]
+    is_loaded: bool = False
+
+    def __init__(self, save_path: PathLike[str]):
+        """Initialize the save file."""
+        self.save_path = Path(save_path)
+
+    def _list_files(self, archive: zipfile.ZipFile | None = None) -> list[ZipPath]:
+        """List all files in the save file."""
+        archive = archive or zipfile.ZipFile(self.save_path, "r")
+        with archive as zf:
+            return [ZipPath(n) for n in zf.namelist()]
+
+    def _load_meta_data(self, archive: zipfile.ZipFile | None = None) -> None:
+        """Load the meta data from the save file."""
+        archive = archive or zipfile.ZipFile(self.save_path, "r")
+        with archive as zf:
+            with zf.open("meta.json") as f:
+                doc = json.load(f)
+                self.meta_data = MetaData(
+                    version=doc["version"],
+                    last_updated=datetime.fromisoformat(doc["last_updated"]),
+                    creation_date=datetime.fromisoformat(doc["creation_date"]),
+                    change_history=doc.get("change_history"),
+                )
+
+    def save(self) -> OSError | None:
+        """Save the save file."""
+        logging.info("Saving save file to `%s`.", self.save_path)
+
+        with zipfile.ZipFile(self.save_path, "w") as zf:
+            # save meta data
+            with zf.open("meta.json", "w") as f:
+                doc = {
+                    "version": cadicalc.__version__,
+                    "last_updated": datetime.now().isoformat(),
+                    "creation_date": datetime.now().isoformat(),
+                    "change_history": self.data_diff,
+                }
+                f.write(json.dumps(doc).encode("utf-8"))
+
+            # save config files
+            for file in self.config_files:
+                zf.write(file, file)
+
+            # save patient data
+            with zf.open("patient.toml", "w") as f:
+                doc = self.patient_data.as_toml()
+                f.write(doc.as_string().encode("utf-8"))
+
+            # save resource files
+            for name, file in self.resource_files.items():
+                with zf.open(file, "w") as f:
+                    with open(name, "r") as src:
+                        f.write(src.read().encode("utf-8"))
+
+    def _load_config_files(self, file_list: list[ZipPath] | None = None) -> None:
+        """Load the config files from the save file."""
+        self.config_files = []
+        file_list = file_list or self._list_files()
+        for file in file_list:
+            if file.startswith("config/"):
+                self.config_files.append(file)
+
+    def _load_patient_data(self, archive: zipfile.ZipFile | None = None) -> None:
+        """Load the patient data from the save file."""
+        archive = archive or zipfile.ZipFile(self.save_path, "r")
+        with archive as zf:
+            with zf.open("patient.toml") as f:
+                doc = toml.parse(f.read())
+                self.patient_data = patient.Patient.from_toml(doc)
+
+    def _load_resource_files(self, file_list: list[ZipPath] | None = None) -> None:
+        """Load the resource files from the save file."""
+        self.resource_files = {}
+        file_list = file_list or self._list_files()
+        for file in file_list:
+            if file.startswith("resources/"):
+                self.resource_files[file] = file
+
+    def load(self) -> OSError | None:
+        """Load the save file."""
+        logging.info("Loading save file from `%s`.", self.save_path)
+        if not self.save_path.exists():
+            logging.error("Save file `%s` not found.", self.save_path)
+            return OSError(f"Save file `{self.save_path}` not found.")
+
+        archive = zipfile.ZipFile(self.save_path, "r")
+        files = self._list_files()
+        self._load_meta_data(archive)
+        self._load_patient_data(archive)
+        self._load_config_files(files)
+        self._load_resource_files(files)
+
+        self.is_loaded = True
+
+    def close(self) -> None:
+        """Close the save file, clearing all data."""
+        self.is_loaded = False
+        self.meta_data = None  # type: ignore
+        self.config_files = []
+        self.patient_data = None  # type: ignore
+        self.resource_files = {}
+        self.data_diff = []
+        self.save_path = Path("")
+
+    def add_diff(self, diff: Diff) -> None:
+        """Add a diff to the save file."""
+        self.data_diff.append(diff)
+        self.save()
+
+    def get_diff(
+        self, date: datetime | None, name: str | None, change: Change | None
+    ) -> Diff | None:
+        """Get a diff from the save file."""
+        if date is not None:
+            return self._get_diff_by_date(date)
+        elif name is not None:
+            return self._get_diff_by_name(name)
+        elif change is not None:
+            return self._get_diff_by_change(change)
+        return None
+
+    def _get_diff_by_date(self, date: datetime) -> Diff | None:
+        """Get a diff by date."""
+        for diff in self.data_diff:
+            if diff.date == date:
+                return diff
+        return None
+
+    def _get_diff_by_name(self, name: str) -> Diff | None:
+        """Get a diff by name."""
+        for diff in self.data_diff:
+            if diff.date == name:
+                return diff
+        return None
+
+    def _get_diff_by_change(self, change: Change) -> Diff | None:
+        """Get a diff by change."""
+        for diff in self.data_diff:
+            if change in diff.changes:
+                return diff
+        return None

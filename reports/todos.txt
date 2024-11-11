@@ -1,11 +1,16 @@
-cadicalc\file.py:29: TODO implement Table data format
-cadicalc\logic.py:229: TODO replace with correct µ value
-cadicalc\logic.py:232: TODO replace with correct sigma value
-cadicalc\logic.py:237: TODO score calculation
-cadicalc\logic.py:247: TODO implement
-cadicalc\logic.py:255: TODO implement
-cadicalc\patient.py:17: TODO implement loaders and validators
-cadicalc\patient.py:554: TODO implement
-cadicalc\resource.py:103: TODO ADD TYPE HINTS
-cadicalc\gui\gui.py:84: TODO remove dummy data
-cadicalc\gui\gui.py:89: TODO remove dummy data
+cadicalc\file.py:27: TODO implement Table data format
+cadicalc\file.py:53: TODO implement XSLX saving
+cadicalc\file.py:81: TODO implement XSLX loading
+cadicalc\file.py:90: TODO: add more specific error handling
+cadicalc\logic.py:238: TODO replace with correct µ value
+cadicalc\logic.py:241: TODO replace with correct sigma value
+cadicalc\logic.py:246: TODO score calculation
+cadicalc\logic.py:261: TODO implement
+cadicalc\logic.py:269: TODO implement
+cadicalc\resource.py:125: TODO ADD TYPE HINTS
+cadicalc\gui\gui.py:105: TODO remove dummy data
+cadicalc\gui\gui.py:110: TODO remove dummy data
+cadicalc\patient\patient.py:102: TODO impl convert from basic types to medical_data types
+cadicalc\patient\patient.py:127: TODO implement from_toml for parameters
+cadicalc\patient\patient.py:204: TODO implement toml serialization for patient
+cadicalc\patient\util.py:3: TODO implement loaders and validators

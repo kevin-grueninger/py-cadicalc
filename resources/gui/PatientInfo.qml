@@ -7,10 +7,46 @@ import QtQuick.Layouts 1.15
 Rectangle {
     id: patientInfo
 
-    property var patient: null
+    property var patient: patientDataModel
+    property alias loaderItem: patientLoader.item
 
-    width: 10
-    height: 10
+    function loadPatientData() {
+        if (patient.is_loaded) {
+            patientLoader.sourceComponent = patientInfoComponent;
+            patientLoader.item.name = "Name: " + patient.name;
+            patientLoader.item.age = "Age: " + patient.get_field("age");
+            patientLoader.item.gender = "Sex: " + patient.get_field("sex");
+            patientLoader.item.dob = "Date of Birth: " + patient.dob;
+            patientLoader.item.weight = "Weight: " + patient.get_field("weight");
+        } else {
+            patientLoader.sourceComponent = emptyPatientComponent;
+        }
+    }
+
+    Component.onCompleted: {
+        if (patient.is_loaded)
+            loadPatientData();
+
+    }
+    onVisibleChanged: {
+        if (visible && patient.is_loaded)
+            loadPatientData();
+
+    }
+
+    Loader {
+        id: patientLoader
+
+        sourceComponent: emptyPatientComponent
+    }
+
+    Connections {
+        function onPatientLoaded() {
+            loadPatientData();
+        }
+
+        target: patient
+    }
 
     Component {
         id: patientInfoComponent
@@ -18,42 +54,51 @@ Rectangle {
         Column {
             id: patientInfoColumn
 
+            property alias info_visibility: patientInfoColumn.visible
+            property alias name: patientName.text
+            property alias age: patientAge.text
+            property alias gender: patientGender.text
+            property alias dob: patientDob.text
+            property alias weight: patientWeight.text
+
             spacing: 10
 
             Text {
                 id: patientName
 
-                text: patient ? "Name: " + patient.name : "Unknown"
+                text: "Name: "
                 font.bold: true
             }
 
             Text {
                 id: patientAge
 
-                text: patient ? "Age: " + patient.age : "Unknown"
+                text: "Age: "
             }
 
             Text {
                 id: patientGender
 
-                text: patient ? "Gender: " + patient.gender : "Unknown"
+                text: "Gender: "
             }
 
             Text {
                 id: patientDob
 
-                text: patient ? "Date of Birth: " + patient.dob : "Unknown"
+                text: "Date of Birth: "
             }
 
             Text {
                 id: patientWeight
 
-                text: patient ? "Weight: " + patient.weight : "Unknown"
+                text: "Weight: "
             }
 
             RowLayout {
-                width: patientInfoColumn.width
+                width: parent.width
                 spacing: 10
+                Layout.fillWidth: true
+                Layout.fillHeight: true
 
                 Button {
                     text: "Calculate CHA₂DS₂-VASc"
@@ -81,17 +126,23 @@ Rectangle {
 
     }
 
-    Loader {
-        id: patientLoader
+    Component {
+        id: emptyPatientComponent
 
-        sourceComponent: patientInfoComponent
-        onLoaded: {
-            patientName.text = "Name: " + patient.name;
-            patientAge.text = "Age: " + patient.age;
-            patientGender.text = "Gender: " + patient.gender;
-            patientDob.text = "Date of Birth: " + patient.dob;
-            patientWeight.text = "Weight: " + patient.weight;
+        Rectangle {
+            id: emptyPatientInfo
+
+            width: parent.width
+            height: parent.height
+            anchors.centerIn: parent
+            color: "red"
+
+            Text {
+                text: "No patient data loaded"
+            }
+
         }
+
     }
 
 }
