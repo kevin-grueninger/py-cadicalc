@@ -2,11 +2,12 @@
 
 from datetime import date
 from types import UnionType
-from typing import Any, Optional, Union, get_args, get_origin
+from typing import Any, Dict, Optional, Union, get_args, get_origin
 
 from PySide6.QtCore import (
     Property,
     QAbstractListModel,
+    QAbstractTableModel,
     QByteArray,
     QModelIndex,
     QPersistentModelIndex,
@@ -14,7 +15,6 @@ from PySide6.QtCore import (
     Signal,
     Slot,
 )
-from pytest import param
 
 import cadicalc.patient.patient as cad_patient
 
@@ -67,9 +67,7 @@ class PatientDataModel(QAbstractListModel):
 
     def _get_nested_type(self, patient_key: str) -> str:
         nested_type = patient_key.split(".")
-        parameter_field = cad_patient.Parameters.__dataclass_fields__.get(
-            nested_type[0]
-        )
+        parameter_field = cad_patient.Parameters.__dataclass_fields__.get(nested_type[0])
         if parameter_field is None:
             raise ValueError(
                 f"Parameter `{nested_type[0]}` not found in nested type `{patient_key}`."
@@ -80,23 +78,17 @@ class PatientDataModel(QAbstractListModel):
                 param_type = get_args(param_type)[0]
             param_field = param_type.__dataclass_fields__.get(field)
             if param_field is None:
-                raise ValueError(
-                    f"Parameter `{field}` not found in nested type `{nested_type}`."
-                )
+                raise ValueError(f"Parameter `{field}` not found in nested type `{nested_type}`.")
             param_type = param_field.type
         return resolve_type(param_type)
 
     def _get_direct_type(self, patient_key: str) -> str:
         parameter_field = cad_patient.Parameters.__dataclass_fields__.get(patient_key)
         if parameter_field is None:
-            raise ValueError(
-                f"Parameter `{patient_key}` not found in Parameters dataclass."
-            )
+            raise ValueError(f"Parameter `{patient_key}` not found in Parameters dataclass.")
         return resolve_type(parameter_field.type)
 
-    def rowCount(
-        self, parent: QModelIndex | QPersistentModelIndex | None = None
-    ) -> int:
+    def rowCount(self, parent: QModelIndex | QPersistentModelIndex | None = None) -> int:
         """Return the number of rows in the model."""
         return len(self._data)
 
@@ -219,3 +211,78 @@ def resolve_type(t: Union[type, UnionType]) -> str:
         qualname = t.__qualname__
         return f"{module}.{qualname}"
     return get_type_name(t)
+
+
+class TableModel(QAbstractTableModel):
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self._data = []
+        self._headers = ["Parameter", "Value"]
+
+    def _format_complex_data(self, value: Any) -> Any:
+        """Convert Python objects to QML-friendly format."""
+        if hasattr(value, "__dict__"):
+            return {k: self._format_complex_data(v) for k, v in value.__dict__.items()}
+        elif isinstance(value, (list, tuple)):
+            return [self._format_complex_data(v) for v in value]
+        elif isinstance(value, dict):
+            return {k: self._format_complex_data(v) for k, v in value.items()}
+        return str(value)
+
+    def data(
+        self,
+        index: QModelIndex | QPersistentModelIndex,
+        role: int = Qt.ItemDataRole.DisplayRole,
+    ) -> Optional[str]:
+        if not index.isValid():
+            return None
+
+        row = index.row()
+        col = index.column()
+
+        if role == Qt.ItemDataRole.DisplayRole:
+            if col == 0:
+                return self._data[row]["name"]
+            else:
+                value = self._data[row]["value"]
+                return self._format_complex_data(value)
+        elif role == Qt.ItemDataRole.UserRole:  # For type information
+            return self._get_type_role(self._data[row]["name"])
+
+        return None
+
+    def _get_type_role(self, patient_key: str) -> str:
+        """Retrieve the type of the value from the Parameters dataclass."""
+        if "." in patient_key:
+            return self._get_nested_type(patient_key)
+        else:
+            return self._get_direct_type(patient_key)
+
+    def _get_nested_type(self, patient_key: str) -> str:
+        nested_type = patient_key.split(".")
+        parameter_field = cad_patient.Parameters.__dataclass_fields__.get(nested_type[0])
+        if parameter_field is None:
+            raise ValueError(
+                f"Parameter `{nested_type[0]}` not found in nested type `{patient_key}`."
+            )
+        param_type = parameter_field.type
+        for field in nested_type[1:]:
+            if get_origin(param_type) is not None:
+                param_type = get_args(param_type)[0]
+            param_field = param_type.__dataclass_fields__.get(field)
+            if param_field is None:
+                raise ValueError(f"Parameter `{field}` not found in nested type `{nested_type}`.")
+            param_type = param_field.type
+        return resolve_type(param_type)
+
+    def _get_direct_type(self, patient_key: str) -> str:
+        parameter_field = cad_patient.Parameters.__dataclass_fields__.get(patient_key)
+        if parameter_field is None:
+            raise ValueError(f"Parameter `{patient_key}` not found in Parameters dataclass.")
+        return resolve_type(parameter_field.type)
+
+    def set_data(self, patient_data: Dict[str, Any]) -> None:
+        """Set the model data directly from patient data."""
+        self.beginResetModel()
+        self._data = [{"name": key, "value": value} for key, value in patient_data.items()]
+        self.endResetModel()
