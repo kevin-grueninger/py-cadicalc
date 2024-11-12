@@ -25,7 +25,7 @@ def test_country_to_subregion() -> None:
 
 def test_region_initialization() -> None:
     """Test initializing a Region object."""
-    from cadicalc.patient.util import Region
+    from cadicalc.region import Region
 
     region = Region("Europe")
     assert region.region_name == "Europe"
@@ -45,7 +45,7 @@ def test_get_region() -> None:
 def test_from_country_code() -> None:
     """Test the from_country_code static method."""
     from cadicalc.country import CountryCode
-    from cadicalc.patient.util import Region
+    from cadicalc.region import Region
 
     country_code = CountryCode("DE")
     region = Region.from_country_code(country_code)

@@ -13,10 +13,7 @@ import tomlkit as toml
 import tomlkit.items
 import ujson as json
 
-import cadicalc
-import cadicalc.patient
-import cadicalc.patient.patient as patient
-import cadicalc.patient.util as util
+from . import __version__, patient, util
 
 
 def to_toml_item(value: util.TomlConvertibleType) -> util.TomlType:
@@ -259,7 +256,7 @@ class SaveFile:
     save_path: Path  # Path to the save file, zip format
     meta_data: MetaData
     config_files: list[ZipPath]
-    patient_data: cadicalc.patient.patient.Patient
+    patient_data: patient.Patient
     resource_files: dict[str, ZipPath]
     data_diff: list[Diff]
     is_loaded: bool = False
@@ -295,7 +292,7 @@ class SaveFile:
             # save meta data
             with zf.open("meta.json", "w") as f:
                 doc = {
-                    "version": cadicalc.__version__,
+                    "version": __version__,
                     "last_updated": datetime.now().isoformat(),
                     "creation_date": datetime.now().isoformat(),
                     "change_history": self.data_diff,

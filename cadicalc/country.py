@@ -6,8 +6,7 @@ import json
 from enum import Enum
 from typing import NewType
 
-import cadicalc.resource as resource
-import cadicalc.util as util
+from . import resource, util
 
 CountryName = NewType("CountryName", str)
 CountryCode = NewType("CountryCode", str)
@@ -88,8 +87,6 @@ def country_to_subregion(country: CountryName) -> SubregionName:
 
 
 with open("resources/countries/countries.json") as f:
-    import cadicalc.resource as resource
-
     doc = json.load(f)
 
     # Extract region names
@@ -110,7 +107,7 @@ with open("resources/countries/countries.json") as f:
                 _country_to_region[country] = subregion
 
     # Store resources in ResourceManager
-    rm: resource.ResourceManager = resource.ResourceManager.instance()
+    rm = resource.ResourceManager.instance()
 
     rm.add_resource("region_names", resource.Resource(_region_names))
     rm.add_resource("country_names", resource.Resource(_country_names))

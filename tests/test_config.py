@@ -2,11 +2,11 @@
 
 import os
 
+import cadicalc
+
 
 def test_config_from_dict() -> None:
     """Test creating a Config object from a dictionary."""
-    from cadicalc.config import Config
-
     data = {
         "DEFAULT_SAVE_PATH": "my_save_path",
         "AUTOSAVE_INTERVAL": 300,
@@ -19,7 +19,7 @@ def test_config_from_dict() -> None:
         "LOG_FILE": "my_log_file.log",
         "PARAMETERS_TEMPLATE": None,
     }
-    config = Config.from_dict(data)
+    config = cadicalc.config.Config.from_dict(data)
     assert config.default_save_path == "my_save_path"
     assert config.autosave_interval == 300
     assert not config.autosave

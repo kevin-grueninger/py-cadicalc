@@ -8,10 +8,7 @@ from typing import Any, NewType
 import tomlkit
 import tomlkit.items
 
-import cadicalc.country as country
-import cadicalc.patient.util as util
-import cadicalc.resource as resource
-import cadicalc.util
+from . import country, resource, util
 
 
 @dataclass
@@ -338,15 +335,13 @@ class Ethnicity(Enum):
 
 
 with open("resources/data/ethnicities.txt", "r", encoding="utf-8") as f:
-    import cadicalc.resource as resource
-
     rm = resource.ResourceManager.instance()
     ethnicities = f.read().splitlines()
     rm.add_resource("data/ethniciites", resource.Resource(ethnicities))
 
     # also add region and subregion names to the Ethnicity enum
-    ethnicities.extend(cadicalc.util.flatten_list(country.regions()))
-    ethnicities.extend(cadicalc.util.flatten_list(country.subregions()))
+    ethnicities.extend(util.flatten_list(country.regions()))
+    ethnicities.extend(util.flatten_list(country.subregions()))
 
     for n in ethnicities:
         setattr(Ethnicity, n, n)
