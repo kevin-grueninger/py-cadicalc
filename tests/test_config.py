@@ -8,16 +8,16 @@ import cadicalc
 def test_config_from_dict() -> None:
     """Test creating a Config object from a dictionary."""
     data = {
-        "DEFAULT_SAVE_PATH": "my_save_path",
-        "AUTOSAVE_INTERVAL": 300,
-        "AUTOSAVE": False,
-        "VERBOSE": True,
-        "DEBUG": False,
-        "LOGGING": True,
-        "LOG_PATH": "my_log_path",
-        "LOG_LEVEL": "INFO",
-        "LOG_FILE": "my_log_file.log",
-        "PARAMETERS_TEMPLATE": None,
+        "default_save_path": "my_save_path",
+        "autosave_interval": 300,
+        "autosave": False,
+        "verbose": True,
+        "debug": False,
+        "logging": True,
+        "log_path": "my_log_path",
+        "log_level": "INFO",
+        "log_file": "my_log_file.log",
+        "parameters_template": None,
     }
     config = cadicalc.config.Config.from_dict(data)
     assert config.default_save_path == "my_save_path"
@@ -42,15 +42,15 @@ def test_config_from_toml() -> None:
         with open(config_file, "w", encoding="utf-8") as f:
             f.write(
                 """
-                DEFAULT_SAVE_PATH = "cadicalc/data"
-                AUTOSAVE_INTERVAL = 300
-                AUTOSAVE = true
-                VERBOSE = true
-                DEBUG = false
-                LOGGING = true
-                LOG_PATH = "cadicalc/logs"
-                LOG_LEVEL = "DEBUG"
-                LOG_FILE = "cadicalc.log"
+                default_save_path = "cadicalc/data"
+                autosave_interval = 300
+                autosave = true
+                verbose = true
+                debug = false
+                logging = true
+                log_path = "cadicalc/logs"
+                log_level = "DEBUG"
+                log_file = "cadicalc.log"
                 """
             )
 

@@ -142,7 +142,7 @@ Berbers
 Berom
 Berta
 Betawis
-Beti[note 19]
+Beti
 Bezhta
 Bhils
 Bhojpuris
@@ -301,7 +301,7 @@ Ewe
 Falkland Islanders
 Fang
 Faroe Islanders
-Fijians[note 29]
+Fijians
 Finnish Tatars
 Finns
 Fipa
@@ -463,7 +463,7 @@ Kamentsa
 Kanaks
 Kannadigas
 Kanuri
-Kao people[id]
+Kao people
 Kapampangans
 Kapsiki
 Karachays
@@ -599,12 +599,12 @@ Maithils
 Makaa
 Makah
 Makassarese
-Makianese[id]
+Makianese
 Makonde
 Makua
 Malagasy
 Malasar
-Malayalis[note 53]
+Malayalis
 Malayarayans
 Malays
 Maldivians
@@ -679,7 +679,7 @@ Mongondow
 Montenegrins
 Moravians
 Moriori
-Mormons[31]
+Mormons
 Mossi
 Mosuo
 Motu
@@ -902,7 +902,7 @@ Sonsorolese
 Soqotris
 Sorbs
 Sotho
-South Carolina Turks[36]
+South Carolina Turks
 South Sea Islanders
 Soyots
 Spaniards
@@ -912,7 +912,7 @@ Sri Lankan Chetties
 Sri Lankan Moors
 Sui
 Sukuma
-Sulanese[id]
+Sulanese
 Sumba
 Sumbawa
 Sundanese
@@ -923,7 +923,7 @@ Swazi
 Swedes
 Sylhetis
 Syrian Turkmen
-Tabaru people[id]
+Tabaru people
 Tabasaran
 Tagalogs
 Tagish
@@ -953,7 +953,7 @@ Telengits
 Telugus
 Temne
 Terena
-Ternateans[id]
+Ternateans
 Thais
 Tharus
 Tibetans

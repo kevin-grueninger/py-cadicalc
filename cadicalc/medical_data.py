@@ -5,6 +5,7 @@ from datetime import date
 from enum import Enum
 from typing import Any, NewType
 
+import aenum
 import tomlkit
 import tomlkit.items
 
@@ -222,7 +223,9 @@ class HeartInsufficiency:
     @staticmethod
     def from_toml(table: dict[str, Any]) -> "HeartInsufficiency":
         treatment_in_hospital_value = (
-            None if table["treatment_in_hospital"] == "Unknown" else table["treatment_in_hospital"]
+            None
+            if table["treatment_in_hospital"] == "Unknown"
+            else table["treatment_in_hospital"]
         )
         _date = (
             date.fromisoformat(table["first_diagnosis"])
@@ -271,9 +274,13 @@ class EmbolicVascularOcclusion:
 
     @staticmethod
     def from_toml(table: dict[str, Any]) -> "EmbolicVascularOcclusion":
-        peripheral_value = None if table["peripheral"] == "Unknown" else table["peripheral"]
+        peripheral_value = (
+            None if table["peripheral"] == "Unknown" else table["peripheral"]
+        )
         cerebro_vascular_value = (
-            None if table["cerebro_vascular"] == "Unknown" else table["cerebro_vascular"]
+            None
+            if table["cerebro_vascular"] == "Unknown"
+            else table["cerebro_vascular"]
         )
         return EmbolicVascularOcclusion(
             util.MaybeUnknown(peripheral_value),
@@ -284,7 +291,11 @@ class EmbolicVascularOcclusion:
         """Return the embolic vascular occlusion as a list of values."""
         return [
             ("Unknown" if self.peripheral is None else str(self.peripheral.data)),
-            ("Unknown" if self.cerebro_vascular is None else str(self.cerebro_vascular.data)),
+            (
+                "Unknown"
+                if self.cerebro_vascular is None
+                else str(self.cerebro_vascular.data)
+            ),
         ]
 
 
@@ -308,7 +319,9 @@ class Dob(date):
 
     def __new__(cls, date_of_birth: date) -> "Dob":
         """Override date creation to allow for custom initialization."""
-        return super().__new__(cls, date_of_birth.year, date_of_birth.month, date_of_birth.day)
+        return super().__new__(
+            cls, date_of_birth.year, date_of_birth.month, date_of_birth.day
+        )
 
     def __post_init__(self) -> None:
         util.check_all_maybe_unknown(self)
@@ -318,30 +331,39 @@ class Dob(date):
         return self.date_of_birth.isoformat()
 
 
-class Ethnicity(Enum):
+class Ethnicity(aenum.Enum):  # type: ignore
     """Ethnicity of the patient.
 
     Will be filled dynamically from resources/data/ethnicities.txt.
     """
 
     @staticmethod
-    def from_toml(value: str) -> "Ethnicity | ValueError":
+    def from_toml(value: str) -> "Ethnicity":
         """Create an instance of the enum from a toml string."""
-        return Ethnicity.__dict__.get(value, None) or ValueError(f"Invalid value: {value}")
+        if value not in Ethnicity._value2member_map_:
+            raise ValueError(f"Invalid value: {value}")
+        return Ethnicity._value2member_map_[value]
 
     def as_toml(self) -> str:
         """Append to a toml document."""
         return self.value
 
 
-with open("resources/data/ethnicities.txt", "r", encoding="utf-8") as f:
-    rm = resource.ResourceManager.instance()
-    ethnicities = f.read().splitlines()
-    rm.add_resource("data/ethniciites", resource.Resource(ethnicities))
+rm = resource.ResourceManager.instance()
+with rm:
+    with open("resources/data/ethnicities.txt", "r", encoding="utf-8") as f:
+        ethnicities = f.read().splitlines()
+        rm.add_resource("data/ethnicities", resource.Resource(ethnicities))
 
-    # also add region and subregion names to the Ethnicity enum
-    ethnicities.extend(util.flatten_list(country.regions()))
-    ethnicities.extend(util.flatten_list(country.subregions()))
-
-    for n in ethnicities:
-        setattr(Ethnicity, n, n)
+        # also add region and subregion names to the Ethnicity enum
+        ethnicities.extend(util.flatten_list(country.regions()))
+        ethnicities.extend(util.flatten_list(country.subregions()))
+        ethnicities.extend(util.flatten_list(country.subregions()))
+        # also add the countries and regions adjectives as ethnicities
+        adjectives = rm["adjectives"]
+        if adjectives is None or not isinstance(adjectives, dict):
+            raise ValueError("Adjectives not found in resources")
+        ethnicities.extend(adjectives.values())
+        ethnicities = set(ethnicities)
+        for n in ethnicities:
+            aenum.extend_enum(Ethnicity, n, n)

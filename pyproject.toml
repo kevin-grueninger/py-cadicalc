@@ -18,6 +18,7 @@ dependencies = [
     "openpyxl==3.1.5",
     "tomlkit==0.13.2",
     "pycountry-convert==0.7.2",
+    "aenum==3.1.15",
 ]
 
 [project.urls]

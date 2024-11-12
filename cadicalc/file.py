@@ -13,7 +13,7 @@ import tomlkit as toml
 import tomlkit.items
 import ujson as json
 
-from . import __version__, patient, util
+from . import patient, util
 
 
 def to_toml_item(value: util.TomlConvertibleType) -> util.TomlType:
@@ -286,6 +286,7 @@ class SaveFile:
 
     def save(self) -> OSError | None:
         """Save the save file."""
+        from . import __version__
         logging.info("Saving save file to `%s`.", self.save_path)
 
         with zipfile.ZipFile(self.save_path, "w") as zf:

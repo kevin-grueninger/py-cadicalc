@@ -11,7 +11,8 @@ from typing import Any, Optional, Type, Union
 import tomlkit
 import tomlkit.toml_document
 
-from . import medical_data, region, util
+
+from . import medical_data,  util, country
 
 
 @dataclass
@@ -25,7 +26,7 @@ class Parameters:
     dob: medical_data.Dob
     sex: medical_data.Sex
     # The region the patient lives in
-    region: region.Region
+    region: country.Region
     # Height in cm
     height: medical_data.Height
     # Weightutil. in kg
@@ -123,7 +124,7 @@ class Parameters:
         if value is None or value == "Unknown":
             return util.MaybeUnknown(None)
         # Check if the value is an instance of the expected field type
-        elif isinstance(value, field_type.__args__):  # type:
+        elif isinstance(value, field_type.__args__):
             return util.MaybeUnknown(value)
         else:
             # Attempt to parse the value using the from_toml method if available
