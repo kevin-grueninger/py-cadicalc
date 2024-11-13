@@ -11,8 +11,7 @@ from typing import Any, Optional, Type, Union
 import tomlkit
 import tomlkit.toml_document
 
-
-from . import medical_data,  util, country
+from . import country, medical_data, util
 
 
 @dataclass
@@ -195,7 +194,7 @@ class Parameters:
             )
 
     @staticmethod
-    def from_toml(toml_data: dict[str, Any]) -> "Parameters | ValueError":
+    def from_toml(toml_data: dict[str, Any]) -> "Parameters":
         """Create a Parameters instance from a TOML dictionary."""
         parameters: dict[str, Any] = {}
 

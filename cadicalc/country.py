@@ -41,7 +41,7 @@ class Region(Enum):  # type: ignore
     def from_country_code(country_code: CountryCode) -> "Region | None":
         """Return the region from a country code."""
         name = pycountry_convert.country_alpha2_to_country_name(country_code)
-        
+
         return Region.get_region(Country(name))
 
     def as_toml(self) -> str:
@@ -55,7 +55,7 @@ class Region(Enum):  # type: ignore
     @staticmethod
     def from_toml(value: str) -> "Region":
         """Return the region from a string."""
-        return Region(region_name=value)  # TODO validate region name is in list of regions
+        return Region(value)  # TODO validate region name is in list of regions
 
 
 class Country(Enum):  # type: ignore
@@ -189,4 +189,3 @@ with open("resources/countries/countries.json") as f:
         for subregion in _subregions:
             enum_name = subregion.replace(" ", "_")
             extend_enum(Subregion, enum_name, subregion)
-

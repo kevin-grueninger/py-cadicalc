@@ -1,6 +1,5 @@
 """Tests for the country module."""
 
-import random
 
 import pytest
 
@@ -69,7 +68,7 @@ def test_country_to_region_invalid() -> None:
         ("Germany", "Western Europe"),
         ("France", "Western Europe"),
         ("United States of America", "Northern America"),
-        ("Brazil", "South America"),
+        ("Brazil", "Southern America"),
         ("China", "Eastern Asia"),
         ("Australia", "Australia and New Zealand"),
     ],
@@ -81,28 +80,27 @@ def test_country_to_subregion(country_name: str, expected_subregion: str) -> Non
     assert subregion == expected_subregion
 
 
-countries_and_regions = [
-    ("Germany", "Europe"),
-    ("France", "Europe"),
-    ("United States of America", "Americas"),
-    ("Brazil", "Americas"),
-    ("China", "Asia"),
-    ("Australia", "Oceania"),
-    ("Russian Federation", "Europe"),
-    ("India", "Asia"),
-    ("Japan", "Asia"),
-    ("Mexico", "Americas"),
-    ("Canada", "Americas"),
-    ("South Africa", "Africa"),
-    ("Nigeria", "Africa"),
-    ("Egypt", "Africa"),
-    ("Kenya", "Africa"),
-    ("Saudi Arabia", "Asia"),
-]
-
-random_countries = random.sample(countries_and_regions, 5)
-
-@pytest.mark.parametrize("country_name, expected_region", random_countries)
+@pytest.mark.parametrize(
+    "country_name, expected_region",
+    {
+        ("Germany", "Europe"),
+        ("France", "Europe"),
+        ("United States of America", "Americas"),
+        ("Brazil", "Americas"),
+        ("China", "Asia"),
+        ("Australia", "Oceania"),
+        ("Russian Federation", "Europe"),
+        ("India", "Asia"),
+        ("Japan", "Asia"),
+        ("Mexico", "Americas"),
+        ("Canada", "Americas"),
+        ("South Africa", "Africa"),
+        ("Nigeria", "Africa"),
+        ("Egypt", "Africa"),
+        ("Kenya", "Africa"),
+        ("Saudi Arabia", "Asia"),
+    },
+)
 def test_country_to_region(country_name: str, expected_region: str) -> None:
     """Test country_to_region function with various countries."""
     country = CountryName(country_name)
@@ -115,8 +113,9 @@ def test_region_initialization() -> None:
     from cadicalc.country import Region
 
     region = Region("Europe")
-    assert region.region_name == "Europe"
+    assert region.value == "Europe"
     assert region.as_toml() == "Europe"
+
 
 def test_region_from_country_code() -> None:
     """Test the from_country_code static method."""

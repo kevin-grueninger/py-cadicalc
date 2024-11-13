@@ -12,6 +12,11 @@ Rectangle {
     property bool isValid: true
     property string dataType: "text"
 
+    property var validateText: function(text) {
+        // Add validation logic for simple types
+        return true
+    }
+
     width: parent.width
     height: calculateHeight()
     

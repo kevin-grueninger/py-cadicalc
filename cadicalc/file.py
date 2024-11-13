@@ -287,6 +287,7 @@ class SaveFile:
     def save(self) -> OSError | None:
         """Save the save file."""
         from . import __version__
+
         logging.info("Saving save file to `%s`.", self.save_path)
 
         with zipfile.ZipFile(self.save_path, "w") as zf:

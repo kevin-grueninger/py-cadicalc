@@ -38,9 +38,9 @@ T = TypeVar("T")
 # comparable bound type
 B = TypeVar("B", int, float)
 
-TomlConvertibleType = Union[str, int, float, bool, list, dict]  # TODO Move to cadicalc.util
+TomlConvertibleType = Union[str, int, float, bool, list, dict]
 tomlconvertible = (str, int, float, bool, list, dict)
-TomlType = Union[  # TODO Move to cadicalc.util
+TomlType = Union[
     tomlkit.items.String,
     tomlkit.items.Integer,
     tomlkit.items.Float,
@@ -62,6 +62,11 @@ class TomlSerializable:
         ...
 
 
+def is_toml_serializable(obj) -> bool:
+    """Check if an object is toml serializable."""
+    return isinstance(obj, TomlSerializable) or (hasattr(obj, "as_toml") and callable(obj.as_toml))
+
+
 @dataclass
 class MaybeUnknown(Generic[T], TomlSerializable):
     """Holds data that might be unknown.
@@ -75,8 +80,8 @@ class MaybeUnknown(Generic[T], TomlSerializable):
         """Return the data as a string for toml serialization."""
         if self.data is None:
             return tomlkit.item("Unknown")
-        if isinstance(self.data, TomlSerializable):
-            toml_data = self.data.as_toml()
+        if is_toml_serializable(self.data):
+            toml_data = self.data.as_toml()  # type: ignore
         elif isinstance(self.data, tomlconvertible):
             toml_data = tomlkit.item(self.data)
         else:
@@ -164,6 +169,9 @@ class DosageUnitName(Enum):
         """Return the dosage unit as a string for toml serialization."""
         return self.value
 
+    def __str__(self) -> str:
+        return self.value
+
 
 class TimeInterval(Enum):
     """Time interval of the drug."""
@@ -176,19 +184,34 @@ class TimeInterval(Enum):
         """Return the time interval as a string for toml serialization."""
         return self.value
 
+    def __str__(self) -> str:
+        return self.value
 
+
+@dataclass
 class Concentration:
     """Concentration of the drug."""
 
     unit: DosageUnitName | None
-    amount: TimeInterval | None
+    time: TimeInterval | None
 
     def as_toml(self) -> str:
         """Return the concentration as a string for toml serialization."""
-        return f"{self.amount} / {self.unit}"
+        return f"{self.unit} / {self.time}"
 
     def __str__(self) -> str:
-        return f"{self.amount} / {self.unit}"
+        return f"{self.unit} / {self.time} "
+
+    @staticmethod
+    def from_toml(value: str) -> "Concentration":
+        """Return the concentration from a string."""
+        if value == "Unknown" or value == "None":
+            return Concentration(None, None)
+        parts = value.split(" / ")
+        if len(parts) != 2:
+            raise ValueError(f"Invalid concentration format: {value}")
+        unit, time = parts
+        return Concentration(DosageUnitName(unit), TimeInterval(time))
 
 
 @dataclass
@@ -205,40 +228,39 @@ class Dosage:
     def __str__(self) -> str:
         return f"{self.amount} {self.concentration}"
 
+    @staticmethod
+    def from_toml(value: str) -> "Dosage":
+        """Return the dosage from a string."""
+        if value == "Unknown" or value == "None":
+            return Dosage(Concentration(None, None), 0)
+        amount, *concentration = value.split(" ")
+        concentration = " ".join(concentration)
+        return Dosage(Concentration.from_toml(concentration), int(amount))
+
 
 @dataclass
 class Drug:
     """Drug details."""
 
     name: str | None
-    dosage: Dosage | str | None
+    dosage: Dosage | None
     producer: str | None
-
-    # def __post_init__(self) -> None:
-    #     if self.name is None:
-    #         self.name = "Unknown"
-    #     if self.producer is None:
-    #         self.producer = "Unknown"
-    #     if self.dosage is None:
-    #         self.dosage = "Unknown"
 
     def as_toml(self) -> tomlkit.items.InlineTable:
         """Return the drug as a string for toml serialization."""
         table = tomlkit.inline_table()
 
-        if isinstance(self.dosage, str):
-            dosage_toml = "Unknown"
-        elif isinstance(self.dosage, Dosage):
+        if self.dosage is not None:
             dosage_toml = self.dosage.as_toml()
         else:
-            dosage_toml = self.dosage
-        table.update(
-            {
-                "name": self.name,
-                "dosage": dosage_toml,
-                "producer": self.producer,
-            }
-        )
+            dosage_toml = None
+
+        if self.name is not None:
+            table["name"] = self.name
+        if dosage_toml is not None:
+            table["dosage"] = dosage_toml
+        if self.producer is not None:
+            table["producer"] = self.producer
         return table
 
     def as_value_list(self) -> list[str]:
@@ -255,14 +277,20 @@ class Drug:
                 raise ValueError(
                     "Invalid value for Drug, expected InlineTable or False, but got True"
                 )
+        dosage_value = value.get("dosage", None)
+        if dosage_value is None:
+            dosage = None
+        else:
+            dosage = Dosage.from_toml(dosage_value)
+
         return Drug(
-            name=value.get("name", "Unknown"),
-            dosage=value.get("dosage", "Unknown"),
-            producer=value.get("producer", "Unknown"),
+            name=value.get("name", None),
+            dosage=dosage,
+            producer=value.get("producer", None),
         )
 
     def __str__(self) -> str:
-        return f"{self.name} {self.dosage} {self} {self.producer}"
+        return f"{self.name} {self.dosage} {self.producer}"
 
 
 height_field_validator = range_validated_field(0, 300)
