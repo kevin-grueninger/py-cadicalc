@@ -1,6 +1,5 @@
 """Tests for the country module."""
 
-
 import pytest
 
 from cadicalc.country import CountryName, country_to_region, country_to_subregion
