@@ -71,6 +71,39 @@ def save_patient_data(
         return OSError(f"Unsupported file format `{file_format}`.")
 
 
+def toml_to_builtin(
+    value: (
+        tomlkit.items.Table
+        | tomlkit.items.Array
+        | tomlkit.items.InlineTable
+        | tomlkit.items.String
+        | tomlkit.items.Integer
+        | tomlkit.items.Float
+        | util.TomlConvertibleType
+    ),
+) -> util.TomlConvertibleType:  # type: ignore
+    """Recursively convert toml types to dicts and builtin types."""
+    match value:
+        case tomlkit.items.Table():
+            return {k: toml_to_builtin(v) for k, v in value.items()}
+        case tomlkit.items.Array():
+            return [toml_to_builtin(v) for v in value]
+        case tomlkit.items.InlineTable():
+            return {k: toml_to_builtin(v) for k, v in value.items()}
+        case tomlkit.items.String():
+            return str(value.value)
+        case tomlkit.items.Integer():
+            return int(value.value)
+        case tomlkit.items.Float():
+            return float(value.value)
+        case dict():
+            return {k: toml_to_builtin(v) for k, v in value.items()}
+        case list():
+            return [toml_to_builtin(v) for v in value]
+        case _:
+            return value
+
+
 def import_patient_data(filename: PathLike[str]) -> patient.Patient | OSError | None:
     """Import patient data from a file.
 
@@ -88,30 +121,6 @@ def import_patient_data(filename: PathLike[str]) -> patient.Patient | OSError | 
             case ".toml":
                 with open(filename, "r") as file:
                     doc = toml.loads(file.read())
-
-                    # TODO recursively convert to dicts and builtin types
-                    # recursively convert to dicts and builtin types
-                    def toml_to_builtin(value):  # type: ignore  # noqa: ANN001, ANN202
-                        """Recursively convert toml types to dicts and builtin types."""
-                        match value:
-                            case tomlkit.items.Table():
-                                return {k: toml_to_builtin(v) for k, v in value.items()}
-                            case tomlkit.items.Array():
-                                return [toml_to_builtin(v) for v in value]
-                            case tomlkit.items.InlineTable():
-                                return {k: toml_to_builtin(v) for k, v in value.items()}
-                            case tomlkit.items.String():
-                                return str(value.value)
-                            case tomlkit.items.Integer():
-                                return int(value.value)
-                            case tomlkit.items.Float():
-                                return float(value.value)
-                            case dict():
-                                return {k: toml_to_builtin(v) for k, v in value.items()}
-                            case list():
-                                return [toml_to_builtin(v) for v in value]
-                            case _:
-                                return value
 
                     doc = toml_to_builtin(doc)
 
