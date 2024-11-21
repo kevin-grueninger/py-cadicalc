@@ -5,13 +5,11 @@ from datetime import date
 from enum import Enum
 from typing import Any, NewType
 
+import aenum
 import tomlkit
 import tomlkit.items
 
-import cadicalc.country as country
-import cadicalc.patient.util as util
-import cadicalc.resource as resource
-import cadicalc.util
+from . import country, resource, util
 
 
 @dataclass
@@ -321,32 +319,39 @@ class Dob(date):
         return self.date_of_birth.isoformat()
 
 
-class Ethnicity(Enum):
+class Ethnicity(aenum.Enum):  # type: ignore
     """Ethnicity of the patient.
 
     Will be filled dynamically from resources/data/ethnicities.txt.
     """
 
     @staticmethod
-    def from_toml(value: str) -> "Ethnicity | ValueError":
+    def from_toml(value: str) -> "Ethnicity":
         """Create an instance of the enum from a toml string."""
-        return Ethnicity.__dict__.get(value, None) or ValueError(f"Invalid value: {value}")
+        if value not in Ethnicity._value2member_map_:
+            raise ValueError(f"Invalid value: {value}")
+        return Ethnicity._value2member_map_[value]
 
     def as_toml(self) -> str:
         """Append to a toml document."""
         return self.value
 
 
-with open("resources/data/ethnicities.txt", "r", encoding="utf-8") as f:
-    import cadicalc.resource as resource
+rm = resource.ResourceManager.instance()
+with rm:
+    with open("resources/data/ethnicities.txt", "r", encoding="utf-8") as f:
+        ethnicities = f.read().splitlines()
+        rm.add_resource("data/ethnicities", resource.Resource(ethnicities))
 
-    rm = resource.ResourceManager.instance()
-    ethnicities = f.read().splitlines()
-    rm.add_resource("data/ethniciites", resource.Resource(ethnicities))
-
-    # also add region and subregion names to the Ethnicity enum
-    ethnicities.extend(cadicalc.util.flatten_list(country.regions()))
-    ethnicities.extend(cadicalc.util.flatten_list(country.subregions()))
-
-    for n in ethnicities:
-        setattr(Ethnicity, n, n)
+        # also add region and subregion names to the Ethnicity enum
+        ethnicities.extend(util.flatten_list(country.regions()))
+        ethnicities.extend(util.flatten_list(country.subregions()))
+        ethnicities.extend(util.flatten_list(country.subregions()))
+        # also add the countries and regions adjectives as ethnicities
+        adjectives = rm["adjectives"]
+        if adjectives is None or not isinstance(adjectives, dict):
+            raise ValueError("Adjectives not found in resources")
+        ethnicities.extend(adjectives.values())
+        ethnicities = set(ethnicities)
+        for n in ethnicities:
+            aenum.extend_enum(Ethnicity, n, n)

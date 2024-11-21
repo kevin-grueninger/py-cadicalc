@@ -3,11 +3,12 @@
 # restful api for counyry information https://unstats.un.org/unsd/methodology/m49/
 
 import json
-from enum import Enum
 from typing import NewType
 
-import cadicalc.resource as resource
-import cadicalc.util as util
+import pycountry_convert
+from aenum import Enum, extend_enum
+
+from . import resource, util
 
 CountryName = NewType("CountryName", str)
 CountryCode = NewType("CountryCode", str)
@@ -16,7 +17,7 @@ SubregionName = NewType("SubregionName", str)
 Continent = RegionName
 
 
-class Subregion(Enum):
+class Subregion(Enum):  # type: ignore
     """Subregion names according to https://unstats.un.org/unsd/methodology/m49/overview/.
 
     This type gets generated from the countries.json file in the next part.
@@ -25,16 +26,39 @@ class Subregion(Enum):
     pass
 
 
-class Region(Enum):
+class Region(Enum):  # type: ignore
     """Region names according to https://unstats.un.org/unsd/methodology/m49/overview/.
 
     This type gets generated from the countries.json file in the next part.
     """
 
-    pass
+    @staticmethod
+    def get_region(region: "Country") -> "Region | None":
+        """Return the region from country name."""
+        return Region(country_to_region(region.value))
+
+    @staticmethod
+    def from_country_code(country_code: CountryCode) -> "Region | None":
+        """Return the region from a country code."""
+        name = pycountry_convert.country_alpha2_to_country_name(country_code)
+
+        return Region.get_region(Country(name))
+
+    def as_toml(self) -> str:
+        """Return the region as a string for toml serialization."""
+        return self.value
+
+    def as_value_list(self) -> list[str]:
+        """Return the region as a list for toml serialization."""
+        return [self.vaue]
+
+    @staticmethod
+    def from_toml(value: str) -> "Region":
+        """Return the region from a string."""
+        return Region(value)  # TODO validate region name is in list of regions
 
 
-class Country(Enum):
+class Country(Enum):  # type: ignore
     """Country according to https://unstats.un.org/unsd/methodology/m49/overview/.
 
     This type gets generated from the countries.json file in the next part.
@@ -88,8 +112,6 @@ def country_to_subregion(country: CountryName) -> SubregionName:
 
 
 with open("resources/countries/countries.json") as f:
-    import cadicalc.resource as resource
-
     doc = json.load(f)
 
     # Extract region names
@@ -100,7 +122,7 @@ with open("resources/countries/countries.json") as f:
     _country_to_continent: dict[CountryName, Continent] = {}
     _subregion_names: dict[RegionName, SubregionName] = {}
     _country_to_region: dict[CountryName, SubregionName] = {}
-
+    _adjectives: dict[CountryName, str] = {}
     for region, _subregions in doc["regions"].items():
         _subregion_names[region] = _subregions
         for subregion in _subregions:
@@ -108,12 +130,14 @@ with open("resources/countries/countries.json") as f:
                 _country_names.append(CountryName(country))
                 _country_to_continent[country] = Continent(region)
                 _country_to_region[country] = subregion
-
+    for country, adjective in doc["adjectives"].items():
+        _adjectives[CountryName(country)] = adjective
     # Store resources in ResourceManager
-    rm: resource.ResourceManager = resource.ResourceManager.instance()
+    rm = resource.ResourceManager.instance()
 
     rm.add_resource("region_names", resource.Resource(_region_names))
     rm.add_resource("country_names", resource.Resource(_country_names))
+    rm.add_resource("adjectives", resource.Resource(_adjectives))
 
     def _f_regions() -> list[RegionName]:
         return _region_names
@@ -150,17 +174,18 @@ with open("resources/countries/countries.json") as f:
 
     rm.add_resource("subregion_names", resource.Resource(_subregion_names))
     rm.add_resource("country_to_subregion", resource.Resource(_country_to_region))
+    import enum
 
     _subregion_map = {
-        region: Enum(region, {name: name for name in _subregion_names[region]})
-        for region in _subregion_names
+        region: [enum.Enum("Subregion", name.replace(" ", "_")) for name in subregions]
+        for region, subregions in _subregion_names.items()
     }
-    Enum("Subregion", _subregion_map)
-    Enum("Region", {name: name for name in _region_names})
-    Enum("Country", {name: name for name in _country_names})
-
-    SubregionNames = {
-        region: Enum(f"{region}Subregions", {name: name for name in _subregion_names[region]})
-        for region in _subregion_names
-    }
-    RegionNames = Enum("RegionNames", {name: SubregionNames[name] for name in _region_names})
+    # extend_enum(Subregion, _subregion_map)
+    for name in _region_names:
+        extend_enum(Region, name, name)
+    for name in _country_names:
+        extend_enum(Country, name, name)
+    for _, _subregions in _subregion_names.items():
+        for subregion in _subregions:
+            enum_name = subregion.replace(" ", "_")
+            extend_enum(Subregion, enum_name, subregion)

@@ -3,7 +3,7 @@
 import pytest
 from PySide6.QtCore import QModelIndex, Qt
 
-from cadicalc.gui.table import PatientDataModel
+from cadicalc.gui import PatientDataModel
 
 
 @pytest.fixture

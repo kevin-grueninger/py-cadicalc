@@ -1,4 +1,4 @@
-"""Config module for cadicalc.
+"""Config module for
 
 Provides the Config class for managing configuration settings
 """
@@ -11,7 +11,7 @@ from typing import Literal, Union
 
 
 class Time(Enum):
-    """Time enum for cadicalc. Base value is in seconds."""
+    """Time enum for  Base value is in seconds."""
 
     SECOND = 1
     MINUTE = 60
@@ -32,7 +32,7 @@ class Config:
     logging: bool = True
     log_path: str = "cadicalc/logs"
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "DEBUG"
-    log_file: str = "cadicalc.log"
+    log_file: str = "log"
     parameters_template: str | None = None
 
     # pylint: enable=invalid-name

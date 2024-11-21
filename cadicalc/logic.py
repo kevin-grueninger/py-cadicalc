@@ -4,8 +4,8 @@ from dataclasses import dataclass
 from enum import Enum
 from math import exp, gamma, log
 
-import cadicalc.patient.medical_data as medical_data
-import cadicalc.patient.patient as patient
+from . import medical_data, patient
+from .parameters import Parameters
 
 
 @dataclass
@@ -27,7 +27,7 @@ class Score:
         return f"{self.score} ({self.grade.name})"
 
 
-def chf_from_parameters(params: patient.Parameters) -> bool:
+def chf_from_parameters(params: Parameters) -> bool:
     """Analyse the Parameters for Congestive Heart Failure.
 
     Including the following:
@@ -72,7 +72,7 @@ def chads_vasc(_patient: patient.Patient) -> Score:  # noqa: C901
     Returns:
         the calculated score and grade (Score)
     """
-    parameters: patient.Parameters = _patient.parameters
+    parameters: Parameters = _patient.parameters
     score: int = 0
     # congestive heart failure? (1 point)
     if chf_from_parameters(parameters):

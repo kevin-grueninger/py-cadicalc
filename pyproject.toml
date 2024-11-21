@@ -18,6 +18,7 @@ dependencies = [
     "openpyxl==3.1.5",
     "tomlkit==0.13.2",
     "pycountry-convert==0.7.2",
+    "aenum==3.1.15",
 ]
 
 [project.urls]
@@ -34,6 +35,9 @@ dev = [
     "pre-commit==4.0.1",
     "pytest-qt==4.4.0",
     "ujson==5.10.0",
+    "pylint==3.3.1",      # pyreverse and linting scripts
+    "GraphViz==0.20.3",
+    "hypothesis==6.118.8",
 ]
 
 [project.scripts]

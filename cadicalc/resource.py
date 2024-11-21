@@ -7,8 +7,6 @@ to manages all resources required by the cadicalc appliaction.
 import logging
 from typing import Any, Callable, Generic, Self, TypeVar
 
-import ujson
-
 CompatibleType = str | int | float | bool
 compatibletypes = (str, int, float, bool)
 
@@ -172,7 +170,7 @@ class CallableResource(ResourceType, Generic[T, U]):
 ### Add static resources here ###
 
 
-def _later_load_file(filename: str) -> str:
+def later_load_file(filename: str) -> str:
     """Load a file and return the contents."""
     with open(filename, encoding="utf-8") as file:
         return file.read()
@@ -199,18 +197,3 @@ class Then(Generic[T, U]):
     def __call__(self) -> T:
         """Call the value function."""
         return self.result()
-
-
-# add the resources lazily to the resource manager
-with ResourceManager() as manager:
-    import cadicalc.gui.gui as gui
-
-    manager.add_later("gui/main", lambda: gui.ComponentKey.MAIN.value)
-    manager.add_later("gui/topbar", lambda: gui.ComponentKey.TOPBAR.value)
-    manager.add_later("gui/file", lambda: gui.ComponentKey.FILE.value)
-    manager.add_later("gui/table", lambda: gui.ComponentKey.TABLE.value)
-
-    manager.add_later(
-        "data/text/display",
-        Then(lambda: "resources/data/display.json").then(_later_load_file).then(ujson.loads),
-    )
