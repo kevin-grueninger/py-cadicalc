@@ -13,7 +13,7 @@ from . import country, resource, util
 
 
 @dataclass
-class BloodPressure:
+class BloodPressure(util.AsDict):
     """Blood pressure of a patient. in mmHg."""
 
     systolic: int
@@ -37,7 +37,7 @@ class BloodPressure:
 
 
 @dataclass
-class AntiplateletTherapy:
+class AntiplateletTherapy(util.AsDict):
     """Antiplatelet Therapy details."""
 
     aspirin_plus_dual_antiplatelet: str
@@ -70,7 +70,7 @@ class AntiplateletTherapy:
 
 
 @dataclass
-class Diuretics:
+class Diuretics(util.AsDict):
     """Diuretics details."""
 
     loop_diuretics: bool
@@ -116,7 +116,7 @@ class Diuretics:
 
 
 @dataclass
-class Statins:
+class Statins(util.AsDict):
     """Statins details."""
 
     fluvastatin: bool
@@ -144,7 +144,7 @@ class Statins:
 
 
 @dataclass
-class Cholesterol:
+class Cholesterol(util.AsDict):
     """Cholesterol details."""
 
     total: int  # in mg/mL
@@ -198,7 +198,7 @@ Weight = NewType("Weight", int)  # in kg
 
 
 @dataclass
-class HeartInsufficiency:
+class HeartInsufficiency(util.AsDict):
     """Heart Insufficiency details."""
 
     class NyhaStage(Enum):
@@ -256,7 +256,7 @@ class HeartInsufficiency:
 
 
 @dataclass
-class EmbolicVascularOcclusion:
+class EmbolicVascularOcclusion(util.AsDict):
     """Embolic Vascular Occlusion details."""
 
     peripheral: util.MaybeUnknown[bool]

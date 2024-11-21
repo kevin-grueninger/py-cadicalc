@@ -6,10 +6,18 @@ from dataclasses import Field, dataclass, field
 from datetime import date, datetime
 from enum import Enum
 from types import UnionType
-from typing import Generic, TypeVar, Union, get_args, get_origin
+from typing import Any, Generic, TypeVar, Union, get_args, get_origin
 
 import tomlkit
 import tomlkit.items
+
+
+class AsDict:
+    """Mixin class for dataclasses to convert to a dictionary."""
+
+    def as_dict(self) -> dict[str, Any]:
+        """Return the dataclass as a dictionary."""
+        return self.__dict__
 
 
 def flatten_list(nested_list: list) -> list:
@@ -244,7 +252,7 @@ class Dosage:
 
 
 @dataclass
-class Drug:
+class Drug(AsDict):
     """Drug details."""
 
     name: str | None

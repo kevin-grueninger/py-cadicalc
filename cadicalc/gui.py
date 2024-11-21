@@ -2,10 +2,12 @@
 
 import logging
 import sys
+from datetime import date, datetime
 from enum import Enum
 from pathlib import Path
 from typing import Any, Dict, Optional, get_args, get_origin
 
+import aenum
 from PySide6.QtCore import (
     Property,
     QAbstractListModel,
@@ -21,13 +23,44 @@ from PySide6.QtCore import (
 )
 
 from . import file, logic, parameters, patient, resource
-from .parameters import Parameters, ParameterValue
+from .parameters import Parameters
 from .patient import Patient
-from .util import resolve_type
+from .util import AsDict, MaybeUnknown, resolve_type
 
 # package root dir of cadicalc
 # we ignore the type here because we know that the module is always imported from the package
 _GUI_RESOURCE_ROOT = Path(sys.modules["cadicalc"].__file__).parent / ".." / "resources" / "gui"  # type: ignore
+
+
+def _get_type_role(patient_key: str) -> str:
+    """Retrieve the type of the value from the Parameters dataclass."""
+    if "." in patient_key:
+        return _get_nested_type(patient_key)
+    else:
+        return _get_direct_type(patient_key)
+
+
+def _get_nested_type(patient_key: str) -> str:
+    nested_type = patient_key.split(".")
+    parameter_field = Parameters.__dataclass_fields__.get(nested_type[0])
+    if parameter_field is None:
+        raise ValueError(f"Parameter `{nested_type[0]}` not found in nested type `{patient_key}`.")
+    param_type = parameter_field.type
+    for field in nested_type[1:]:
+        if get_origin(param_type) is not None:
+            param_type = get_args(param_type)[0]
+        param_field = param_type.__dataclass_fields__.get(field)
+        if param_field is None:
+            raise ValueError(f"Parameter `{field}` not found in nested type `{nested_type}`.")
+        param_type = param_field.type
+    return resolve_type(param_type)
+
+
+def _get_direct_type(patient_key: str) -> str:
+    parameter_field = Parameters.__dataclass_fields__.get(patient_key)
+    if parameter_field is None:
+        raise ValueError(f"Parameter `{patient_key}` not found in Parameters dataclass.")
+    return resolve_type(parameter_field.type)
 
 
 class TableDataTypes(Enum):
@@ -99,6 +132,58 @@ class DictTableData(TableData):
         return TableDataTypes.DICT.value
 
 
+def get_table_data(key: str, data: Any) -> TableData:  # noqa: ANN401
+    """Convert data to TableData."""
+    if isinstance(data, MaybeUnknown):
+        # upack the MaybeUnknown
+        data = data.data
+        # get the inner type
+    if data is None:
+        return SimpleTableData(key, "Unknown")
+    if isinstance(data, (int, float, str, bool, date, datetime, Enum, aenum.Enum)):
+        return SimpleTableData(key, to_simple_table_data(data))
+    elif isinstance(data, (dict, AsDict)):
+        return DictTableData(key, to_dict_table_data(data))
+    else:
+        raise ValueError(f"Data type `{type(data)}` not supported for conversion to TableData.")
+
+
+def to_simple_table_data(data: Any) -> Any:  # noqa: ANN401
+    """Convert data to SimpleTableData."""
+    # check data is a simple type, or a wrapper of a simple type
+    simple_data_types = (
+        str,
+        int,
+        float,
+        bool,
+        date,
+        datetime,
+    )
+    if isinstance(data, simple_data_types):
+        return data
+    elif isinstance(data, MaybeUnknown) and isinstance(data.data, simple_data_types):
+        return data.data
+    elif isinstance(data, Enum):
+        return data.value
+    else:
+        raise ValueError(
+            f"Data type `{type(data)}` not supported for conversion to SimpleTableData."
+        )
+
+
+def to_dict_table_data(data: Any) -> Any:  # noqa: ANN401
+    """Convert data to DictTableData."""
+    # check data is a dict, or a wrapper of a dict or AsDict
+    if isinstance(data, dict):
+        return data
+    elif isinstance(data, MaybeUnknown) and isinstance(data.data, AsDict):
+        return data.data
+    elif isinstance(data, AsDict):
+        return data.as_dict()
+    else:
+        raise ValueError(f"Data type `{type(data)}` not supported for conversion to DictTableData.")
+
+
 # TODO refactor and move to gui module
 class PatientDataModel(QAbstractListModel):
     """Model to store patient data."""
@@ -108,11 +193,10 @@ class PatientDataModel(QAbstractListModel):
 
     NameRole = Qt.ItemDataRole.UserRole + 1  # role to access the row name
     ValueRole = Qt.ItemDataRole.UserRole + 2  # role to access the row value
-    TypeRole = Qt.ItemDataRole.UserRole + 3  # role to access the row type
 
     def __init__(self, patient: Patient | None = None) -> None:
         super().__init__()
-        self._data = patient.as_value_dict() if patient else {}
+        self._keys = list(patient.parameters.__dict__.keys()) if patient else []
         self._patient = patient
         self.patient_props = self.PatientProps(patient)
 
@@ -120,67 +204,34 @@ class PatientDataModel(QAbstractListModel):
         self,
         index: QModelIndex | QPersistentModelIndex,
         role: int = Qt.ItemDataRole.DisplayRole,
-    ) -> Optional[ParameterValue]:
+    ) -> Optional[TableData] | str:
         """Return the data for the given index and role."""
         if not index.isValid():
             return None
-        patient = list(self._data.items())[index.row()]
         match role:
             case self.NameRole:
-                return patient[0]
+                return self._keys[index.row()]
             case self.ValueRole:
-                return patient[1]
-            case self.TypeRole:
-                return self._get_type_role(patient[0])
+                key = self._keys[index.row()]
+                return get_table_data(key, self._patient.parameters.__dict__[key])
             case _:
                 return None
 
-    def _get_type_role(self, patient_key: str) -> str:
-        """Retrieve the type of the value from the Parameters dataclass."""
-        if "." in patient_key:
-            return self._get_nested_type(patient_key)
-        else:
-            return self._get_direct_type(patient_key)
-
-    def _get_nested_type(self, patient_key: str) -> str:
-        nested_type = patient_key.split(".")
-        parameter_field = Parameters.__dataclass_fields__.get(nested_type[0])
-        if parameter_field is None:
-            raise ValueError(
-                f"Parameter `{nested_type[0]}` not found in nested type `{patient_key}`."
-            )
-        param_type = parameter_field.type
-        for field in nested_type[1:]:
-            if get_origin(param_type) is not None:
-                param_type = get_args(param_type)[0]
-            param_field = param_type.__dataclass_fields__.get(field)
-            if param_field is None:
-                raise ValueError(f"Parameter `{field}` not found in nested type `{nested_type}`.")
-            param_type = param_field.type
-        return resolve_type(param_type)
-
-    def _get_direct_type(self, patient_key: str) -> str:
-        parameter_field = Parameters.__dataclass_fields__.get(patient_key)
-        if parameter_field is None:
-            raise ValueError(f"Parameter `{patient_key}` not found in Parameters dataclass.")
-        return resolve_type(parameter_field.type)
-
     def rowCount(self, parent: QModelIndex | QPersistentModelIndex | None = None) -> int:
         """Return the number of rows in the model."""
-        return len(self._data)
+        return len(self._keys)
 
     def roleNames(self) -> dict[int, QByteArray]:
         """Return the roles used by the model."""
         roles = super().roleNames()
         roles[self.NameRole] = QByteArray(b"name")
         roles[self.ValueRole] = QByteArray(b"value")
-        roles[self.TypeRole] = QByteArray(b"type")
         return roles
 
     def load_patient(self, patient: Patient) -> None:
         """Load the patient data into the model."""
         self.beginResetModel()
-        self._data = patient.as_value_dict()
+        self._keys = list(patient.parameters.__dict__.keys()) if patient else []
         self._patient = patient
         self.set_props()
         self.endResetModel()
