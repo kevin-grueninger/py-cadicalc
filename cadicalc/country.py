@@ -189,3 +189,5 @@ with open("resources/countries/countries.json") as f:
         for subregion in _subregions:
             enum_name = subregion.replace(" ", "_")
             extend_enum(Subregion, enum_name, subregion)
+            extend_enum(Region, enum_name, subregion)
+
