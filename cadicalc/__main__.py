@@ -38,52 +38,89 @@ class ListHandler(logging.Handler):
         self.log_model.layoutChanged.emit()  # Notify the model that the data has changed
 
 
-def run_cadicalc(config: Config) -> Never:
-    """Run the cadicalc application."""
-    app = QGuiApplication(sys.argv)
-    engine = QQmlApplicationEngine()
+def create_gui_bridges() -> tuple:
+    """Create and return all GUI bridge instances."""
+    return (
+        gui.MainBridge(),
+        gui.TopbarBridge(),
+        gui.TableRowBridge(),
+        gui.PatientDataModel(),
+        gui.ChadsVascBridge(),
+        gui.BcnBioBridge(),
+        gui.SmartBridge(),
+        gui.Smart2Bridge(),
+        gui.CreatePatientBridge(),
+        gui.ValidatorBridge(),
+        gui.TableModel(),
+    )
 
-    # Create a list to store log records
+
+def setup_logging_handler() -> tuple[list[tuple[str, str]], gui.LogModel, ListHandler]:
+    """Set up logging handler and return components."""
     log_list: list[tuple[str, str]] = []
     log_model = gui.LogModel(log_list)
     list_handler = ListHandler(log_list, log_model)
     formatter = logging.Formatter("[%(asctime)s][%(levelname)s] %(message)s")
     list_handler.setFormatter(formatter)
     logging.getLogger().addHandler(list_handler)
+    return log_list, log_model, list_handler
 
+
+def register_qml_context_properties(
+    engine: QQmlApplicationEngine, bridges: tuple, log_model: gui.LogModel
+) -> None:
+    """Register all bridge instances with QML engine."""
+    (
+        main_bridge,
+        topbar_bridge,
+        tablerow_bridge,
+        patient_data_model,
+        chads_vasc_bridge,
+        bcn_bio_bridge,
+        smart_bridge,
+        smart2_bridge,
+        create_patient_bridge,
+        validator_bridge,
+        table_model,
+    ) = bridges
+
+    context_properties = {
+        "logModel": log_model,
+        "mainBridge": main_bridge,
+        "topbarBridge": topbar_bridge,
+        "tableRowBridge": tablerow_bridge,
+        "patientDataModel": patient_data_model,
+        "chadsVascBridge": chads_vasc_bridge,
+        "bcnBioBridge": bcn_bio_bridge,
+        "smartBridge": smart_bridge,
+        "smart2Bridge": smart2_bridge,
+        "createPatientBridge": create_patient_bridge,
+        "validatorBridge": validator_bridge,
+        "tableModel": table_model,
+    }
+
+    for name, bridge in context_properties.items():
+        engine.rootContext().setContextProperty(name, bridge)
+
+
+def run_cadicalc(config: Config) -> Never:
+    """Run the cadicalc application."""
+    app = QGuiApplication(sys.argv)
+    engine = QQmlApplicationEngine()
+
+    _, log_model, _ = setup_logging_handler()
     logging.info("Starting cadicalc version %s", config.version)
 
-    engine.rootContext().setContextProperty("logModel", log_model)
+    bridges = create_gui_bridges()
+    register_qml_context_properties(engine, bridges, log_model)
 
-    main_bridge = gui.MainBridge()
-    topbar_bridge = gui.TopbarBridge()
-    tablerow_bridge = gui.TableRowBridge()
-    patient_data_model = gui.PatientDataModel()
-    chads_vasc_bridge = gui.ChadsVascBridge()
-    bcn_bio_bridge = gui.BcnBioBridge()
-    smart_bridge = gui.SmartBridge()
-    smart2_bridge = gui.Smart2Bridge()
-    create_patient_bridge = gui.CreatePatientBridge()
-    validator_bridge = gui.ValidatorBridge()
-    table_model = gui.TableModel()  # Add TableModel instance
-
-    resource.ResourceManager.instance().add_resource(
-        "data/patientDataModel", resource.Resource(patient_data_model)
-    )
-
-    engine.rootContext().setContextProperty("mainBridge", main_bridge)
-    engine.rootContext().setContextProperty("topbarBridge", topbar_bridge)
-    engine.rootContext().setContextProperty("tableRowBridge", tablerow_bridge)
-    engine.rootContext().setContextProperty("patientDataModel", patient_data_model)
-    engine.rootContext().setContextProperty("chadsVascBridge", chads_vasc_bridge)
-    engine.rootContext().setContextProperty("bcnBioBridge", bcn_bio_bridge)
-    engine.rootContext().setContextProperty("smartBridge", smart_bridge)
-    engine.rootContext().setContextProperty("smart2Bridge", smart2_bridge)
-    engine.rootContext().setContextProperty("createPatientBridge", create_patient_bridge)
-    engine.rootContext().setContextProperty("validatorBridge", validator_bridge)
-    engine.rootContext().setContextProperty("tableModel", table_model)  # Expose to QML
-
-    engine.load(str(resource.ResourceManager.instance()["gui/main"]))
+    rm = resource.ResourceManager.instance()
+    rm.add_resource(
+        "data/patientDataModel", resource.Resource(bridges[3])
+    )  # patient_data_model
+    from . import file
+    bridges[3].load_patient(file.import_patient_data("1234.toml"))
+    engine.load(str(rm["gui/main"]))
 
     if not engine.rootObjects():
         sys.exit(-1)
@@ -91,19 +128,19 @@ def run_cadicalc(config: Config) -> Never:
 
 
 def ensure_config(
-    config: tomllib.TOMLDecodeError | OSError | Config,
+    loaded_config: tomllib.TOMLDecodeError | OSError | Config,
 ) -> Config:
     """Check the config file and ensure a valid Config object is returned."""
-    if isinstance(config, Config):
-        return config
-    if isinstance(config, tomllib.TOMLDecodeError):
-        logging.error("Error reading config file: %s", config)
-        exit(1)
-    if isinstance(config, OSError):
+    if isinstance(loaded_config, Config):
+        return loaded_config
+    if isinstance(loaded_config, tomllib.TOMLDecodeError):
+        logging.error("Error reading config file: %s", loaded_config)
+        sys.exit(1)
+    if isinstance(loaded_config, OSError):
         logging.error("No config file found, creating default config")
         return Config()
     logging.error("Invalid config file")
-    exit(1)
+    sys.exit(1)
 
 
 if __name__ == "__main__":
@@ -147,17 +184,24 @@ if __name__ == "__main__":
         # Register Validators
         manager.add_resource("data/validators", {})  # type: ignore
 
-        def _register_validator(validator_key: str, validator: Callable[[T], bool]) -> None:
-            manager = resource.ResourceManager.instance()
-            validators: dict = manager["data/validators"]  # type: ignore
+        def _register_validator(
+            validator_key: str, validator: Callable[[T], bool]
+        ) -> None:
+            _manager = resource.ResourceManager.instance()
+            validators: dict = _manager["data/validators"]  # type: ignore
             validators[validator_key] = resource.CallableResource[T, bool](validator)
 
         _register_validator(
             "patient.medical_data.Dob",
-            lambda dob: isinstance(dob, date) and (0 < dob.year - date.today().year < 150),
+            lambda dob: isinstance(dob, date)
+            and (0 < dob.year - date.today().year < 150),
         )
-        _register_validator("Height", lambda height: isinstance(height, int) and 0 < height < 300)
+        _register_validator(
+            "Height", lambda height: isinstance(height, int) and 0 < height < 300
+        )
 
-        _register_validator("Weight", lambda weight: isinstance(weight, int) and 0 < weight < 800)
+        _register_validator(
+            "Weight", lambda weight: isinstance(weight, int) and 0 < weight < 800
+        )
 
     run_cadicalc(config)
