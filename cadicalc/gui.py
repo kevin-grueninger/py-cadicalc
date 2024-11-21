@@ -369,12 +369,14 @@ class ValidatorBridge(QObject):
 
 
 class TableModel(QAbstractTableModel):
-    def __init__(self, parent=None):
+    """Model for displaying the patient data in a table."""
+
+    def __init__(self, parent: QObject | None = None) -> None:
         super().__init__(parent)
         self._data = []
         self._headers = ["Parameter", "Value"]
 
-    def _format_complex_data(self, value: Any) -> Any:
+    def _format_complex_data(self, value: dict | list | tuple | object | None) -> str | list | dict:
         """Convert Python objects to QML-friendly format."""
         if hasattr(value, "__dict__"):
             return {k: self._format_complex_data(v) for k, v in value.__dict__.items()}
@@ -388,7 +390,8 @@ class TableModel(QAbstractTableModel):
         self,
         index: QModelIndex | QPersistentModelIndex,
         role: int = Qt.ItemDataRole.DisplayRole,
-    ) -> Optional[str]:
+    ) -> Optional[str] | dict | list:
+        """Return the data for the given index and role."""
         if not index.isValid():
             return None
 
