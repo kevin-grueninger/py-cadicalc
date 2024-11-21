@@ -212,6 +212,8 @@ class PatientDataModel(QAbstractListModel):
             case self.NameRole:
                 return self._keys[index.row()]
             case self.ValueRole:
+                if self._patient is None:
+                    return None
                 key = self._keys[index.row()]
                 return get_table_data(key, self._patient.parameters.__dict__[key])
             case _:
