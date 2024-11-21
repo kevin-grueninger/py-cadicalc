@@ -27,6 +27,7 @@ def test_chads_vasc_intermediate_risk(parameters_vasc: Parameters) -> None:
     """Test the CHA₂DS₂-VASc score calculation for an intermediate risk patient."""
     pass
 
+
 @skip("Not Implemented")
 def test_chads_vasc_high_risk(parameters_vasc: Parameters) -> None:
     """Test the CHA₂DS₂-VASc score calculation for a high risk patient."""

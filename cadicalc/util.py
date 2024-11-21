@@ -2,8 +2,8 @@
 
 # TODO implement loaders and validators
 import logging
-from dataclasses import dataclass, field
-from datetime import date
+from dataclasses import Field, dataclass, field
+from datetime import date, datetime
 from enum import Enum
 from types import UnionType
 from typing import Generic, TypeVar, Union, get_args, get_origin
@@ -38,8 +38,8 @@ T = TypeVar("T")
 # comparable bound type
 B = TypeVar("B", int, float)
 
-TomlConvertibleType = Union[str, int, float, bool, list, dict]
-tomlconvertible = (str, int, float, bool, list, dict)
+TomlConvertibleType = Union[str, int, float, bool, list, dict, date, datetime]
+tomlconvertible = (str, int, float, bool, list, dict, date, datetime)
 TomlType = Union[
     tomlkit.items.String,
     tomlkit.items.Integer,
@@ -50,6 +50,7 @@ TomlType = Union[
     tomlkit.items.InlineTable,
     tomlkit.items.DateTime,
     tomlkit.items.AoT,
+    tomlkit.items.Date,
     dict["TomlType", "TomlType"],
 ]
 
@@ -59,12 +60,14 @@ class TomlSerializable:
 
     def as_toml(self) -> TomlType | ValueError:
         """Return the object as a string for toml serialization."""
-        ...
+        raise NotImplementedError
 
 
-def is_toml_serializable(obj) -> bool:
+def is_toml_serializable(obj: object) -> bool:
     """Check if an object is toml serializable."""
-    return isinstance(obj, TomlSerializable) or (hasattr(obj, "as_toml") and callable(obj.as_toml))
+    return isinstance(obj, TomlSerializable) or (
+        hasattr(obj, "as_toml") and callable(obj.as_toml)  # type: ignore
+    )
 
 
 @dataclass
@@ -93,9 +96,10 @@ class MaybeUnknown(Generic[T], TomlSerializable):
 class Validator(Generic[T]):
     """Base class for validating data."""
 
+    # pylint: disable=unused-argument
     def validate(self, value: T) -> None | ValueError:
         """Validate the data."""
-        ...
+        raise NotImplementedError
 
 
 class RangeValidator(Generic[B], Validator[B]):
@@ -108,22 +112,23 @@ class RangeValidator(Generic[B], Validator[B]):
 
     def validate(self, value: B) -> ValueError | None:
         """Validate the data."""
-        if not (self.min_value <= value <= self.max_value):
+        if not self.min_value <= value <= self.max_value:
             logging.warning("Value %s not in range %s - %s", value, self.min_value, self.max_value)
             if not self.only_warning:
                 raise ValueError(f"Value {value} not in range {self.min_value} - {self.max_value}")
 
 
-def range_validated_field(min_value: B, max_value: B, only_warning: bool = False) -> B:
+def range_validated_field(min_value: B, max_value: B, only_warning: bool = False) -> Field:
     """Return a field with a range validator."""
     return field(
-        metadata={"validator": (RangeValidator[B](min_value, max_value, only_warning))},
+        metadata={"validator": (RangeValidator[B](min_value, max_value, only_warning))},  # type: ignore
     )
 
 
-def validated_field(validator: Validator[T]) -> None:
+def validated_field(validator: Validator[T]) -> Field:
     """Return a field with a custom validator."""
-    return field(default=None, metadata={"validator": validator})
+    # ? Why is this an error?, field returns a Field object
+    return field(default=None, metadata={"validator": validator})  # type: ignore
 
 
 def dataclass_field_name(obj, _field: str) -> str:  # noqa: ANN001
@@ -161,9 +166,9 @@ def check_all_maybe_unknown(obj) -> None:  # noqa: ANN001
 class DosageUnitName(Enum):
     """Dosage unit of the drug."""
 
-    mg = "mg"
-    g = "g"
-    ml = "ml"
+    mg = "mg"  # pylint: disable=invalid-name
+    g = "g"  # pylint: disable=invalid-name
+    ml = "ml"  # pylint: disable=invalid-name
 
     def as_toml(self) -> str:
         """Return the dosage unit as a string for toml serialization."""
@@ -176,9 +181,9 @@ class DosageUnitName(Enum):
 class TimeInterval(Enum):
     """Time interval of the drug."""
 
-    day = "day"
-    week = "week"
-    month = "month"
+    day = "day"  # pylint: disable=invalid-name
+    week = "week"  # pylint: disable=invalid-name
+    month = "month"  # pylint: disable=invalid-name
 
     def as_toml(self) -> str:
         """Return the time interval as a string for toml serialization."""
@@ -205,7 +210,7 @@ class Concentration:
     @staticmethod
     def from_toml(value: str) -> "Concentration":
         """Return the concentration from a string."""
-        if value == "Unknown" or value == "None":
+        if value in ["Unknown", "None"]:
             return Concentration(None, None)
         parts = value.split(" / ")
         if len(parts) != 2:
@@ -231,7 +236,7 @@ class Dosage:
     @staticmethod
     def from_toml(value: str) -> "Dosage":
         """Return the dosage from a string."""
-        if value == "Unknown" or value == "None":
+        if value in ["Unknown", "None"]:
             return Dosage(Concentration(None, None), 0)
         amount, *concentration = value.split(" ")
         concentration = " ".join(concentration)
@@ -273,10 +278,7 @@ class Drug:
         if isinstance(value, bool):
             if value is False:
                 return Drug(None, None, None)
-            else:
-                raise ValueError(
-                    "Invalid value for Drug, expected InlineTable or False, but got True"
-                )
+            raise ValueError("Invalid value for Drug, expected InlineTable or False, but got True")
         dosage_value = value.get("dosage", None)
         if dosage_value is None:
             dosage = None

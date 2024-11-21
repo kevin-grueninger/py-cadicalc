@@ -1,7 +1,4 @@
-"""Config module for
-
-Provides the Config class for managing configuration settings
-"""
+"""Config module for the config file managing configuration settings."""
 
 import logging
 import tomllib as toml

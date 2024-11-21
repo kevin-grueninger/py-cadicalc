@@ -32,6 +32,7 @@ class BloodPressure:
 
     @staticmethod
     def from_toml(table: dict[str, Any]) -> "BloodPressure":
+        """Convert a dict of toml data to BloodPressure."""
         return BloodPressure(**table)
 
 
@@ -64,6 +65,7 @@ class AntiplateletTherapy:
 
     @staticmethod
     def from_toml(table: dict[str, Any]) -> "AntiplateletTherapy":
+        """Convert a dict of toml data to AntiplateletTherapy."""
         return AntiplateletTherapy(**table)
 
 
@@ -104,6 +106,7 @@ class Diuretics:
 
     @staticmethod
     def from_toml(table: dict[str, Any]) -> "Diuretics":
+        """Convert a dict of toml data to Diuretics."""
         return Diuretics(
             table["loop_diuretics"],
             util.Drug.from_toml(table["torasemide"]),
@@ -136,6 +139,7 @@ class Statins:
 
     @staticmethod
     def from_toml(table: dict[str, Any]) -> "Statins":
+        """Convert a dict of toml data to Statins."""
         return Statins(**table)
 
 
@@ -157,6 +161,7 @@ class Cholesterol:
 
     @staticmethod
     def from_toml(table: dict[str, Any]) -> "Cholesterol":
+        """Convert a dict of toml data to Cholesterol."""
         return Cholesterol(**table)
 
     def as_value_list(self) -> list[str]:
@@ -222,6 +227,7 @@ class HeartInsufficiency:
 
     @staticmethod
     def from_toml(table: dict[str, Any]) -> "HeartInsufficiency":
+        """Convert a dict of toml data to HeartInsufficiency."""
         treatment_in_hospital_value = (
             None if table["treatment_in_hospital"] == "Unknown" else table["treatment_in_hospital"]
         )
@@ -272,6 +278,7 @@ class EmbolicVascularOcclusion:
 
     @staticmethod
     def from_toml(table: dict[str, Any]) -> "EmbolicVascularOcclusion":
+        """Convert a dict of toml data to EmbolicVascularOcclusion."""
         peripheral_value = None if table["peripheral"] == "Unknown" else table["peripheral"]
         cerebro_vascular_value = (
             None if table["cerebro_vascular"] == "Unknown" else table["cerebro_vascular"]

@@ -115,10 +115,9 @@ def run_cadicalc(config: Config) -> Never:
     register_qml_context_properties(engine, bridges, log_model)
 
     rm = resource.ResourceManager.instance()
-    rm.add_resource(
-        "data/patientDataModel", resource.Resource(bridges[3])
-    )  # patient_data_model
+    rm.add_resource("data/patientDataModel", resource.Resource(bridges[3]))  # patient_data_model
     from . import file
+
     bridges[3].load_patient(file.import_patient_data("1234.toml"))
     engine.load(str(rm["gui/main"]))
 
@@ -184,24 +183,17 @@ if __name__ == "__main__":
         # Register Validators
         manager.add_resource("data/validators", {})  # type: ignore
 
-        def _register_validator(
-            validator_key: str, validator: Callable[[T], bool]
-        ) -> None:
+        def _register_validator(validator_key: str, validator: Callable[[T], bool]) -> None:
             _manager = resource.ResourceManager.instance()
             validators: dict = _manager["data/validators"]  # type: ignore
             validators[validator_key] = resource.CallableResource[T, bool](validator)
 
         _register_validator(
             "patient.medical_data.Dob",
-            lambda dob: isinstance(dob, date)
-            and (0 < dob.year - date.today().year < 150),
+            lambda dob: isinstance(dob, date) and (0 < dob.year - date.today().year < 150),
         )
-        _register_validator(
-            "Height", lambda height: isinstance(height, int) and 0 < height < 300
-        )
+        _register_validator("Height", lambda height: isinstance(height, int) and 0 < height < 300)
 
-        _register_validator(
-            "Weight", lambda weight: isinstance(weight, int) and 0 < weight < 800
-        )
+        _register_validator("Weight", lambda weight: isinstance(weight, int) and 0 < weight < 800)
 
     run_cadicalc(config)

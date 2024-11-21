@@ -118,7 +118,7 @@ class Parameters:
         return typing.get_origin(field_type) is util.MaybeUnknown
 
     @staticmethod
-    def _parse_maybe_unknown(value, field_type, field_name) -> util.MaybeUnknown:
+    def _parse_maybe_unknown(value: Any, field_type: Type, field_name: str) -> util.MaybeUnknown:  # noqa: ANN401
         # Check if the value is None or "Unknown"
         if value is None or value == "Unknown":
             return util.MaybeUnknown(None)
@@ -144,7 +144,7 @@ class Parameters:
         return (t,)
 
     @staticmethod
-    def _handle_exact_match(field_type: Type, value) -> bool:
+    def _handle_exact_match(field_type: Type, value: Any) -> bool:  # noqa: ANN401
         return value.__class__ is field_type or (
             hasattr(field_type, "__supertype__") and isinstance(value, field_type.__supertype__)
         )
@@ -154,7 +154,7 @@ class Parameters:
         return typing.get_origin(field_type) is Union and field_type.__args__[1] is type(None)
 
     @staticmethod
-    def _handle_constructible(field_type: Type, value) -> bool:
+    def _handle_constructible(field_type: Type, value: Any) -> bool:  # noqa: ANN401
         return any(
             isinstance(value, Parameters._extract_union_types(t.__class__))
             for t in typing.get_args(field_type) or (field_type,)
@@ -164,7 +164,7 @@ class Parameters:
     def _parse_field_toml(
         field_name: str,
         field_type: Type,
-        value,
+        value: Any,  # noqa: ANN401
         parameters: dict,
     ) -> None:
         if Parameters._handle_exact_match(field_type, value):
