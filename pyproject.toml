@@ -82,12 +82,17 @@ convention = "google"
 where = ["."]
 include = ["cadicalc"]
 
+[tool.pylint.MASTER]
+extension-pkg-allow-list = ["ujson", "Pyside6", "pandas", "openpyxl", "tomlkit", "pycountry_convert", "aenum", "cadicalc"]
+
 [tool.pylint]
 output-format = "parseable"
 disable = [
     "import-error",          # would require to setup pylint to know about the dependencies
     "raising-non-exception", # too many false positives
     "wrong-import-order",    # does conflict with ruff
+    "unsubscriptable-object",# too many false positives with ResourceManager
+    "not-context-manager",   # too many false positives with ResourceManager
 ]
 
 [tool.pytest]
