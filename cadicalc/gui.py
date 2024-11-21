@@ -2,6 +2,7 @@
 
 import logging
 import sys
+from enum import Enum
 from pathlib import Path
 from typing import Any, Dict, Optional, get_args, get_origin
 
@@ -27,6 +28,75 @@ from .util import resolve_type
 # package root dir of cadicalc
 # we ignore the type here because we know that the module is always imported from the package
 _GUI_RESOURCE_ROOT = Path(sys.modules["cadicalc"].__file__).parent / ".." / "resources" / "gui"  # type: ignore
+
+
+class TableDataTypes(Enum):
+    """Enum for the types of data in the table."""
+
+    SIMPLE = "Simple"
+    DICT = "Dict"
+
+
+class TableData(QObject):
+    """Base class for data to be displayed in a table."""
+
+    @Property(str)  # type: ignore
+    def name(self) -> str:
+        """The name of the Data field."""
+        raise NotImplementedError
+
+    @Property(str)  # type: ignore
+    def fieldType(self) -> str:
+        """The type of the Data field."""
+        raise NotImplementedError
+
+
+class SimpleTableData(TableData):
+    """Simple table data with a name and value."""
+
+    def __init__(self, name: str, value: str) -> None:
+        super().__init__()
+        self._name = name
+        self._value = value
+
+    @Property(str)  # type: ignore
+    def name(self) -> str:
+        """The name of the Data field."""
+        return self._name
+
+    @Property(str)  # type: ignore
+    def value(self) -> str:
+        """The value of the Data field."""
+        return self._value
+
+    @Property(str)  # type: ignore
+    def fieldType(self) -> str:
+        """The type of the Data field."""
+        return TableDataTypes.SIMPLE.value
+
+
+class DictTableData(TableData):
+    """Table data from a dictionary of values."""
+
+    def __init__(self, name: str, data: dict[str, Any]) -> None:
+        super().__init__()
+        self._name = name
+        self._data = data
+
+    @Property(dict)  # type: ignore
+    def data(self) -> dict[str, Any]:
+        """The data to be displayed in the table."""
+        return self._data
+
+    @Property(str)  # type: ignore
+    def name(self) -> str:
+        """The name of the Data field."""
+        return self._name
+
+    @Property(str)  # type: ignore
+    def fieldType(self) -> str:
+        """The type of the Data field."""
+        return TableDataTypes.DICT.value
 
 
 # TODO refactor and move to gui module
