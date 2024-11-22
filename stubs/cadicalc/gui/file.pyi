@@ -3,6 +3,7 @@ from _typeshed import Incomplete
 
 class FileWindow(QMainWindow):
     """A window for the file dialog."""
+
     dialog: Incomplete
     mode: Incomplete
     def __init__(self) -> None: ...

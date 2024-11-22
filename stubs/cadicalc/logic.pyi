@@ -7,9 +7,11 @@ class Score:
     """Score Grading Enum."""
     class Grade(Enum):
         """Score Grade Enum."""
+
         LOW = ...
         INTERMEDIATE = ...
         HIGH = ...
+
     score: int | float
     grade: Grade
 
@@ -22,6 +24,7 @@ def chf_from_parameters(params: patient.Parameters) -> bool:
 
         or any positive indication in the Parameter's HeartInsufficiency section.
     """
+
 def chads_vasc(_patient: patient.Patient) -> Score:
     """Calculate the CHA₂DS₂-VASc score.
 
@@ -47,8 +50,9 @@ def chads_vasc(_patient: patient.Patient) -> Score:
     Returns:
         the calculated score and grade (Score)
     """
+
 def bcn_bio(_patient: patient.Patient) -> Score:
-    '''Calculate the BCN-BIO score.
+    """Calculate the BCN-BIO score.
 
     https://doi.org/10.1371/journal.pone.0085466
 
@@ -69,12 +73,14 @@ def bcn_bio(_patient: patient.Patient) -> Score:
         Γ(1 + σ_hat) is call the gamma function of the 1 plus the
         estimated "scale" parameter obtained from the model
 
-    '''
+    """
+
 def smart(_patient: patient.Patient) -> Score:
     """Calculate the SMART score.
 
     http://dx.doi.org/10.1136/heartjnl-2013-303640
     """
+
 def smart2(_patient: patient.Patient) -> Score:
     """Calculate the SMART-2 score.
 

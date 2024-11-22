@@ -309,7 +309,7 @@ class SmokingStatus(Enum):
 
 
 @dataclass
-class Dob(date):
+class Dob(date, util.AsSimpleTableData):
     """Date of Birth of the patient."""
 
     date_of_birth: date
@@ -324,6 +324,9 @@ class Dob(date):
     def as_toml(self) -> str:
         """Return the date of birth as a string for toml serialization."""
         return self.date_of_birth.isoformat()
+
+    def as_simple_table_data(self) -> date:
+        return self.date_of_birth
 
 
 class Ethnicity(aenum.Enum):  # type: ignore

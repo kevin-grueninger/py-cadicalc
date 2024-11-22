@@ -19,8 +19,11 @@ class XslxData:
     def import_xslx(filename: PathLike[str]) -> XslxData | None:
         """Import data from an XSLX file."""
 
-def save_patient_data(patient: patient.Patient, save_path: PathLike[str], file_format: Literal['toml', 'xslx']) -> OSError | None:
+def save_patient_data(
+    patient: patient.Patient, save_path: PathLike[str], file_format: Literal["toml", "xslx"]
+) -> OSError | None:
     """Save the patiend data to a toml file."""
+
 def import_patient_data(filename: PathLike[str]) -> patient.Patient | OSError | None:
     """Import patient data from a file.
 
@@ -34,6 +37,7 @@ ZIP_PATH_ALLOWD_CHARS: str
 @dataclass
 class ZipPath(str):
     """Path to a file in a zip archive."""
+
     path: str
     def __new__(cls, path: str) -> ZipPath:
         """Create a new instance of ZipPath."""
@@ -44,6 +48,7 @@ class ChangePath:
 
     has format `path/to/file.ext:line_from:column_from::line_to:column_to`.
     """
+
     path: str
     entire_file: bool
     def __init__(self, path: ChangeUri | Path) -> None: ...
@@ -54,6 +59,7 @@ class ChangePath:
 
 class ChangeType(Enum):
     """Type of change."""
+
     ADD: str
     REMOVE: str
     UPDATE: str
@@ -61,6 +67,7 @@ class ChangeType(Enum):
 @dataclass
 class Change:
     """Change history entry."""
+
     date: datetime
     type: ChangeType
     path: ChangePath | None
@@ -68,6 +75,7 @@ class Change:
 @dataclass
 class Diff:
     """Data difference between two versions."""
+
     date: datetime
     changes: list[Change]
     data: dict[str, util.TomlType]
@@ -75,6 +83,7 @@ class Diff:
 @dataclass
 class MetaData:
     """Meta data for a save file."""
+
     version: str
     last_updated: datetime
     creation_date: datetime
@@ -83,6 +92,7 @@ class MetaData:
 @dataclass
 class SaveFile:
     """Class for handling save files."""
+
     save_path: Path
     meta_data: MetaData
     config_files: list[ZipPath]
@@ -100,5 +110,7 @@ class SaveFile:
         """Close the save file, clearing all data."""
     def add_diff(self, diff: Diff) -> None:
         """Add a diff to the save file."""
-    def get_diff(self, date: datetime | None, name: str | None, change: Change | None) -> Diff | None:
+    def get_diff(
+        self, date: datetime | None, name: str | None, change: Change | None
+    ) -> Diff | None:
         """Get a diff from the save file."""

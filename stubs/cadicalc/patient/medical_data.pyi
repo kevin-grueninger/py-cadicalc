@@ -8,6 +8,7 @@ from enum import Enum
 @dataclass
 class BloodPressure:
     """Blood pressure of a patient. in mmHg."""
+
     systolic: int
     diastolic: int
     def as_toml(self) -> tomlkit.items.Table:
@@ -16,6 +17,7 @@ class BloodPressure:
 @dataclass
 class AntiplateletTherapy:
     """Antiplatelet Therapy details."""
+
     aspirin_plus_dual_antiplatelet: str
     aspirin_plus_low_dose_doac: str
     aspirin: str
@@ -26,6 +28,7 @@ class AntiplateletTherapy:
 @dataclass
 class Diuretics:
     """Diuretics details."""
+
     loop_diuretics: bool
     torasemide: util.Drug
     furosemide: util.Drug
@@ -37,6 +40,7 @@ class Diuretics:
 @dataclass
 class Statins:
     """Statins details."""
+
     fluvastatin: bool
     pravastatin: bool
     simvastatin: bool
@@ -49,6 +53,7 @@ class Statins:
 @dataclass
 class Cholesterol:
     """Cholesterol details."""
+
     total: int
     hdl: int
     ldl: int
@@ -57,6 +62,7 @@ class Cholesterol:
 
 class _Sex(Enum):
     """Handles the patient's sex."""
+
     Male: str
     Female: str
     Other: str
@@ -65,6 +71,7 @@ class _Sex(Enum):
 
 class Sex(Enum):
     """Handles the patient's sex."""
+
     Male: str
     Female: str
     Other: str
@@ -79,10 +86,12 @@ class HeartInsufficiency:
     """Heart Insufficiency details."""
     class NyhaStage(Enum):
         """NYHA Stage of Heart Insufficiency."""
+
         StageI = ...
         StageII = ...
         StageIII = ...
         StageIV = ...
+
     first_diagnosis: date
     treatment_in_hospital: util.MaybeUnknown[bool]
     nyha_stage: NyhaStage
@@ -93,6 +102,7 @@ class HeartInsufficiency:
 @dataclass
 class EmbolicVascularOcclusion:
     """Embolic Vascular Occlusion details."""
+
     peripheral: util.MaybeUnknown[bool]
     cerebro_vascular: util.MaybeUnknown[bool]
     def __bool__(self) -> bool:
@@ -103,6 +113,7 @@ class EmbolicVascularOcclusion:
 
 class SmokingStatus(Enum):
     """Smoking status of the patient."""
+
     Never: str
     Former: str
     Current: str
@@ -112,6 +123,7 @@ class SmokingStatus(Enum):
 @dataclass
 class Dob(date):
     """Date of Birth of the patient."""
+
     date_of_birth: date
     def __new__(cls, date_of_birth: date) -> Dob:
         """Override date creation to allow for custom initialization."""

@@ -14,7 +14,7 @@ from typing import Callable, Never, TypeVar
 
 import ujson
 from PySide6.QtGui import QGuiApplication
-from PySide6.QtQml import QQmlApplicationEngine
+from PySide6.QtQml import QQmlApplicationEngine, qmlRegisterType
 
 from . import gui, resource
 from .config import Config, read_config
@@ -51,7 +51,6 @@ def create_gui_bridges() -> tuple:
         gui.Smart2Bridge(),
         gui.CreatePatientBridge(),
         gui.ValidatorBridge(),
-        gui.TableModel(),
     )
 
 
@@ -81,7 +80,6 @@ def register_qml_context_properties(
         smart2_bridge,
         create_patient_bridge,
         validator_bridge,
-        table_model,
     ) = bridges
 
     context_properties = {
@@ -96,7 +94,6 @@ def register_qml_context_properties(
         "smart2Bridge": smart2_bridge,
         "createPatientBridge": create_patient_bridge,
         "validatorBridge": validator_bridge,
-        "tableModel": table_model,
     }
 
     for name, bridge in context_properties.items():
@@ -114,11 +111,13 @@ def run_cadicalc(config: Config) -> Never:
     bridges = create_gui_bridges()
     register_qml_context_properties(engine, bridges, log_model)
 
+    qmlRegisterType(gui.TableData, "cadicalc/gui/gui.py", 1, 0, "TableData")
+
     rm = resource.ResourceManager.instance()
     rm.add_resource("data/patientDataModel", resource.Resource(bridges[3]))  # patient_data_model
     from . import file
 
-    bridges[3].load_patient(file.import_patient_data("1234.toml"))
+    bridges[3].load_patient(file.import_patient_data("parameters.toml"))
     engine.load(str(rm["gui/main"]))
 
     if not engine.rootObjects():

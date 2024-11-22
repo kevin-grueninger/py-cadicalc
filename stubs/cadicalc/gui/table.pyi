@@ -4,12 +4,15 @@ from _typeshed import Incomplete
 
 class PatientDataModel(QAbstractListModel):
     """Model to store patient data."""
+
     patientLoaded: Incomplete
     NameRole: Incomplete
     ValueRole: Incomplete
     patient_props: Incomplete
     def __init__(self, patient: cad_patient.Patient | None = None) -> None: ...
-    def data(self, index: QModelIndex | QPersistentModelIndex, role: int = ...) -> None | cad_patient.ParameterValue:
+    def data(
+        self, index: QModelIndex | QPersistentModelIndex, role: int = ...
+    ) -> None | cad_patient.ParameterValue:
         """Return the data for the given index and role."""
     def rowCount(self, parent: QModelIndex | QPersistentModelIndex | None = None) -> int:
         """Return the number of rows in the model."""
@@ -32,6 +35,7 @@ class PatientDataModel(QAbstractListModel):
 
         Nested class to expose patient data as properties.
         """
+
         name: Incomplete
         age: Incomplete
         def __init__(self, patient: cad_patient.Patient | None = None) -> None: ...

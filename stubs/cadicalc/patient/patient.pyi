@@ -10,6 +10,7 @@ class Parameters:
     The Attributes are the parameters that are used to calculate the risk of a patient.
     These get validated post initialization.
     """
+
     dob: medical_data.Dob
     sex: medical_data.Sex
     region: util.Region
@@ -75,11 +76,13 @@ class Parameters:
     @staticmethod
     def from_toml(toml_data: dict) -> Parameters:
         """Return the parameters as a string for Toml Serialization."""
+
 ParameterValue = int | float | str | date | bool
 
 @dataclass
 class Patient:
     """Data class for storing patient data."""
+
     parameters: Parameters
     name: str
     BetaSelector = ...

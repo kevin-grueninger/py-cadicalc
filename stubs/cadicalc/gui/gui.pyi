@@ -6,6 +6,7 @@ from enum import Enum
 
 class ComponentKey(Enum):
     """The keys for the resource manager."""
+
     MAIN: Incomplete
     TOPBAR: Incomplete
     FILE: Incomplete

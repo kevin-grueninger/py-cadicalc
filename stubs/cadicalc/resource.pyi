@@ -3,7 +3,7 @@ from typing import Any, Callable, Generic, Self, TypeVar
 
 CompatibleType = str | int | float | bool
 compatibletypes: Incomplete
-T = TypeVar('T')
+T = TypeVar("T")
 
 class ResourceManagerError(Exception):
     """Base class for exceptions raised by ResourceManager."""
@@ -17,6 +17,7 @@ class Resource(Generic[T], ResourceType):
     def __init__(self, value: T) -> None: ...
     def value(self) -> T:
         """Return the value of the resource."""
+
 LoaderReturnType = ResourceType | CompatibleType
 LoaderFunc = Callable[[], LoaderReturnType]
 

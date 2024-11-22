@@ -6,6 +6,7 @@ from typing import Never
 
 class ListHandler(logging.Handler):
     """Custom logging handler that stores log records in a list."""
+
     log_list: Incomplete
     log_model: Incomplete
     def __init__(self, log_list: list[str], log_model: log.LogModel) -> None: ...

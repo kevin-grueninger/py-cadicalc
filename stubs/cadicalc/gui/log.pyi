@@ -3,6 +3,7 @@ from _typeshed import Incomplete
 
 class LogModel(QAbstractListModel):
     """Model for the log view."""
+
     LogRole: Incomplete
     def __init__(self, log_list: list[str]) -> None: ...
     def data(self, index: QModelIndex | QPersistentModelIndex, role: int = ...) -> None | str:

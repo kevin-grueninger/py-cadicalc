@@ -8,6 +8,7 @@ from enum import Enum
 from types import UnionType
 from typing import Any, Generic, TypeVar, Union, get_args, get_origin
 
+import aenum
 import tomlkit
 import tomlkit.items
 
@@ -18,6 +19,18 @@ class AsDict:
     def as_dict(self) -> dict[str, Any]:
         """Return the dataclass as a dictionary."""
         return self.__dict__
+
+
+SimpleTableType = Union[str, int, float, bool, date, datetime, Enum, aenum.Enum]
+simple_table_types = (str, int, float, bool, date, datetime, Enum, aenum.Enum)
+
+
+class AsSimpleTableData:
+    """Mixin class for dataclasses to convert to a simple built-in type."""
+
+    def as_simple_table_data(self) -> SimpleTableType:
+        """Return the dataclass as a list of values."""
+        ...
 
 
 def flatten_list(nested_list: list) -> list:

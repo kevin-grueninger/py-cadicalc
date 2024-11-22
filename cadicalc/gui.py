@@ -2,16 +2,14 @@
 
 import logging
 import sys
-from datetime import date, datetime
 from enum import Enum
 from pathlib import Path
-from typing import Any, Dict, Optional, get_args, get_origin
+from typing import Any, Optional, get_args, get_origin
 
 import aenum
 from PySide6.QtCore import (
     Property,
     QAbstractListModel,
-    QAbstractTableModel,
     QByteArray,
     QModelIndex,
     QObject,
@@ -22,10 +20,10 @@ from PySide6.QtCore import (
     Slot,
 )
 
-from . import file, logic, parameters, patient, resource
+from . import file, logic, parameters, patient, resource, util
 from .parameters import Parameters
 from .patient import Patient
-from .util import AsDict, MaybeUnknown, resolve_type
+from .util import AsDict, AsSimpleTableData, MaybeUnknown, SimpleTableType, resolve_type
 
 # package root dir of cadicalc
 # we ignore the type here because we know that the module is always imported from the package
@@ -70,101 +68,18 @@ class TableDataTypes(Enum):
     DICT = "Dict"
 
 
-class TableData(QObject):
-    """Base class for data to be displayed in a table."""
-
-    @Property(str)  # type: ignore
-    def name(self) -> str:
-        """The name of the Data field."""
-        raise NotImplementedError
-
-    @Property(str)  # type: ignore
-    def fieldType(self) -> str:
-        """The type of the Data field."""
-        raise NotImplementedError
-
-
-class SimpleTableData(TableData):
-    """Simple table data with a name and value."""
-
-    def __init__(self, name: str, value: str) -> None:
-        super().__init__()
-        self._name = name
-        self._value = value
-
-    @Property(str)  # type: ignore
-    def name(self) -> str:
-        """The name of the Data field."""
-        return self._name
-
-    @Property(str)  # type: ignore
-    def value(self) -> str:
-        """The value of the Data field."""
-        return self._value
-
-    @Property(str)  # type: ignore
-    def fieldType(self) -> str:
-        """The type of the Data field."""
-        return TableDataTypes.SIMPLE.value
-
-
-class DictTableData(TableData):
-    """Table data from a dictionary of values."""
-
-    def __init__(self, name: str, data: dict[str, Any]) -> None:
-        super().__init__()
-        self._name = name
-        self._data = data
-
-    @Property(dict)  # type: ignore
-    def data(self) -> dict[str, Any]:
-        """The data to be displayed in the table."""
-        return self._data
-
-    @Property(str)  # type: ignore
-    def name(self) -> str:
-        """The name of the Data field."""
-        return self._name
-
-    @Property(str)  # type: ignore
-    def fieldType(self) -> str:
-        """The type of the Data field."""
-        return TableDataTypes.DICT.value
-
-
-def get_table_data(key: str, data: Any) -> TableData:  # noqa: ANN401
-    """Convert data to TableData."""
-    if isinstance(data, MaybeUnknown):
-        # upack the MaybeUnknown
-        data = data.data
-        # get the inner type
-    if data is None:
-        return SimpleTableData(key, "Unknown")
-    if isinstance(data, (int, float, str, bool, date, datetime, Enum, aenum.Enum)):
-        return SimpleTableData(key, to_simple_table_data(data))
-    elif isinstance(data, (dict, AsDict)):
-        return DictTableData(key, to_dict_table_data(data))
-    else:
-        raise ValueError(f"Data type `{type(data)}` not supported for conversion to TableData.")
-
-
 def to_simple_table_data(data: Any) -> Any:  # noqa: ANN401
     """Convert data to SimpleTableData."""
     # check data is a simple type, or a wrapper of a simple type
-    simple_data_types = (
-        str,
-        int,
-        float,
-        bool,
-        date,
-        datetime,
-    )
+    simple_data_types = util.simple_table_types
     if isinstance(data, simple_data_types):
         return data
     elif isinstance(data, MaybeUnknown) and isinstance(data.data, simple_data_types):
         return data.data
-    elif isinstance(data, Enum):
-        return data.value
+    elif isinstance(data, (Enum, aenum.Enum)):
+        return data.value  # type: ignore
+    elif isinstance(data, AsSimpleTableData):
+        return data.as_simple_table_data()
     else:
         raise ValueError(
             f"Data type `{type(data)}` not supported for conversion to SimpleTableData."
@@ -190,9 +105,10 @@ class PatientDataModel(QAbstractListModel):
 
     # pylint: disable=invalid-name # overriden names do not conform to snake_case
     patientLoaded = Signal()
-
+    dataChanged = Signal()
     NameRole = Qt.ItemDataRole.UserRole + 1  # role to access the row name
     ValueRole = Qt.ItemDataRole.UserRole + 2  # role to access the row value
+    TypeRole: int = Qt.ItemDataRole.UserRole + 3  # role to access the row type
 
     def __init__(self, patient: Patient | None = None) -> None:
         super().__init__()
@@ -204,7 +120,7 @@ class PatientDataModel(QAbstractListModel):
         self,
         index: QModelIndex | QPersistentModelIndex,
         role: int = Qt.ItemDataRole.DisplayRole,
-    ) -> Optional[TableData] | str:
+    ) -> SimpleTableType | dict | None:
         """Return the data for the given index and role."""
         if not index.isValid():
             return None
@@ -215,7 +131,20 @@ class PatientDataModel(QAbstractListModel):
                 if self._patient is None:
                     return None
                 key = self._keys[index.row()]
-                return get_table_data(key, self._patient.parameters.__dict__[key])
+                patient_parameter = self._patient.parameters.__dict__[key]
+                if (
+                    isinstance(patient_parameter, util.simple_table_types)
+                    or util.resolve_type(type(patient_parameter)) in util.simple_table_types
+                ):
+                    return to_simple_table_data(patient_parameter)
+                return to_dict_table_data(patient_parameter)
+            case self.TypeRole:
+                if self._patient is None:
+                    return None
+                key = self._keys[index.row()]
+                if isinstance(self._patient.parameters.__dict__[key], dict):
+                    return TableDataTypes.DICT.value
+                return TableDataTypes.SIMPLE.value
             case _:
                 return None
 
@@ -228,6 +157,7 @@ class PatientDataModel(QAbstractListModel):
         roles = super().roleNames()
         roles[self.NameRole] = QByteArray(b"name")
         roles[self.ValueRole] = QByteArray(b"value")
+        roles[self.TypeRole] = QByteArray(b"type")
         return roles
 
     def load_patient(self, patient: Patient) -> None:
@@ -249,7 +179,7 @@ class PatientDataModel(QAbstractListModel):
         field_value = self.patient_props.__getattribute__(field)()
         return str(field_value)
 
-    @Property(str)  # type: ignore
+    @Property(str, notify=dataChanged)  # type: ignore
     def name(self) -> str:
         """Qml prop for the patient's name."""
         return self.patient_props.name()  # type: ignore
@@ -489,84 +419,6 @@ class ValidatorBridge(QObject):
             # No validator found, skip validation
             return True
         return validator(input_text)
-
-
-class TableModel(QAbstractTableModel):
-    """Model for displaying the patient data in a table."""
-
-    def __init__(self, parent: QObject | None = None) -> None:
-        super().__init__(parent)
-        self._data = []
-        self._headers = ["Parameter", "Value"]
-
-    def _format_complex_data(self, value: dict | list | tuple | object | None) -> str | list | dict:
-        """Convert Python objects to QML-friendly format."""
-        if hasattr(value, "__dict__"):
-            return {k: self._format_complex_data(v) for k, v in value.__dict__.items()}
-        elif isinstance(value, (list, tuple)):
-            return [self._format_complex_data(v) for v in value]
-        elif isinstance(value, dict):
-            return {k: self._format_complex_data(v) for k, v in value.items()}
-        return str(value)
-
-    def data(
-        self,
-        index: QModelIndex | QPersistentModelIndex,
-        role: int = Qt.ItemDataRole.DisplayRole,
-    ) -> Optional[str] | dict | list:
-        """Return the data for the given index and role."""
-        if not index.isValid():
-            return None
-
-        row = index.row()
-        col = index.column()
-
-        if role == Qt.ItemDataRole.DisplayRole:
-            if col == 0:
-                return self._data[row]["name"]
-            else:
-                value = self._data[row]["value"]
-                return self._format_complex_data(value)
-        elif role == Qt.ItemDataRole.UserRole:  # For type information
-            return self._get_type_role(self._data[row]["name"])
-
-        return None
-
-    def _get_type_role(self, patient_key: str) -> str:
-        """Retrieve the type of the value from the Parameters dataclass."""
-        if "." in patient_key:
-            return self._get_nested_type(patient_key)
-        else:
-            return self._get_direct_type(patient_key)
-
-    def _get_nested_type(self, patient_key: str) -> str:
-        nested_type = patient_key.split(".")
-        parameter_field = Parameters.__dataclass_fields__.get(nested_type[0])
-        if parameter_field is None:
-            raise ValueError(
-                f"Parameter `{nested_type[0]}` not found in nested type `{patient_key}`."
-            )
-        param_type = parameter_field.type
-        for field in nested_type[1:]:
-            if get_origin(param_type) is not None:
-                param_type = get_args(param_type)[0]
-            param_field = param_type.__dataclass_fields__.get(field)
-            if param_field is None:
-                raise ValueError(f"Parameter `{field}` not found in nested type `{nested_type}`.")
-            param_type = param_field.type
-        return resolve_type(param_type)
-
-    def _get_direct_type(self, patient_key: str) -> str:
-        parameter_field = Parameters.__dataclass_fields__.get(patient_key)
-        if parameter_field is None:
-            raise ValueError(f"Parameter `{patient_key}` not found in Parameters dataclass.")
-        return resolve_type(parameter_field.type)
-
-    def set_data(self, patient_data: Dict[str, Any]) -> None:
-        """Set the model data directly from patient data."""
-        self.beginResetModel()
-        self._data = [{"name": key, "value": value} for key, value in patient_data.items()]
-        self.endResetModel()
 
 
 class LogModel(QAbstractListModel):
