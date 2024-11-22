@@ -6,60 +6,25 @@ Rectangle {
     id: tableRow
 
     property string name: ""
-    property var value: ""
-    property color goodColor: "#000000"
+    property var data: undefined
+    property color goodColor: "#18000000"
     property color badColor: "#FF0000"
     property bool isValid: true
-    property string dataType: "text"
 
-    property var validateText: function(text) {
-        // Add validation logic for simple types
-        return true
-    }
 
     width: parent.width
     height: calculateHeight()
     
     function calculateHeight() {
         // Adjust height based on complex content
-        return typeof value === 'object' ? 100 : 50
+        return data.fieldType === "Dict" ? 100 : 50
     }
 
     function formatComplexData(data) {
-        let lines = []
-        if (typeof data === 'object') {
-            // Handle special medical data types
-            if (data.hasOwnProperty('as_value_list')) {
-                return [{
-                    label: name,
-                    text: data.as_value_list().join(", ")
-                }]
-            }
-            
-            // Recursively handle nested objects
-            for (let key in data) {
-                if (typeof data[key] === 'object' && data[key] !== null) {
-                    let nestedData = formatComplexData(data[key])
-                    lines = lines.concat(nestedData.map(item => ({
-                        label: `${key}.${item.label}`,
-                        text: item.text
-                    })))
-                } else {
-                    lines.push({
-                        label: key,
-                        text: data[key]?.toString() || "N/A"
-                    })
-                }
-            }
-        }
-        return lines
+        // Format complex data for display
+        return []
     }
 
-    function validateComplexData(data) {
-        // Add validation for complex types
-        if (!data) return false
-        return true // Add specific validation logic
-    }
 
     RowLayout {
         anchors.fill: parent
@@ -78,13 +43,13 @@ Rectangle {
             Layout.fillHeight: true
 
             sourceComponent: {
-                if (typeof value === 'object' && !Array.isArray(value)) {
+                if (tableRow.data.fieldType === "Dict") {
                     return complexTypeComponent
                 }
                 return simpleValueComponent
             }
 
-            property var value: tableRow.value
+            property var value: tableRow.data
         }
     }
 
@@ -92,23 +57,23 @@ Rectangle {
         id: simpleValueComponent
         TableCell {
             editable: true
-            text: valueLoader.value
+            text: tableRow.data.value
             color: tableRow.isValid ? tableRow.goodColor : tableRow.badColor
-            onEditingFinished: {
-                if (tableRow.validateText(text)) {
-                    tableRow.isValid = true
-                } else {
-                    console.log("Validation failed: " + tableRow.name)
-                    tableRow.isValid = false
-                }
+            onEditingFinished: {}
+            
+            Component.onCompleted: {
+                
+                console.log("Simple value: " + typeof valueLoader.data.value,)
+                
             }
+            
         }
     }
 
     Component {
         id: complexTypeComponent
         MultiLineCell {
-            lines: formatComplexData(valueLoader.value)
+            lines: formatComplexData(valueLoader.value.data)
             editable: true
             color: tableRow.isValid ? tableRow.goodColor : tableRow.badColor
             onEditingFinished: {

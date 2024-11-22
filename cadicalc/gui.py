@@ -44,14 +44,18 @@ def _get_nested_type(patient_key: str) -> str:
     nested_type = patient_key.split(".")
     parameter_field = Parameters.__dataclass_fields__.get(nested_type[0])
     if parameter_field is None:
-        raise ValueError(f"Parameter `{nested_type[0]}` not found in nested type `{patient_key}`.")
+        raise ValueError(
+            f"Parameter `{nested_type[0]}` not found in nested type `{patient_key}`."
+        )
     param_type = parameter_field.type
     for field in nested_type[1:]:
         if get_origin(param_type) is not None:
             param_type = get_args(param_type)[0]
         param_field = param_type.__dataclass_fields__.get(field)
         if param_field is None:
-            raise ValueError(f"Parameter `{field}` not found in nested type `{nested_type}`.")
+            raise ValueError(
+                f"Parameter `{field}` not found in nested type `{nested_type}`."
+            )
         param_type = param_field.type
     return resolve_type(param_type)
 
@@ -59,7 +63,9 @@ def _get_nested_type(patient_key: str) -> str:
 def _get_direct_type(patient_key: str) -> str:
     parameter_field = Parameters.__dataclass_fields__.get(patient_key)
     if parameter_field is None:
-        raise ValueError(f"Parameter `{patient_key}` not found in Parameters dataclass.")
+        raise ValueError(
+            f"Parameter `{patient_key}` not found in Parameters dataclass."
+        )
     return resolve_type(parameter_field.type)
 
 
@@ -87,6 +93,8 @@ class TableData(QObject):
 class SimpleTableData(TableData):
     """Simple table data with a name and value."""
 
+    valueChanged = Signal()
+
     def __init__(self, name: str, value: str) -> None:
         super().__init__()
         self._name = name
@@ -97,12 +105,12 @@ class SimpleTableData(TableData):
         """The name of the Data field."""
         return self._name
 
-    @Property(str)  # type: ignore
+    @Property(str, notify=valueChanged)  # type: ignore
     def value(self) -> str:
         """The value of the Data field."""
         return self._value
 
-    @Property(str)  # type: ignore
+    @Property(str, notify=valueChanged)  # type: ignore
     def fieldType(self) -> str:
         """The type of the Data field."""
         return TableDataTypes.SIMPLE.value
@@ -111,12 +119,14 @@ class SimpleTableData(TableData):
 class DictTableData(TableData):
     """Table data from a dictionary of values."""
 
+    valueChanged = Signal()
+
     def __init__(self, name: str, data: dict[str, Any]) -> None:
         super().__init__()
         self._name = name
         self._data = data
 
-    @Property(dict)  # type: ignore
+    @Property(dict, notify=valueChanged)  # type: ignore
     def data(self) -> dict[str, Any]:
         """The data to be displayed in the table."""
         return self._data
@@ -126,7 +136,7 @@ class DictTableData(TableData):
         """The name of the Data field."""
         return self._name
 
-    @Property(str)  # type: ignore
+    @Property(str, notify=valueChanged)  # type: ignore
     def fieldType(self) -> str:
         """The type of the Data field."""
         return TableDataTypes.DICT.value
@@ -145,7 +155,9 @@ def get_table_data(key: str, data: Any) -> TableData:  # noqa: ANN401
     elif isinstance(data, (dict, AsDict)):
         return DictTableData(key, to_dict_table_data(data))
     else:
-        raise ValueError(f"Data type `{type(data)}` not supported for conversion to TableData.")
+        raise ValueError(
+            f"Data type `{type(data)}` not supported for conversion to TableData."
+        )
 
 
 def to_simple_table_data(data: Any) -> Any:  # noqa: ANN401
@@ -181,7 +193,9 @@ def to_dict_table_data(data: Any) -> Any:  # noqa: ANN401
     elif isinstance(data, AsDict):
         return data.as_dict()
     else:
-        raise ValueError(f"Data type `{type(data)}` not supported for conversion to DictTableData.")
+        raise ValueError(
+            f"Data type `{type(data)}` not supported for conversion to DictTableData."
+        )
 
 
 # TODO refactor and move to gui module
@@ -190,7 +204,6 @@ class PatientDataModel(QAbstractListModel):
 
     # pylint: disable=invalid-name # overriden names do not conform to snake_case
     patientLoaded = Signal()
-
     NameRole = Qt.ItemDataRole.UserRole + 1  # role to access the row name
     ValueRole = Qt.ItemDataRole.UserRole + 2  # role to access the row value
 
@@ -219,7 +232,9 @@ class PatientDataModel(QAbstractListModel):
             case _:
                 return None
 
-    def rowCount(self, parent: QModelIndex | QPersistentModelIndex | None = None) -> int:
+    def rowCount(
+        self, parent: QModelIndex | QPersistentModelIndex | None = None
+    ) -> int:
         """Return the number of rows in the model."""
         return len(self._keys)
 
@@ -338,11 +353,15 @@ class MainBridge(QObject):
         if isinstance(patient, OSError):
             logging.error("Failed to load patient data: %s", patient)
             return
-        resource.ResourceManager.instance().add_resource("data/patient", resource.Resource(patient))
+        resource.ResourceManager.instance().add_resource(
+            "data/patient", resource.Resource(patient)
+        )
         patient_data_model: object | None = resource.ResourceManager.instance()[
             "data/patientDataModel"
         ]
-        if patient_data_model is not None and isinstance(patient_data_model, PatientDataModel):
+        if patient_data_model is not None and isinstance(
+            patient_data_model, PatientDataModel
+        ):
             patient_data_model.load_patient(patient)
 
     @Slot()
@@ -499,7 +518,9 @@ class TableModel(QAbstractTableModel):
         self._data = []
         self._headers = ["Parameter", "Value"]
 
-    def _format_complex_data(self, value: dict | list | tuple | object | None) -> str | list | dict:
+    def _format_complex_data(
+        self, value: dict | list | tuple | object | None
+    ) -> str | list | dict:
         """Convert Python objects to QML-friendly format."""
         if hasattr(value, "__dict__"):
             return {k: self._format_complex_data(v) for k, v in value.__dict__.items()}
@@ -552,20 +573,26 @@ class TableModel(QAbstractTableModel):
                 param_type = get_args(param_type)[0]
             param_field = param_type.__dataclass_fields__.get(field)
             if param_field is None:
-                raise ValueError(f"Parameter `{field}` not found in nested type `{nested_type}`.")
+                raise ValueError(
+                    f"Parameter `{field}` not found in nested type `{nested_type}`."
+                )
             param_type = param_field.type
         return resolve_type(param_type)
 
     def _get_direct_type(self, patient_key: str) -> str:
         parameter_field = Parameters.__dataclass_fields__.get(patient_key)
         if parameter_field is None:
-            raise ValueError(f"Parameter `{patient_key}` not found in Parameters dataclass.")
+            raise ValueError(
+                f"Parameter `{patient_key}` not found in Parameters dataclass."
+            )
         return resolve_type(parameter_field.type)
 
     def set_data(self, patient_data: Dict[str, Any]) -> None:
         """Set the model data directly from patient data."""
         self.beginResetModel()
-        self._data = [{"name": key, "value": value} for key, value in patient_data.items()]
+        self._data = [
+            {"name": key, "value": value} for key, value in patient_data.items()
+        ]
         self.endResetModel()
 
 
@@ -593,7 +620,9 @@ class LogModel(QAbstractListModel):
             return self._data[index.row()][0]
         return None
 
-    def rowCount(self, parent: Optional[QModelIndex | QPersistentModelIndex] = None) -> int:
+    def rowCount(
+        self, parent: Optional[QModelIndex | QPersistentModelIndex] = None
+    ) -> int:
         """Return the number of rows in the model."""
         return len(self._data)
 

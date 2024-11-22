@@ -26,13 +26,16 @@ Rectangle {
 
                     TableRow {
                         id: tableRow
-
                         width: parent.width
                         height: parent.height
                         name: model.name
-                        value: model.value
-                        dataType: model.type.toString()
+                        data: model.value
                     }
+                    
+                    Component.onCompleted: {
+                        console.log("Table row: " + model.name + " " + model.value)
+                    }
+                    
                 }
             }
         }

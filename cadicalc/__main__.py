@@ -14,7 +14,7 @@ from typing import Callable, Never, TypeVar
 
 import ujson
 from PySide6.QtGui import QGuiApplication
-from PySide6.QtQml import QQmlApplicationEngine
+from PySide6.QtQml import QQmlApplicationEngine, qmlRegisterType
 
 from . import gui, resource
 from .config import Config, read_config
@@ -113,6 +113,8 @@ def run_cadicalc(config: Config) -> Never:
 
     bridges = create_gui_bridges()
     register_qml_context_properties(engine, bridges, log_model)
+
+    qmlRegisterType(gui.TableData, "cadicalc/gui/gui.py", 1, 0, "TableData")
 
     rm = resource.ResourceManager.instance()
     rm.add_resource("data/patientDataModel", resource.Resource(bridges[3]))  # patient_data_model
