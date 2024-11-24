@@ -111,8 +111,6 @@ def run_cadicalc(config: Config) -> Never:
     bridges = create_gui_bridges()
     register_qml_context_properties(engine, bridges, log_model)
 
-    qmlRegisterType(gui.TableData, "cadicalc/gui/gui.py", 1, 0, "TableData")
-
     rm = resource.ResourceManager.instance()
     rm.add_resource("data/patientDataModel", resource.Resource(bridges[3]))  # patient_data_model
     from . import file
