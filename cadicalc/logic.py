@@ -47,7 +47,7 @@ def chf_from_parameters(params: Parameters) -> bool:
     return params.lvef < 40 or hi.nyha_stage in [3, 4] or hi.treatment_in_hospital.data
 
 
-def chads_vasc(_patient: patient.Patient) -> Score:  # noqa: C901
+def chads_vasc(_patient: patient.Patient) -> Score:
     """Calculate the CHA₂DS₂-VASc score.
 
     chest 2010; 137(2):263-272 https://doi.org/10.1378/chest.09-1584

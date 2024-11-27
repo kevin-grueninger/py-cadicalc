@@ -7,8 +7,7 @@ Rectangle {
 
     property string name: ""
     property var value: null
-    property color goodColor: "#000000"
-    property color badColor: "#FF0000"
+    property string type: "Simple"
     property bool isValid: true
 
     function validateText(text) {
@@ -17,18 +16,15 @@ Rectangle {
     }
 
     width: parent.width
-    height: calculateHeight()
+    height: 50
     
-    function calculateHeight() {
-        // Adjust height based on complex content
-        return data.fieldType === "Dict" ? 100 : 50
+    
+    function validateComplexData(argument) {
+        // Add validation logic for complex types
+        return true
     }
 
-    function formatComplexData(data) {
-        // Format complex data for display
-        return []
-    }
-
+    
 
     RowLayout {
         anchors.fill: parent
@@ -36,9 +32,9 @@ Rectangle {
 
         TableCell {
             Layout.preferredWidth: parent.width * 0.4
-            text: name
-            color: tableRow.isValid ? tableRow.goodColor : tableRow.badColor
+            text: tableRow.name
             editable: false
+            fontBold: true
         }
 
         Loader {
@@ -47,14 +43,13 @@ Rectangle {
             Layout.fillHeight: true
 
             sourceComponent: {
-                console.log("Value type: " + typeof value)
-                if (typeof value === 'object' && !Array.isArray(value)) {
+                if (tableRow.type === "Dict") {
                     return complexTypeComponent
                 }
                 return simpleValueComponent
             }
 
-            property var value: tableRow.data
+            property var value: tableRow.value
         }
     }
 
@@ -62,28 +57,27 @@ Rectangle {
         id: simpleValueComponent
         TableCell {
             editable: true
-            text: valueLoader.value.toString()
-            color: tableRow.isValid ? tableRow.goodColor : tableRow.badColor
+            text: valueLoader.value  ? valueLoader.value : "No"
             onEditingFinished: {}
-            
             Component.onCompleted: {
-                
-                console.log("Simple value: " + typeof valueLoader.data.value,)
-                
+                tableRow.height = 50
             }
-            
         }
     }
 
     Component {
         id: complexTypeComponent
         MultiLineCell {
-            lines: tableRow.formatComplexData(valueLoader.value)
+            value : valueLoader.value // valueLoader.value is a dictionary
             editable: true
-            color: tableRow.isValid ? tableRow.goodColor : tableRow.badColor
             onEditingFinished: {
                 tableRow.isValid = tableRow.validateComplexData(valueLoader.value)
             }
+            
+            Component.onCompleted: {
+                tableRow.height = 50
+            }
+            
         }
     }
 }

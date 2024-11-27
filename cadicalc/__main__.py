@@ -14,7 +14,7 @@ from typing import Callable, Never, TypeVar
 
 import ujson
 from PySide6.QtGui import QGuiApplication
-from PySide6.QtQml import QQmlApplicationEngine, qmlRegisterType
+from PySide6.QtQml import QQmlApplicationEngine
 
 from . import gui, resource
 from .config import Config, read_config

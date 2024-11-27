@@ -13,7 +13,7 @@ requires-python = ">= 3.12"
 description = "Calculator and GUI for Cardiovascular risk scores"
 authors = [{ name = "Kevin Grüninger" }]
 dependencies = [
-    "pyside6==6.7.0",
+    "pyside6==6.8.0.2",
     "pandas==2.2.2",
     "openpyxl==3.1.5",
     "tomlkit==0.13.2",
@@ -28,9 +28,9 @@ dependencies = [
 dev = [
     "build==1.2.2.post1",
     "black==24.8.0",
-    "ruff==0.7.0",
-    "pytest==8.3.2",
-    "pytest-cov==5.0.0",
+    "ruff==0.8.0",
+    "pytest==8.3.3",
+    "pytest-cov==6.0.0",
     "mypy==1.11.2",
     "pre-commit==4.0.1",
     "pytest-qt==4.4.0",

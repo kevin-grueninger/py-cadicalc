@@ -6,15 +6,14 @@ Rectangle {
 
     property string text: ""
     property bool editable: false
-
     property var onEditingFinished: textInput.editingFinished
     property var onTextChanged: textInput.textChanged
     property var textColor: textInput.color
+    property bool fontBold: false
 
-    color: "#0000FF"
+
     border.color: "#000000"
     border.width: 3
-
     MouseArea {
         anchors.fill: parent
         hoverEnabled: true
@@ -24,7 +23,7 @@ Rectangle {
 
             anchors.fill: parent
             hoverEnabled: true
-            onEntered: cell.color = "#FF0000"
+            onEntered: cell.color = "#6c4b4b"
             onExited: cell.color = "#0000FF"
             onClicked: {
                 if (cell.editable)
@@ -42,6 +41,7 @@ Rectangle {
                 visible: cell.editable
                 selectByMouse: true // Make text selectable
                 color: color
+                font.bold: cell.fontBold
             }
 
             Text {
@@ -52,6 +52,7 @@ Rectangle {
                 anchors.margins: 1
                 anchors.verticalCenter: parent.verticalCenter
                 visible: !cell.editable
+                font.bold: cell.fontBold
             }
 
         }

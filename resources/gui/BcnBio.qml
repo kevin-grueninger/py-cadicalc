@@ -5,20 +5,11 @@ Rectangle {
     width: 400
     height: 300
 
-    Column {
-        spacing: 10
-        anchors.centerIn: parent
-
-        Text {
-            id: scoreLabel
-            text: "BCN-BIO Score: "
-        }
-
-        Button {
-            text: "Calculate"
-            onClicked: {
-                bcnBioBridge.calculateScore();
-            }
+    Button {
+        text: "BCN-BIO Score"
+        onClicked: {
+            bcnBioBridge.calculateScore();
         }
     }
+
 }

@@ -2,7 +2,6 @@
 
 import QtQuick 2.15
 import QtQuick.Controls 2.15
-import QtQuick.Layouts 1.15
 
 Rectangle {
     id: table
@@ -15,6 +14,7 @@ Rectangle {
 
         Column {
             width: parent.width
+            height: parent.height
 
             Repeater {
                 id: patientRepeater
@@ -26,19 +26,20 @@ Rectangle {
 
                     TableRow {
                         id: tableRow
+
                         width: parent.width
-                        height: parent.height
+                        // height: parent.height
                         name: model.name
                         value: model.value
-                        dataType: model.type
+                        type: model.type
                     }
-                    
-                    Component.onCompleted: {
-                        console.log("Table row: " + model.name + " " + model.value)
-                    }
-                    
+
                 }
+
             }
+
         }
+
     }
+
 }

@@ -5,7 +5,7 @@ import logging
 from dataclasses import Field, dataclass, field
 from datetime import date, datetime
 from enum import Enum
-from types import UnionType
+from types import NoneType, UnionType
 from typing import Any, Generic, TypeVar, Union, get_args, get_origin
 
 import aenum
@@ -21,8 +21,8 @@ class AsDict:
         return self.__dict__
 
 
-SimpleTableType = Union[str, int, float, bool, date, datetime, Enum, aenum.Enum]
-simple_table_types = (str, int, float, bool, date, datetime, Enum, aenum.Enum)
+SimpleTableType = Union[str, int, float, bool, date, datetime, Enum, aenum.Enum, NoneType]
+simple_table_types = (str, int, float, bool, date, datetime, Enum, aenum.Enum, NoneType)
 
 
 class AsSimpleTableData:
