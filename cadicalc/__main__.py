@@ -51,6 +51,7 @@ def create_gui_bridges() -> tuple:
         gui.Smart2Bridge(),
         gui.CreatePatientBridge(),
         gui.ValidatorBridge(),
+        gui.TranslationBridge(),
     )
 
 
@@ -80,6 +81,7 @@ def register_qml_context_properties(
         smart2_bridge,
         create_patient_bridge,
         validator_bridge,
+        translation_bridge,
     ) = bridges
 
     context_properties = {
@@ -94,6 +96,7 @@ def register_qml_context_properties(
         "smart2Bridge": smart2_bridge,
         "createPatientBridge": create_patient_bridge,
         "validatorBridge": validator_bridge,
+        "translate": translation_bridge,
     }
 
     for name, bridge in context_properties.items():

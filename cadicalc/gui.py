@@ -27,7 +27,7 @@ from PySide6.QtCore import (
 
 from cadicalc.medical_data import Dob
 
-from . import file, logic, parameters, patient, resource, util
+from . import file, logic, parameters, patient, resource, translate, util
 from .parameters import Parameters
 from .patient import Patient
 from .util import AsDict, MaybeUnknown, SimpleTableType, resolve_type
@@ -171,7 +171,9 @@ class PatientDataModel(QAbstractListModel):
             return None
         match role:
             case self.NameRole:
-                return self._keys[index.row()]
+                return translate.translate_by_key(
+                    self._keys[index.row()], translate.Language.German
+                )
             case self.ValueRole:
                 if self._patient is None:
                     return None
@@ -496,3 +498,17 @@ class LogModel(QAbstractListModel):
         roles[self.LogRole] = QByteArray(b"text")
         roles[Qt.ItemDataRole.UserRole + 2] = QByteArray(b"type")
         return roles
+
+
+class TranslationBridge(QObject):
+    """The bridge for translating text."""
+
+    @Slot(str, result=str)
+    def tr(self, key: str) -> str:
+        """Translate the text based on the key."""
+        return translate.translate_text(key, translate.Language.German)
+
+    @Slot(str, result=str)
+    def key(self, key: str) -> str:
+        """Return the key."""
+        return translate.translate_by_key(key)

@@ -21,11 +21,11 @@ __all__ = [
     "country",
     "file",
     "graph",
+    "gui",
     "logic",
     "medical_data",
     "parameters",
     "patient",
-    "util",
     "resource",
-    "gui",
+    "util",
 ]
