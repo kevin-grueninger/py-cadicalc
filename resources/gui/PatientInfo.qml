@@ -13,10 +13,10 @@ Rectangle {
     function loadPatientData() {
         if (patient.is_loaded) {
             patientLoader.sourceComponent = patientInfoComponent;
-            patientLoader.item.name = "Name: " + patient.name;
-            patientLoader.item.age = "Age: " + patient.get_field("age");
-            patientLoader.item.gender = "Sex: " + patient.get_field("sex");
-            patientLoader.item.dob = "Date of Birth: " + patient.dob;
+            patientLoader.item.name =   "Name" + ": " + patient.name;
+            patientLoader.item.age =    "Age" + ": " + patient.get_field("age");
+            patientLoader.item.gender = "Sex" + ": " + patient.get_field("sex");
+            patientLoader.item.dob =    "Date of Birth: " + patient.dob;
             patientLoader.item.weight = "Weight: " + patient.get_field("weight");
         } else {
             patientLoader.sourceComponent = emptyPatientComponent;
@@ -66,32 +66,32 @@ Rectangle {
             Text {
                 id: patientName
 
-                text: "Name: "
+                text: translate.tr("Name") + ": "
                 font.bold: true
             }
 
             Text {
                 id: patientAge
 
-                text: "Age: "
+                text: translate.tr("Age") + ": "
             }
 
             Text {
                 id: patientGender
 
-                text: "Gender: "
+                text: translate.tr("Gender") + ": "
             }
 
             Text {
                 id: patientDob
 
-                text: "Date of Birth: "
+                text: translate.tr("Date of Birth") + ": "
             }
 
             Text {
                 id: patientWeight
 
-                text: "Weight: "
+                text: translate.tr("Weight") + ": "
             }
 
             RowLayout {

@@ -83,7 +83,7 @@ ApplicationWindow {
     FileDialog {
         id: openDialog
 
-        title: "Open File"
+        title: translate.tr("Open File")
         nameFilters: ["Patient toml (*.toml)", "Patient xslx (*.xlsx)"]
         onAccepted: {
             mainBridge.load_file(selectedFile);
@@ -93,7 +93,7 @@ ApplicationWindow {
     FileDialog {
         id: saveDialog
 
-        title: "Save File"
+        title: translate.tr("Save File")
         nameFilters: ["Patient toml (*.toml)", "Patient xslx (*.xlsx)"]
         onAccepted: {
             mainBridge.save_file(selectedFile);
@@ -103,45 +103,45 @@ ApplicationWindow {
 
     menuBar: MenuBar {
         Menu {
-            title: "File"
+            title: translate.tr("File")
 
             MenuItem {
-                text: "Save"
+                text: translate.tr("Save")
                 onTriggered: {
                     saveDialog.open();
                 }
             }
 
             MenuItem {
-                text: "Load"
+                text: translate.tr("Load")
                 onTriggered: {
                     openDialog.open();
                 }
             }
 
             MenuItem {
-                text: "Create New Patient"
+                text: translate.tr("Create New Patient")
                 onTriggered: {
                     patientLoader.source = "CreatePatient.qml";
                 }
             }
 
             MenuItem {
-                text: "Close File"
+                text: translate.tr("Close File")
                 onTriggered: {
                     mainBridge.close_file();
                 }
             }
 
             MenuItem {
-                text: "Print"
+                text: translate.tr("Print")
                 onTriggered: {
                     mainBridge.print_file();
                 }
             }
 
             MenuItem {
-                text: "Exit"
+                text: translate.tr("Exit")
                 onTriggered: {
                     mainBridge.exit();
                 }
@@ -150,12 +150,12 @@ ApplicationWindow {
         }
 
         Menu {
-            title: "Settings"
+            title: translate.tr("Settings")
 
             MenuItem {
                 // Implement Settings Submenu functionality
 
-                text: "Settings Submenu"
+                text: translate.tr("Settings Submenu")
                 onTriggered: {
                 }
             }
@@ -163,12 +163,12 @@ ApplicationWindow {
         }
 
         Menu {
-            title: "Help"
+            title: translate.tr("Help")
 
             MenuItem {
                 // Implement Help Page functionality
 
-                text: "Help Page"
+                text: translate.tr("Help Page")
                 onTriggered: {
                 }
             }
@@ -176,7 +176,7 @@ ApplicationWindow {
             MenuItem {
                 // Implement About Page functionality
 
-                text: "About"
+                text: translate.tr("About")
                 onTriggered: {
                 }
             }

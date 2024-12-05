@@ -1,5 +1,6 @@
 """Functions for translating text and keys."""
 
+import logging
 from dataclasses import dataclass
 from enum import Enum
 from functools import lru_cache as cache
@@ -28,9 +29,15 @@ class TranslationTable:
             key, language = item, Language.English
         else:
             key, language = item
+            if key is None:
+                raise ValueError("Key must not be None.")
         if self._table is None:
             raise RuntimeError("Translation table not loaded.")
-        return self._table[language.value][key]
+        translated_text = self._table[language.value].get(key)
+        if translated_text is None:
+            logging.error("Translation not found for key `%s` in language `%s`", key, language)
+            return key
+        return translated_text
 
     def search_key(self, key: str, language: Language = Language.English) -> dict:
         if self._table is None:

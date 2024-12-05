@@ -16,7 +16,7 @@ ScrollView {
         anchors.centerIn: parent
 
         Text {
-            text: "Create a new patient"
+            text: translate.tr("Create a new patient")
             font.pixelSize: 20
         }
 
