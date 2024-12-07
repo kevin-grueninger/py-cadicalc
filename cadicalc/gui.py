@@ -171,9 +171,7 @@ class PatientDataModel(QAbstractListModel):
             return None
         match role:
             case self.NameRole:
-                return translate.translate_by_key(
-                    self._keys[index.row()], translate.Language.German
-                )
+                return translate.translate_by_key(f"k_{self._keys[index.row()]}")
             case self.ValueRole:
                 if self._patient is None:
                     return None
@@ -506,9 +504,9 @@ class TranslationBridge(QObject):
     @Slot(str, result=str)
     def tr(self, key: str) -> str:
         """Translate the text based on the key."""
-        return translate.translate_text(key, translate.Language.German)
+        return translate.translate_text(key)
 
     @Slot(str, result=str)
     def key(self, key: str) -> str:
         """Return the key."""
-        return translate.translate_by_key(key)
+        return translate.translate_text(f"k_{key}")

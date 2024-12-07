@@ -13,11 +13,11 @@ Rectangle {
     function loadPatientData() {
         if (patient.is_loaded) {
             patientLoader.sourceComponent = patientInfoComponent;
-            patientLoader.item.name =   "Name" + ": " + patient.name;
-            patientLoader.item.age =    "Age" + ": " + patient.get_field("age");
-            patientLoader.item.gender = "Sex" + ": " + patient.get_field("sex");
-            patientLoader.item.dob =    "Date of Birth: " + patient.dob;
-            patientLoader.item.weight = "Weight: " + patient.get_field("weight");
+            patientLoader.item.name = translate.tr("k_name") + ": " + patient.name;
+            patientLoader.item.age = translate.tr("k_age") + ": " + patient.get_field("age");
+            patientLoader.item.gender = translate.tr("k_sex") + ": " + patient.get_field("sex");
+            patientLoader.item.dob = translate.tr("k_dob") + ": " + patient.dob;
+            patientLoader.item.weight = translate.tr("k_weight") + ": " + patient.get_field("weight");
         } else {
             patientLoader.sourceComponent = emptyPatientComponent;
         }
@@ -66,32 +66,32 @@ Rectangle {
             Text {
                 id: patientName
 
-                text: translate.tr("Name") + ": "
+                text: translate.tr("k_name") + ": "
                 font.bold: true
             }
 
             Text {
                 id: patientAge
 
-                text: translate.tr("Age") + ": "
+                text: translate.tr("k_age") + ": "
             }
 
             Text {
                 id: patientGender
 
-                text: translate.tr("Gender") + ": "
+                text: translate.tr("k_gender") + ": "
             }
 
             Text {
                 id: patientDob
 
-                text: translate.tr("Date of Birth") + ": "
+                text: translate.tr("k_dob") + ": "
             }
 
             Text {
                 id: patientWeight
 
-                text: translate.tr("Weight") + ": "
+                text: translate.tr("k_weight") + ": "
             }
 
             RowLayout {
@@ -138,7 +138,7 @@ Rectangle {
             color: "red"
 
             Text {
-                text: "No patient data loaded"
+                text: translate.tr("k_no_patient")
             }
 
         }

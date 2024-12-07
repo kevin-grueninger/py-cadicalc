@@ -57,7 +57,7 @@ Rectangle {
         id: simpleValueComponent
         TableCell {
             editable: true
-            text: valueLoader.value  ? valueLoader.value : "No"
+            text: valueLoader.value  ? valueLoader.value : translate.tr("k_no")
             onEditingFinished: {}
             Component.onCompleted: {
                 tableRow.height = 50

@@ -16,13 +16,13 @@ ScrollView {
         anchors.centerIn: parent
 
         Text {
-            text: translate.tr("Create a new patient")
+            text: translate.tr("k_create_patient")
             font.pixelSize: 20
         }
 
         Column {
             Text {
-                text: "Patient Information"
+                text: translate.tr("k_patient_info")
                 font.pixelSize: 16
             }
 
@@ -50,7 +50,7 @@ ScrollView {
                             width: 300
                             parent: patient_grid
                             Layout.alignment: Qt.AlignRight
-                            placeholderText: "Enter " + modelData
+                            placeholderText: translate.tr("k_enter")+ ": " + modelData
                         }
 
                     }
@@ -63,7 +63,7 @@ ScrollView {
 
         Column {
             Text {
-                text: "Medical Information"
+                text: translate.tr("k_medical_info")
                 font.pixelSize: 16
             }
 
@@ -84,7 +84,7 @@ ScrollView {
                             Layout.fillHeight: true
                             width: 300
                             parent: data_grid
-                            placeholderText: "Enter " + modelData
+                            placeholderText: translate.tr("k_enter") + ": "+ modelData
                         }
 
                         Label {

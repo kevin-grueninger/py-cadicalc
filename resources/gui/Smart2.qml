@@ -15,7 +15,7 @@ Rectangle {
         }
 
         Button {
-            text: translate.tr("Calculate")
+            text: translate.tr("k_calculate")
             onClicked: {
                 smart2Bridge.calculateScore();
             }

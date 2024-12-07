@@ -52,7 +52,7 @@ ApplicationWindow {
                 anchors.left: parent.left
                 width: 100
                 height: 50
-                text: "Patient Info"
+                text: translate.tr("k_patient_info")
                 onClicked: {
                     patientLoader.source = "PatientInfo.qml";
                 }
@@ -83,7 +83,7 @@ ApplicationWindow {
     FileDialog {
         id: openDialog
 
-        title: translate.tr("Open File")
+        title: translate.tr("k_open_file")
         nameFilters: ["Patient toml (*.toml)", "Patient xslx (*.xlsx)"]
         onAccepted: {
             mainBridge.load_file(selectedFile);
@@ -93,7 +93,7 @@ ApplicationWindow {
     FileDialog {
         id: saveDialog
 
-        title: translate.tr("Save File")
+        title: translate.tr("k_save_file")
         nameFilters: ["Patient toml (*.toml)", "Patient xslx (*.xlsx)"]
         onAccepted: {
             mainBridge.save_file(selectedFile);
@@ -103,45 +103,45 @@ ApplicationWindow {
 
     menuBar: MenuBar {
         Menu {
-            title: translate.tr("File")
+            title: translate.tr("k_file")
 
             MenuItem {
-                text: translate.tr("Save")
+                text: translate.tr("k_save")
                 onTriggered: {
                     saveDialog.open();
                 }
             }
 
             MenuItem {
-                text: translate.tr("Load")
+                text: translate.tr("k_open_file")
                 onTriggered: {
                     openDialog.open();
                 }
             }
 
             MenuItem {
-                text: translate.tr("Create New Patient")
+                text: translate.tr("k_create_patient")
                 onTriggered: {
                     patientLoader.source = "CreatePatient.qml";
                 }
             }
 
             MenuItem {
-                text: translate.tr("Close File")
+                text: translate.tr("k_close_file")
                 onTriggered: {
                     mainBridge.close_file();
                 }
             }
 
             MenuItem {
-                text: translate.tr("Print")
+                text: translate.tr("k_print")
                 onTriggered: {
                     mainBridge.print_file();
                 }
             }
 
             MenuItem {
-                text: translate.tr("Exit")
+                text: translate.tr("k_quit")
                 onTriggered: {
                     mainBridge.exit();
                 }
@@ -150,12 +150,12 @@ ApplicationWindow {
         }
 
         Menu {
-            title: translate.tr("Settings")
+            title: translate.tr("k_settings")
 
             MenuItem {
                 // Implement Settings Submenu functionality
 
-                text: translate.tr("Settings Submenu")
+                text: translate.tr("k_settings")
                 onTriggered: {
                 }
             }
@@ -163,12 +163,12 @@ ApplicationWindow {
         }
 
         Menu {
-            title: translate.tr("Help")
+            title: translate.tr("k_help")
 
             MenuItem {
                 // Implement Help Page functionality
 
-                text: translate.tr("Help Page")
+                text: translate.tr("k_help_page")
                 onTriggered: {
                 }
             }
@@ -176,7 +176,7 @@ ApplicationWindow {
             MenuItem {
                 // Implement About Page functionality
 
-                text: translate.tr("About")
+                text: translate.tr("k_about")
                 onTriggered: {
                 }
             }
