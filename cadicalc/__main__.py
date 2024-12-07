@@ -118,7 +118,7 @@ def run_cadicalc(config: Config) -> Never:
     rm.add_resource("data/patientDataModel", resource.Resource(bridges[3]))  # patient_data_model
     from . import file
 
-    bridges[3].load_patient(file.import_patient_data("parameters.toml"))
+    bridges[3].load_patient(file.import_patient_data("parameters.toml"))  # type: ignore
     engine.load(str(rm["gui/main"]))
 
     if not engine.rootObjects():

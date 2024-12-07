@@ -7,6 +7,7 @@ from uuid import uuid4
 
 import cadicalc
 from cadicalc.config import Config
+from cadicalc.translate import Language
 
 
 def test_config_from_dict() -> None:
@@ -22,6 +23,7 @@ def test_config_from_dict() -> None:
         "log_level": "INFO",
         "log_file": "my_log_file.log",
         "parameters_template": None,
+        "language": "en-gb",
     }
     config = cadicalc.config.Config.from_dict(data)
     assert config.default_save_path == "my_save_path"
@@ -31,9 +33,10 @@ def test_config_from_dict() -> None:
     assert not config.debug
     assert config.logging
     assert config.log_path == "my_log_path"
-    assert config.log_level == "INFO"
+    assert config.log_level == cadicalc.config.LoggingLevel.INFO
     assert config.log_file == "my_log_file.log"
     assert config.parameters_template is None
+    assert config.language == Language.English
 
 
 def test_config_from_toml() -> None:
@@ -55,6 +58,8 @@ def test_config_from_toml() -> None:
                 log_path = "cadicalc/logs"
                 log_level = "DEBUG"
                 log_file = "cadicalc.log"
+                "parameters_template": None,
+                language = "en-gb"
                 """
             )
 
@@ -68,9 +73,11 @@ def test_config_from_toml() -> None:
         assert not config.debug
         assert config.logging
         assert config.log_path == "cadicalc/logs"
-        assert config.log_level == "DEBUG"
+        assert config.log_level == cadicalc.config.LoggingLevel.DEBUG
         assert config.log_file == "cadicalc.log"
         assert config.parameters_template is None
+        assert config.language == Language.English
+
     except Exception as e:
         raise e
     finally:
@@ -92,6 +99,7 @@ def test_from_dict() -> None:
         "log_level": "INFO",
         "log_file": "my_log_file.log",
         "parameters_template": None,
+        "language": "en-gb",
     }
     config = cadicalc.config.Config.from_dict(data)
     assert config.default_save_path == "my_save_path"
@@ -101,9 +109,10 @@ def test_from_dict() -> None:
     assert not config.debug
     assert config.logging
     assert config.log_path == "my_log_path"
-    assert config.log_level == "INFO"
+    assert config.log_level == cadicalc.config.LoggingLevel.INFO
     assert config.log_file == "my_log_file.log"
     assert config.parameters_template is None
+    assert config.language == Language.English
 
 
 def test_from_toml() -> None:
@@ -123,6 +132,7 @@ def test_from_toml() -> None:
                 log_path = "cadicalc/logs"
                 log_level = "DEBUG"
                 log_file = "cadicalc.log"
+                language = "de-de"
                 """
             )
 
@@ -136,9 +146,10 @@ def test_from_toml() -> None:
         assert not config.debug
         assert config.logging
         assert config.log_path == "cadicalc/logs"
-        assert config.log_level == "DEBUG"
+        assert config.log_level == cadicalc.config.LoggingLevel.DEBUG
         assert config.log_file == "cadicalc.log"
         assert config.parameters_template is None
+        assert config.language == Language.German
     except Exception as e:
         raise e
     finally:

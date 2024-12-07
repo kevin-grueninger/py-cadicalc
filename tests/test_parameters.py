@@ -1,6 +1,7 @@
 from datetime import date
 
 import pytest
+import tomlkit
 
 from cadicalc.country import Region
 from cadicalc.medical_data import (
@@ -282,7 +283,7 @@ def test_parameters_as_toml():
     )
 
     toml_data = parameters.as_toml()
-    assert toml_data["dob"] == "1990-01-01"
+    assert toml_data["dob"] == tomlkit.date("1990-01-01")
     assert toml_data["sex"] == "Male"
     assert toml_data["region"] == "Europe"
     assert toml_data["height"] == 180
