@@ -160,14 +160,15 @@ if __name__ == "__main__":
     parser.add_argument("--config", type=str, help="Path to the configuration file")
     args = parser.parse_args()
 
-    config: Config
-
     # create config
     conf_file: str = args.config or "config.toml"
-    config = ensure_config(read_config(conf_file))
+    try:
+        config = read_config(conf_file)
+    except (tomllib.TOMLDecodeError, OSError) as error:
+        config = ensure_config(error)
 
     # setup logging level
-    logger.setLevel(config.log_level)
+    logger.setLevel(config.log_level.value) # type: ignore
 
     with resource.ResourceManager.instance() as manager:
         # Register GUI resources
