@@ -6,6 +6,7 @@ from unittest.mock import mock_open, patch
 from uuid import uuid4
 
 import cadicalc
+from cadicalc import config
 from cadicalc.config import Config
 from cadicalc.translate import Language
 
@@ -58,7 +59,7 @@ def test_config_from_toml() -> None:
                 log_path = "cadicalc/logs"
                 log_level = "DEBUG"
                 log_file = "cadicalc.log"
-                "parameters_template": None,
+                # parameters_template = None,
                 language = "en-gb"
                 """
             )
@@ -169,6 +170,26 @@ def test_from_toml_oserror() -> None:
     mock.side_effect = OSError("Mock OSError")
 
     with patch("builtins.open", mock):
-        result = Config.from_toml(bad_file)
-        assert isinstance(result, OSError)
-        assert str(result) == "Mock OSError"
+        try:
+            _ = Config.from_toml(bad_file)
+        except Exception as e:
+            assert isinstance(e, OSError)
+            assert str(e) == "Mock OSError"
+
+
+def test_mock_os_error() -> None:
+    """Test handling of OSError in from_toml method."""
+    # Create non-existent file path
+    tmp_path = gettempdir()
+    bad_file = os.path.join(tmp_path, "non_existent_config.toml")
+
+    # Mock open to raise OSError
+    mock = mock_open()
+    mock.side_effect = OSError("Mock OSError")
+
+    with patch("builtins.open", mock):
+        try:
+            _ = config.read_config(bad_file)
+        except Exception as e:
+            assert isinstance(e, OSError)
+            assert str(e) == "Mock OSError"

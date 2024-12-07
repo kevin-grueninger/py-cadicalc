@@ -43,13 +43,12 @@ def blood_pressure_strategy(draw) -> medical_data.BloodPressure:
 # Strategy for generating valid antiplatelet therapy data
 @st.composite
 def antiplatelet_therapy_strategy(draw) -> medical_data.AntiplateletTherapy:
-    # options are name of the drug, which can be randomly generated as comma-separated value
-    drug_names = draw.st.lists(st.text(min_size=1), min_size=4, max_size=4)
+    # Generate a simple string for each field
     return medical_data.AntiplateletTherapy(
-        aspirin_plus_dual_antiplatelet=draw(st.sampled_from(drug_names)),
-        aspirin_plus_low_dose_doac=draw(st.sampled_from(drug_names)),
-        aspirin=draw(st.sampled_from(drug_names)),
-        marcumar_falithrom=draw(st.sampled_from(drug_names)),
+        aspirin_plus_dual_antiplatelet=draw(st.text(min_size=1, max_size=20)),
+        aspirin_plus_low_dose_doac=draw(st.text(min_size=1, max_size=20)),
+        aspirin=draw(st.text(min_size=1, max_size=20)),
+        marcumar_falithrom=draw(st.text(min_size=1, max_size=20)),
     )
 
 

@@ -4,7 +4,7 @@ import logging
 import tomllib as toml
 from dataclasses import dataclass
 from enum import Enum
-from typing import Any, Literal, Union, get_type_hints
+from typing import Any
 
 from cadicalc.translate import Language
 
@@ -25,10 +25,6 @@ class LoggingLevel(Enum):
     WARNING = "WARNING"
     ERROR = "ERROR"
     CRITICAL = "CRITICAL"
-
-    def from_toml(self, value: str) -> "LoggingLevel":
-        """Return the LoggingLevel from a string."""
-        return LoggingLevel(value)
 
 
 @dataclass
@@ -70,18 +66,24 @@ class Config:
         return Config(**data)
 
     @staticmethod
-    def from_toml(filename: str) -> Union["Config", toml.TOMLDecodeError, OSError]:
-        """Create a Config object from a TOML file."""
+    def from_toml(filename: str) -> "Config":
+        """Create a Config object from a TOML file.
+
+        Args:
+            filename: str: The path to the TOML file.
+
+        Returns:
+            Config: The Config object created from the TOML file.
+
+        Raises:
+            toml.TOMLDecodeError: If the TOML file is invalid.
+            OSError: If the file cannot be read.
+        """
         content: str
-        try:
-            with open(filename, encoding="utf-8") as file:
-                if isinstance(file, OSError):
-                    return file
-                content = file.read()
-            # check valid TOML
-            return Config.from_dict(toml.loads(content))
-        except OSError as error:
-            return error
+        with open(filename, encoding="utf-8") as file:
+            content = file.read()
+        # check valid TOML
+        return Config.from_dict(toml.loads(content))
 
 
 def read_config(filename: str) -> Config | toml.TOMLDecodeError | OSError:
