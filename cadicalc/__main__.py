@@ -197,4 +197,4 @@ if __name__ == "__main__":
 
         _register_validator("Weight", lambda weight: isinstance(weight, int) and 0 < weight < 800)
 
-    run_cadicalc(config)
+    run_cadicalc(config) # type: ignore
