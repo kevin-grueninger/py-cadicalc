@@ -496,3 +496,8 @@ class TranslationBridge(QObject):
     def key(self, key: str) -> str:
         """Return the key."""
         return translate.translate_text(f"k_{key}")
+
+    @Slot(str, result=str)
+    def phrase(self, key: str) -> str:
+        """Return the phrase."""
+        return translate.translate_phrase(f"{key}")

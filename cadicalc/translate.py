@@ -49,6 +49,11 @@ class TranslationTable:
             raise RuntimeError("Translation table not loaded.")
         return self._table["errors"][error][language]
 
+    def search_phrase(self, phrase: str, language: Language = Language.English) -> str:
+        if self._table is None:
+            raise RuntimeError("Translation table not loaded.")
+        return self._table["phrases"][language.value][phrase]
+
     def __len__(self) -> int:
         if self._table is None:
             raise RuntimeError("Translation table not loaded.")
@@ -75,6 +80,7 @@ class TranslationTable:
 
 
 def load_keys() -> dict:
+    """Load the static keys from class definitions."""
     from . import parameters as p
 
     param_keys = {k: {} for k in p.Parameters.__dataclass_fields__}
@@ -118,4 +124,11 @@ def translate_text(text: str, language: Language = Language.English) -> str:
 def translate_by_key(key: str, language: Language = Language.English) -> str:
     with TranslationTable() as tt:
         text = tt[key, language]
+    return text
+
+
+@cache(maxsize=CACHE_SIZE)
+def translate_phrase(phrase: str, language: Language = Language.English) -> str:
+    with TranslationTable() as tt:
+        text = tt.search_phrase(phrase, language)
     return text
