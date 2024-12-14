@@ -14,7 +14,7 @@ from typing import Callable, Never, TypeVar
 
 import ujson
 from PySide6.QtGui import QGuiApplication
-from PySide6.QtQml import QQmlApplicationEngine
+from PySide6.QtQml import QQmlApplicationEngine, qmlRegisterType
 
 from . import gui, resource
 from .config import Config, read_config
@@ -43,7 +43,6 @@ def create_gui_bridges() -> tuple:
     return (
         gui.MainBridge(),
         gui.TopbarBridge(),
-        gui.TableRowBridge(),
         gui.PatientDataModel(),
         gui.ChadsVascBridge(),
         gui.BcnBioBridge(),
@@ -112,11 +111,15 @@ def run_cadicalc(config: Config) -> Never:
     bridges = create_gui_bridges()
     register_qml_context_properties(engine, bridges, log_model)
 
+    # register types
+    qmlRegisterType(gui.ScoreBridge, "Cadicalc", 1, 0, "Score") # type: ignore
+
+
     rm = resource.ResourceManager.instance()
-    rm.add_resource("data/patientDataModel", resource.Resource(bridges[3]))  # patient_data_model
+    rm.add_resource("data/patientDataModel", resource.Resource(bridges[2]))  # patient_data_model
     from . import file
 
-    bridges[3].load_patient(file.import_patient_data("parameters.toml"))  # type: ignore
+    bridges[2].load_patient(file.import_patient_data("parameters.toml"))  # type: ignore
     engine.load(str(rm["gui/main"]))
 
     if not engine.rootObjects():

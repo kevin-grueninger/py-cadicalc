@@ -78,19 +78,19 @@ def chads_vasc(_patient: patient.Patient) -> Score:
     if chf_from_parameters(parameters):
         score += 1
     # hypertension? (1 point)
-    if parameters.arterial_hypertension:
+    if parameters.arterial_hypertension and parameters.arterial_hypertension.data:
         score += 1
     # age >= 75? (1 point)
     if _patient.age() >= 75:
         score += 1
     # diabetes? (1 point)
-    if parameters.diabetis_mellitus:
+    if parameters.diabetis_mellitus and parameters.diabetis_mellitus.data:
         score += 1
     # stroke? (2 points)
-    if parameters.stroke:
+    if parameters.stroke and parameters.stroke.data:
         score += 2
     # vascular disease? (1 point)
-    if parameters.embolic_vascular_occlusion:
+    if parameters.embolic_vascular_occlusion and parameters.embolic_vascular_occlusion.data:
         score += 1
     if 65 >= _patient.age() >= 74:
         score += 1

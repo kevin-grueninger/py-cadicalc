@@ -144,7 +144,24 @@ def to_qt_type(value: Any) -> Any:
     return value
 
 
-# TODO refactor and move to gui module
+class ScoreBridge(QObject):
+    def __init__(self, score: logic.Score) -> None:
+        super().__init__()
+
+        self._score: logic.Score = score
+
+    @Property(int, constant=True)
+    def score(self) -> int:
+        return int(self._score.score)
+
+    @Property(str, constant=True)
+    def grade(self) -> str:
+        return self._score.grade.name
+
+    def __str__(self) -> str:
+        return super().__str__()
+
+
 class PatientDataModel(QAbstractListModel):
     """Model to store patient data."""
 
@@ -160,6 +177,7 @@ class PatientDataModel(QAbstractListModel):
         self._keys = list(patient.parameters.__dict__.keys()) if patient else []
         self._patient = patient
         self.patient_props = self.PatientProps(patient)
+        self._score = None
 
     def data(
         self,
@@ -206,6 +224,7 @@ class PatientDataModel(QAbstractListModel):
         self.beginResetModel()
         self._keys = list(patient.parameters.__dict__.keys()) if patient else []
         self._patient = patient
+        self._score = None
         self.set_props()
         self.endResetModel()
         self.patientLoaded.emit()
@@ -218,6 +237,9 @@ class PatientDataModel(QAbstractListModel):
         if not hasattr(self.patient_props, field):
             raise ValueError(f"Attribute `{field}` not found.")
         field_value = self.patient_props.__getattribute__(field)()
+
+        if isinstance(field_value, (Enum, aenum.Enum)):
+            field_value = field_value.value  # type: ignore
         return str(field_value)
 
     @Property(str, notify=dataChanged)  # type: ignore
@@ -228,16 +250,62 @@ class PatientDataModel(QAbstractListModel):
     @Property(str)  # type: ignore
     def dob(self) -> str:
         """Qml prop for the patient's name."""
-        return str(self.patient_props.dob())  # type: ignore
+        _date: date = self.patient_props.dob()  # type: ignore
+        return str(_date)
 
     @Property(bool)  # type: ignore
     def is_loaded(self) -> bool:
         """Return whether the model has patient data."""
         return self._patient is not None
 
+    @Property(ScoreBridge, notify=dataChanged)  # type: ignore
+    def score(self) -> ScoreBridge:
+        """Return the score of the patient."""
+        return self._score  # type: ignore
+
+    @Slot()
+    def clear_score(self) -> None:
+        """Clear the score of the patient."""
+        self._score = None
+        self.dataChanged.emit()
+
     def set_props(self) -> None:
         """Set the patient properties."""
         self.patient_props = self.PatientProps(self._patient)
+
+    @Slot(result=ScoreBridge)  # type: ignore
+    def calculate_chadsvasc(self) -> ScoreBridge:
+        """Calculate the CHA₂DS₂-VASc score."""
+        if self._patient is None:
+            raise ValueError("No patient data loaded.")
+
+        logging.debug("Calculating CHA₂DS₂-VASc score for patient.")
+
+        try:
+            score = logic.chads_vasc(self._patient)
+            logging.debug("CHA₂DS₂-VASc score calculated: %s", score)
+            self._score = ScoreBridge(score)
+            return self._score
+        except Exception as e:
+            logging.error("Error calculating CHA₂DS₂-VASc score: %s", e)
+            raise
+
+    @Slot(result=ScoreBridge)  # type: ignore
+    def calculate_bcnbio(self) -> ScoreBridge:
+        """Calculate the CHA₂DS₂-VASc score."""
+        if self._patient is None:
+            raise ValueError("No patient data loaded.")
+
+        logging.debug("Calculating BCN-BIO score for patient.")
+
+        try:
+            score = logic.bcn_bio(self._patient)
+            logging.debug("BCN-BIO score calculated: %s", score)
+            self._score = ScoreBridge(score)
+            return self._score
+        except Exception as e:
+            logging.error("Error calculating BCN-BIO score: %s", e)
+            raise
 
     # expose patiend data as properties
     class PatientProps:

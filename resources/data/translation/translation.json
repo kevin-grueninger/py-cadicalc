@@ -85,7 +85,9 @@
         "k_no_patient": "No Patient Loaded",
         "k_patient_info": "Patient Information",
         "k_medical_info": "Medical Information",
-        "k_enter": "Enter"
+        "k_enter": "Enter",
+        "k_score": "Score",
+        "k_grade": "Grade"
     },
     "de-de": {
         "k_no": "Nein",
@@ -173,6 +175,18 @@
         "k_no_patient": "Kein Patient geladen",
         "k_patient_info": "Patienteninformation",
         "k_medical_info": "Medizinische Informationen",
-        "k_enter": "Eingabe"
+        "k_enter": "Eingabe",
+        "k_score": "Score",
+        "k_grade": "Grad"
+    },
+    "phrases": {
+        "en-gb": {
+            "k_button_calc_chadsvasc": "Calculate CHA₂DS₂-VASc",
+            "k_button_calc_bcnbio": "Calculate BCN-BIO",
+            "k_button_calc_smart": "Calculate SMART",
+            "k_button_calc_smart2": "Calculate SMART-2",
+            "k_p_clear_score": "Clear Score",
+            "k_p_patient_data_view": "Patient Data View"
+        }
     }
 }
