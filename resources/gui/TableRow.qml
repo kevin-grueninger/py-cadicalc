@@ -16,15 +16,11 @@ Rectangle {
     }
 
     width: parent.width
-    height: 50
-    
-    
+
     function validateComplexData(argument) {
         // Add validation logic for complex types
         return true
     }
-
-    
 
     RowLayout {
         anchors.fill: parent
@@ -57,7 +53,7 @@ Rectangle {
         id: simpleValueComponent
         TableCell {
             editable: true
-            text: valueLoader.value  ? valueLoader.value : translate.tr("k_no")
+            text: valueLoader.value ? valueLoader.value : translate.tr("k_no")
             onEditingFinished: {}
             Component.onCompleted: {
                 tableRow.height = 50
@@ -68,16 +64,14 @@ Rectangle {
     Component {
         id: complexTypeComponent
         MultiLineCell {
-            value : valueLoader.value // valueLoader.value is a dictionary
+            value: valueLoader.value // valueLoader.value is a dictionary
             editable: true
             onEditingFinished: {
                 tableRow.isValid = tableRow.validateComplexData(valueLoader.value)
             }
-            
             Component.onCompleted: {
-                tableRow.height = 50
+                tableRow.height = Object.keys(valueLoader.value).length * 50 // Adjust as needed
             }
-            
         }
     }
 }

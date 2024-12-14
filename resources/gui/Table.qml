@@ -2,6 +2,7 @@
 
 import QtQuick 2.15
 import QtQuick.Controls 2.15
+import QtQuick.Layouts 1.15
 
 Rectangle {
     id: table
@@ -9,8 +10,32 @@ Rectangle {
     width: parent.width
     height: parent.height
 
+    ColumnLayout {
+        id: title
+
+        anchors.top: parent.top
+        anchors.horizontalCenter: parent.horizontalCenter
+        height: 50
+
+        Text {
+            text: translate.phrase("k_p_patient_data_view")
+            font.bold: true
+            font.pointSize: 18
+        }
+
+        Rectangle {
+            width: parent.width
+            height: 50
+            color: "transparent"
+        }
+
+    }
+
     ScrollView {
-        anchors.fill: parent
+        // anchors.fill: parent
+        anchors.top: title.bottom
+        height: parent.height
+        width: parent.width
 
         Column {
             width: parent.width
@@ -18,17 +43,18 @@ Rectangle {
 
             Repeater {
                 id: patientRepeater
+
                 model: patientDataModel
 
                 delegate: Rectangle {
                     width: parent.width
-                    height: 50
+                    height: tableRow.height
 
                     TableRow {
                         id: tableRow
 
-                        width: parent.width
-                        // height: parent.height
+                        width: table.width
+                        height: parent.height
                         name: model.name
                         value: model.value
                         type: model.type
@@ -36,6 +62,13 @@ Rectangle {
 
                 }
 
+            }
+
+            // Add a Spacer element to create extra space at the bottom
+            Rectangle {
+                width: parent.width
+                height: 200 // Adjust the height as needed
+                color: "transparent"
             }
 
         }

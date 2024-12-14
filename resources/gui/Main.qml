@@ -13,30 +13,19 @@ ApplicationWindow {
     height: 600
     title: "Cadicalc"
 
-    Topbar {
-        id: topBar
-
-        height: 100
-        anchors.top: menuBar.bottom
-        width: mainWindow.width
-    }
-
     Rectangle {
-        // height: parent.height - topBar.height
-
         id: mainContent
 
-        anchors.top: topBar.bottom
         width: parent.width
-        height: parent.height - topBar.height - logConsole.height
-        anchors.centerIn: parent
+        height: parent.height - logConsole.height
 
         Loader {
             id: patientLoader
 
             width: parent.width
             height: parent.height
-            anchors.centerIn: parent
+            anchors.top: parent.top
+            anchors.bottom: buttonBar.top
             source: "PatientInfo.qml"
         }
 

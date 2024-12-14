@@ -9,12 +9,13 @@ Rectangle {
 
     property var patient: patientDataModel
     property alias loaderItem: patientLoader.item
+    property var score: patient.score
 
     function loadPatientData() {
         if (patient.is_loaded) {
             patientLoader.sourceComponent = patientInfoComponent;
             patientLoader.item.name = translate.tr("k_name") + ": " + patient.name;
-            patientLoader.item.age = translate.tr("k_age") + ": " + patient.get_field("age");
+            patientLoader.item.age = translate.tr("k_age") + ": " + String(patient.get_field("age"));
             patientLoader.item.gender = translate.tr("k_sex") + ": " + patient.get_field("sex");
             patientLoader.item.dob = translate.tr("k_dob") + ": " + patient.dob;
             patientLoader.item.weight = translate.tr("k_weight") + ": " + patient.get_field("weight");
@@ -62,6 +63,7 @@ Rectangle {
             property alias weight: patientWeight.text
 
             spacing: 10
+            width: patientInfo.width
 
             Text {
                 id: patientName
@@ -94,30 +96,95 @@ Rectangle {
                 text: translate.tr("k_weight") + ": "
             }
 
-            RowLayout {
-                width: parent.width
-                spacing: 10
+            GridLayout {
+                // width: parent.width
+                // spacing: 10
+                id: scoreButtons
+
                 Layout.fillWidth: true
                 Layout.fillHeight: true
+                anchors.left: parent.left
+                anchors.right: parent.right
+                columns: (parent.width > 768) ? 4 : 1
 
                 Button {
-                    text: "Calculate CHA₂DS₂-VASc"
+                    text: translate.phrase("k_button_calc_chadsvasc")
+                    Layout.fillWidth: true
+                    onClicked: {
+                        var scoreBridge = patient.calculate_chadsvasc();
+                        patientInfo.score = scoreBridge;
+                    }
+                }
+
+                Button {
+                    text: translate.phrase("k_button_calc_bcnbio")
+                    Layout.fillWidth: true
+                    onClicked: {
+                        var scoreBridge = patient.calculate_bcnbio();
+                        patientInfo.score = scoreBridge;
+                    }
+                }
+
+                Button {
+                    text: translate.phrase("k_button_calc_smart")
                     Layout.fillWidth: true
                 }
 
                 Button {
-                    text: "Calculate BCN-BIO"
+                    text: translate.phrase("k_button_calc_smart2")
                     Layout.fillWidth: true
                 }
 
-                Button {
-                    text: "Calculate SMART"
-                    Layout.fillWidth: true
+            }
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                anchors.horizontalCenter: parent.horizontalCenter
+                visible: patientInfo.score != undefined
+
+                RowLayout {
+                    Text {
+                        text: translate.tr("k_score") + ": "
+                        font.bold: true
+                    }
+
+                    Text {
+                        id: score
+
+                        text: patientInfo.score ? String(patientInfo.score.score) : ""
+                    }
+
                 }
 
+                RowLayout {
+                    Text {
+                        text: translate.tr("k_grade") + ": "
+                        font.bold: true
+                    }
+
+                    Text {
+                        id: grade
+
+                        text: patientInfo.score ? String(patientInfo.score.grade) : ""
+                    }
+
+                }
+
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                anchors.horizontalCenter: parent.horizontalCenter
+                visible: patientInfo.score != undefined
+
                 Button {
-                    text: "Calculate SMART-2"
+                    text: translate.phrase("k_p_clear_score")
                     Layout.fillWidth: true
+                    onClicked: {
+                        patient.clear_score();
+                    }
                 }
 
             }

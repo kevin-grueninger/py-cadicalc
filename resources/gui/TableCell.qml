@@ -11,9 +11,9 @@ Rectangle {
     property var textColor: textInput.color
     property bool fontBold: false
 
-
     border.color: "#000000"
     border.width: 3
+
     MouseArea {
         anchors.fill: parent
         hoverEnabled: true
@@ -23,8 +23,6 @@ Rectangle {
 
             anchors.fill: parent
             hoverEnabled: true
-            onEntered: cell.color = "#6c4b4b"
-            onExited: cell.color = "#0000FF"
             onClicked: {
                 if (cell.editable)
                     textInput.forceActiveFocus();
@@ -38,6 +36,7 @@ Rectangle {
                 anchors.left: parent.left
                 anchors.margins: 1
                 anchors.verticalCenter: parent.verticalCenter
+                anchors.fill: parent
                 visible: cell.editable
                 selectByMouse: true // Make text selectable
                 color: color
