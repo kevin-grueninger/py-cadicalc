@@ -348,20 +348,6 @@ class TopbarBridge(QObject):
         logging.debug("Open profile")
 
 
-class TableRowBridge(QObject):
-    """The bridge for the table row containing the patient's test data."""
-
-    @Property(str)  # type: ignore
-    def name(self) -> str:
-        """The name of the test."""  # TODO remove dummy data
-        return "Name"
-
-    @Property(str)  # type: ignore
-    def value(self) -> str:
-        """The value of the test."""  # TODO remove dummy data
-        return "Value"
-
-
 class ChadsVascBridge(QObject):
     """The bridge for the CHA₂DS₂-VASc score."""
 

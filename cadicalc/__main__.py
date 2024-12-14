@@ -73,7 +73,6 @@ def register_qml_context_properties(
     (
         main_bridge,
         topbar_bridge,
-        tablerow_bridge,
         patient_data_model,
         chads_vasc_bridge,
         bcn_bio_bridge,
@@ -88,7 +87,6 @@ def register_qml_context_properties(
         "logModel": log_model,
         "mainBridge": main_bridge,
         "topbarBridge": topbar_bridge,
-        "tableRowBridge": tablerow_bridge,
         "patientDataModel": patient_data_model,
         "chadsVascBridge": chads_vasc_bridge,
         "bcnBioBridge": bcn_bio_bridge,
