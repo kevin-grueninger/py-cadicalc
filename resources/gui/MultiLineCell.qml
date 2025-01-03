@@ -19,19 +19,23 @@ Rectangle {
             if (typeof data[key] === "object") {
                 var sub_result = flatten_dict_to_list(data[key])
                 for (var sub_key in sub_result) {
-                    result[key + "." + sub_key] = sub_result[sub_key]
+                    result[key + "." + data[key][sub_key]] = sub_result[sub_key]
                 }
             } else {
                 result[key] = data[key]
             }
         }
-        return result
+        return Array.toString(result)
     } 
     
 
+    function var_is_object(value) {
+        return typeof x === 'object' && !Array.isArray(x) && x !== null
+    }
+
+
     border.color: "#000000"
     border.width: 1
-    clip: true
 
     ScrollView {
         id: scrollView
@@ -49,33 +53,31 @@ Rectangle {
                 model: Object.keys(cell.value)
                 
                 delegate: Item {
-                    required property string modelData
+                    required property var modelData
                     id: cellRow
                     width: columnLayout.width
                     implicitHeight: rowLayout.implicitHeight
 
+                    property var subValue: {
+                        if (var_is_object(cell.value[cellRow.modelData])) {
+                            return flatten_dict_to_list(cell.value[cellRow.modelData]).toString()
+                        }
+
+                        return cell.value[cellRow.modelData]
+                    }
                     RowLayout {
                         id: rowLayout
                         width: parent.width
                         spacing: 10
-                        
                         Text {
                             Layout.preferredWidth: parent.width * 0.4
                             text: cellRow.modelData || "No Name"
                             font.bold: true
                             elide: Text.ElideRight
                         }
-                        Text {
+                        TextField {
                             Layout.preferredWidth: parent.width * 0.6
-                            text: {
-                                var value = cell.value[cellRow.modelData]
-                                // Handle QJSValue conversion
-                                if (value && value.toString) {
-                                    return value.toString()
-                                }
-                                return "No"
-                            }
-                            wrapMode: Text.WordWrap
+                            text: cellRow.subValue
                         }
                     }
                 }

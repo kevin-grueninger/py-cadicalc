@@ -1,0 +1,83 @@
+{
+    "population": 876,
+    "alive": 565,
+    "deceased": 311,
+    "age_years": {
+        "min": 60.5,
+        "max": 77.2,
+        "average": 70.3
+    },
+    "female": null,
+    "white_race": null,
+    "etiology": {
+        "ischemic_heart_disease": 52.1,
+        "dilated_cardiomyopathy": 9.8,
+        "hypertensive": 9.5,
+        "alcoholic_cardiomyopathy": 5.7,
+        "toxic": 2.5,
+        "valvular": 11.6,
+        "other": 8.8
+    },
+    "hf_duration": {
+        "min": 4.9,
+        "max": 73.8,
+        "average": 27.3
+    },
+    "hf_hospitalizations_previous_month": 59.6,
+    "lvef": 34,
+    "lvef_ge_45": 23.1,
+    "egfr_ml_min": {
+        "min": 29.3,
+        "max": 59.5,
+        "average": 42.4
+    },
+    "bmi": {
+        "min": 24.2,
+        "max": 30.5,
+        "average": 26.9
+    },
+    "nyha_functional_class": {
+        "class_i": 7.2,
+        "class_ii": 65.5,
+        "class_iii": 26.3,
+        "class_iv": 1.0
+    },
+    "hypertension": 61.2,
+    "diabetes_mellitus": 35.8,
+    "cold": 16.9,
+    "sahs": 4.5,
+    "atrial_fibrillation": 16.7,
+    "treatments": {
+        "acei_or_arb": 89.6,
+        "beta_blocker": 87.6,
+        "spironolactone_eplerenone": 39.3,
+        "loop_diuretic": 84.8,
+        "digoxin": 30.7
+    },
+    "crt": 5.4,
+    "icd": 10.5,
+    "sodium_mmol_l": {
+        "min": 137,
+        "max": 142,
+        "average": 139
+    },
+    "hemoglobin_g_dl": {
+        "value": 12.9,
+        "error": 1.8
+    },
+    "nt_probnp_ng_l": {
+        "min": 510,
+        "max": 3012,
+        "average": 1361
+    },
+    "hs_ctn_t_ng_l": {
+        "min": 10.6,
+        "max": 40.6,
+        "average": 22.6
+    },
+    "hs_st2_ng_l": {
+        "min": 30.8,
+        "max": 50.9,
+        "average": 38.1
+    }
+}

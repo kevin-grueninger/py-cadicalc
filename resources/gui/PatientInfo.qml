@@ -105,7 +105,7 @@ Rectangle {
                 Layout.fillHeight: true
                 anchors.left: parent.left
                 anchors.right: parent.right
-                columns: (parent.width > 768) ? 4 : 1
+                columns: (parent.width > 400) ? 4 : 1
 
                 Button {
                     text: translate.phrase("k_button_calc_chadsvasc")

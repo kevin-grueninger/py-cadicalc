@@ -36,20 +36,17 @@ ScrollView {
                 Repeater {
                     model: createPatientBridge.get_patient_fields()
 
-                    delegate: Item {
-                        width: parent.width / 2
-
-                        Label {
+                    delegate: RowLayout {
+                        
+                        Text {
                             width: 300
                             parent: patient_grid
                             text: modelData
-                            Layout.alignment: Qt.AlignLeft
                         }
 
                         TextField {
                             width: 300
                             parent: patient_grid
-                            Layout.alignment: Qt.AlignRight
                             placeholderText: translate.tr("k_enter")+ ": " + modelData
                         }
 
@@ -76,10 +73,11 @@ ScrollView {
                 Repeater {
                     model: createPatientBridge.get_medical_fields()
 
-                    Item {
+                    RowLayout {
                         TextField {
-                            Layout.row: index
-                            Layout.column: 1
+                            
+                            
+
                             Layout.fillWidth: true
                             Layout.fillHeight: true
                             width: 300
@@ -88,8 +86,7 @@ ScrollView {
                         }
 
                         Label {
-                            Layout.row: index
-                            Layout.column: 0
+
                             Layout.fillWidth: true
                             Layout.fillHeight: true
                             width: 300

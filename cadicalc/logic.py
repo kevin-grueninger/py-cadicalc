@@ -258,7 +258,22 @@ def smart(_patient: patient.Patient) -> Score:
 
     http://dx.doi.org/10.1136/heartjnl-2013-303640
     """
+
+    parameters = _patient.parameters
+
+    score = age * (-.0850) + age **2 * .00105
+        + (parameters.sex == Sex.Male) * 0.156
+        + parameters.smoking_status * .262
+        + parameters.diabetis_mellitus * .223
+        + patient.history of coronary artery disease * .140 
+        + history of cerebrovascular disease * .406
+        + history of abdominal aortic aneurism * .558
+        + history of peripheral arterial disease * .283
+        + time since first cv event * .0229
+        - hdl cholesterol * .426
+
     return Score(0, Score.Grade.LOW)  # TODO implement
+
 
 
 def smart2(_patient: patient.Patient) -> Score:

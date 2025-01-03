@@ -13,10 +13,10 @@ from datetime import date
 from typing import Callable, Never, TypeVar
 
 import ujson
-from PySide6.QtGui import QGuiApplication
 from PySide6.QtQml import QQmlApplicationEngine, qmlRegisterType
+from PySide6.QtWidgets import QApplication
 
-from . import gui, resource
+from . import file, graph, gui, resource
 from .config import Config, read_config
 
 T = TypeVar("T")
@@ -51,6 +51,7 @@ def create_gui_bridges() -> tuple:
         gui.CreatePatientBridge(),
         gui.ValidatorBridge(),
         gui.TranslationBridge(),
+        gui.TableModel(),
     )
 
 
@@ -80,6 +81,7 @@ def register_qml_context_properties(
         create_patient_bridge,
         validator_bridge,
         translation_bridge,
+        table_model,
     ) = bridges
 
     context_properties = {
@@ -94,6 +96,7 @@ def register_qml_context_properties(
         "createPatientBridge": create_patient_bridge,
         "validatorBridge": validator_bridge,
         "translate": translation_bridge,
+        "tableModel": table_model,
     }
 
     for name, bridge in context_properties.items():
@@ -102,7 +105,7 @@ def register_qml_context_properties(
 
 def run_cadicalc(config: Config) -> Never:
     """Run the cadicalc application."""
-    app = QGuiApplication(sys.argv)
+    app = QApplication(sys.argv)
     engine = QQmlApplicationEngine()
 
     _, log_model, _ = setup_logging_handler()
@@ -112,15 +115,16 @@ def run_cadicalc(config: Config) -> Never:
     register_qml_context_properties(engine, bridges, log_model)
 
     # register types
-    qmlRegisterType(gui.ScoreBridge, "Cadicalc", 1, 0, "Score") # type: ignore
-
+    qmlRegisterType(gui.ScoreBridge, "Cadicalc", 1, 0, "Score")  # type: ignore
+    qmlRegisterType(graph.BarGraphItem, "Cadicalc", 1, 0, "BarGraph")  # type: ignore
 
     rm = resource.ResourceManager.instance()
     rm.add_resource("data/patientDataModel", resource.Resource(bridges[2]))  # patient_data_model
-    from . import file
 
     bridges[2].load_patient(file.import_patient_data("parameters.toml"))  # type: ignore
     engine.load(str(rm["gui/main"]))
+
+    bridges[-1].load(rm["data/clinical_data"])  # type: ignore
 
     if not engine.rootObjects():
         sys.exit(-1)
@@ -169,7 +173,7 @@ if __name__ == "__main__":
         config = ensure_config(error)
 
     # setup logging level
-    logger.setLevel(config.log_level.value) # type: ignore
+    logger.setLevel(config.log_level.value)  # type: ignore
 
     with resource.ResourceManager.instance() as manager:
         # Register GUI resources
@@ -182,6 +186,13 @@ if __name__ == "__main__":
             .then(resource.later_load_file)
             .then(ujson.loads),
         )
+        manager.add_later(
+            "data/clinical_data",
+            resource.Then(lambda: "resources/data/clinical_data.json")
+            .then(resource.later_load_file)
+            .then(ujson.loads),
+        )
+
         # Register Validators
         manager.add_resource("data/validators", {})  # type: ignore
 
@@ -198,4 +209,4 @@ if __name__ == "__main__":
 
         _register_validator("Weight", lambda weight: isinstance(weight, int) and 0 < weight < 800)
 
-    run_cadicalc(config) # type: ignore
+    run_cadicalc(config)  # type: ignore

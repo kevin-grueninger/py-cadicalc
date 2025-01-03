@@ -6,54 +6,59 @@ Rectangle {
 
     property string text: ""
     property bool editable: false
-    property var onEditingFinished: textInput.editingFinished
-    property var onTextChanged: textInput.textChanged
-    property var textColor: textInput.color
+    // property var onEditingFinished: textInput.editingFinished
+    // property var onTextChanged: textInput.textChanged
+    // property var textColor: textInput.color
     property bool fontBold: false
 
     border.color: "#000000"
-    border.width: 3
+    border.width: 1
 
     MouseArea {
         anchors.fill: parent
         hoverEnabled: true
 
-        MouseArea {
-            id: hoverArea
+        Loader {
+            id: loader
 
+            anchors.left: parent.left
+            anchors.margins: 1
+            anchors.verticalCenter: parent.verticalCenter
             anchors.fill: parent
-            hoverEnabled: true
-            onClicked: {
+            sourceComponent: {
                 if (cell.editable)
-                    textInput.forceActiveFocus();
+                    return textInputComponent;
 
+                return textDisplayComponent;
             }
+        }
 
-            TextField {
-                id: textInput
+    }
 
-                text: cell.text
-                anchors.left: parent.left
-                anchors.margins: 1
-                anchors.verticalCenter: parent.verticalCenter
-                anchors.fill: parent
-                visible: cell.editable
-                selectByMouse: true // Make text selectable
-                color: color
-                font.bold: cell.fontBold
-            }
+    Component {
+        id: textInputComponent
 
-            Text {
-                id: textDisplay
+        TextField {
+            id: textInput
 
-                text: cell.text
-                anchors.left: parent.left
-                anchors.margins: 1
-                anchors.verticalCenter: parent.verticalCenter
-                visible: !cell.editable
-                font.bold: cell.fontBold
-            }
+            text: cell.text
+            visible: cell.editable
+            selectByMouse: true // Make text selectable
+            color: color
+            font.bold: cell.fontBold
+        }
 
+    }
+
+    Component {
+        id: textDisplayComponent
+
+        Text {
+            id: textDisplay
+
+            text: cell.text
+            visible: !cell.editable
+            font.bold: cell.fontBold
         }
 
     }

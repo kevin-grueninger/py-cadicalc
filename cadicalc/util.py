@@ -221,6 +221,12 @@ class Concentration:
     unit: DosageUnitName | None
     time: TimeInterval | None
 
+    def __post_init__(self):
+        if self.unit is None:
+            self.unit = DosageUnitName.g
+        if self.time is None:
+            self.time = TimeInterval.day
+
     def as_toml(self) -> str:
         """Return the concentration as a string for toml serialization."""
         return f"{self.unit} / {self.time}"
@@ -271,6 +277,10 @@ class Drug(AsDict):
     name: str | None
     dosage: Dosage | None
     producer: str | None
+
+    def __post_init__(self):
+        if self.dosage is None:
+            self.dosage = Dosage(Concentration(None, None), 0)
 
     def as_toml(self) -> tomlkit.items.InlineTable:
         """Return the drug as a string for toml serialization."""

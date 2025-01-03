@@ -1,4 +1,4 @@
-// The table view containing the patients test data
+// Generic table using the table model
 
 import QtQuick 2.15
 import QtQuick.Controls 2.15
@@ -6,6 +6,8 @@ import QtQuick.Layouts 1.15
 
 Rectangle {
     id: table
+
+    property var title: null
 
     width: parent.width
     height: parent.height
@@ -15,17 +17,17 @@ Rectangle {
 
         anchors.top: parent.top
         anchors.horizontalCenter: parent.horizontalCenter
-        height: 50
+        height: table.title ? 50 : 0
 
         Text {
-            text: translate.phrase("k_p_patient_data_view")
+            text: table.title
             font.bold: true
-            font.pointSize: 18
+            font.pointSize: 16
         }
 
         Rectangle {
             width: parent.width
-            height: 50
+            height: 30
             color: "transparent"
         }
 
@@ -42,9 +44,9 @@ Rectangle {
             height: parent.height
 
             Repeater {
-                id: patientRepeater
+                id: tableRepeater
 
-                model: patientDataModel
+                model: tableModel
 
                 delegate: Rectangle {
                     width: parent.width
@@ -58,6 +60,7 @@ Rectangle {
                         name: model.name
                         value: model.value
                         type: model.type
+                        editable: false
                     }
 
                 }

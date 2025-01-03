@@ -17,7 +17,7 @@ ApplicationWindow {
         id: mainContent
 
         width: parent.width
-        height: parent.height - logConsole.height
+        height: parent.height - 100
 
         Loader {
             id: patientLoader
@@ -35,26 +35,51 @@ ApplicationWindow {
             color: "lightgrey"
             anchors.bottom: parent.bottom
             width: parent.width
-            height: 50
+            height: parent.width > 400 ? 50 : 150
 
-            Button {
-                anchors.left: parent.left
-                width: 100
-                height: 50
-                text: translate.tr("k_patient_info")
-                onClicked: {
-                    patientLoader.source = "PatientInfo.qml";
-                }
-            }
+            GridLayout {
+                id: buttonGrid
 
-            Button {
-                anchors.right: parent.right
-                width: 100
-                height: 50
-                text: "Patient Data"
-                onClicked: {
-                    patientLoader.source = "Table.qml";
+                anchors.fill: parent
+                columns: parent.width > 400 ? 4 : 1
+                rows: parent.width > 400 ? 1 : 4
+
+                Button {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    text: translate.tr("k_patient_info")
+                    onClicked: {
+                        patientLoader.source = "PatientInfo.qml";
+                    }
                 }
+
+                Button {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    text: translate.phrase("k_p_patient_data")
+                    onClicked: {
+                        patientLoader.source = "PatientTable.qml";
+                    }
+                }
+
+                Button {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    text: translate.phrase("k_p_graph")
+                    onClicked: {
+                        patientLoader.source = "Graph.qml";
+                    }
+                }
+
+                Button {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    text: "Clinical Data"
+                    onClicked: {
+                        patientLoader.sourceComponent = "Table.qml";
+                    }
+                }
+
             }
 
         }
@@ -64,8 +89,9 @@ ApplicationWindow {
     LogConsole {
         id: logConsole
 
-        height: 100
         anchors.bottom: parent.bottom
+        anchors.top: mainContent.bottom
+        anchors.topMargin: 10
         width: mainWindow.width
     }
 

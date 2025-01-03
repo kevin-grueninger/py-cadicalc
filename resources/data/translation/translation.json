@@ -186,7 +186,9 @@
             "k_button_calc_smart": "Calculate SMART",
             "k_button_calc_smart2": "Calculate SMART-2",
             "k_p_clear_score": "Clear Score",
-            "k_p_patient_data_view": "Patient Data View"
+            "k_p_patient_data_view": "Patient Data View",
+            "k_p_patient_data": "Patient Data",
+            "k_p_graph": "Create Graph"
         }
     }
 }

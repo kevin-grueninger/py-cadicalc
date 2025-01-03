@@ -30,7 +30,7 @@ from cadicalc.medical_data import Dob
 from . import file, logic, parameters, patient, resource, translate, util
 from .parameters import Parameters
 from .patient import Patient
-from .util import AsDict, MaybeUnknown, SimpleTableType, resolve_type
+from .util import AsDict, Concentration, Dosage, Drug, MaybeUnknown, SimpleTableType, resolve_type
 
 # package root dir of cadicalc
 # we ignore the type here because we know that the module is always imported from the package
@@ -121,7 +121,7 @@ def to_qt_type(value: Any) -> Any:
     # Handle primitive types
     match value:
         case date():
-            return QDate(value.year, value.month, value.day)
+            return value.isoformat()
         case datetime():
             return QDateTime(
                 QDate(value.year, value.month, value.day),
@@ -132,10 +132,15 @@ def to_qt_type(value: Any) -> Any:
 
     # Handle collections recursively
     if isinstance(value, dict):
-        return {k: to_qt_type(v) for k, v in value.items()}
+        return {k: str(to_qt_type(v)) for k, v in value.items()}
     if isinstance(value, (list, tuple, set)):
-        return type(value)(to_qt_type(item) for item in value)
-
+        return ", ".join(to_qt_type(item) for item in value)
+    if isinstance(value, MaybeUnknown):
+        if value.data is None:
+            return "Unknown"
+        return to_qt_type(value.data)
+    if isinstance(value, (Drug, Dosage, Concentration)):
+        return str(value)
     # Handle dataclasses
     if is_dataclass(value):
         return {field.name: to_qt_type(getattr(value, field.name)) for field in fields(value)}
@@ -331,6 +336,60 @@ class PatientDataModel(QAbstractListModel):
                         return self._patient.parameters.__getattribute__(attrib)
 
                     setattr(self, attrib, _getter)
+
+
+class TableModel(QAbstractListModel):
+    """Model Bridge to display a generic Table from a dict of values."""
+
+    dataChanged = Signal()
+    NameRole = Qt.ItemDataRole.UserRole + 1  # role to access the row name
+    ValueRole = Qt.ItemDataRole.UserRole + 2  # role to access the row value
+    TypeRole: int = Qt.ItemDataRole.UserRole + 3  # role to access the row type
+
+    def __init__(self) -> None:
+        super().__init__()
+        self._data: dict = {}
+        self._keys: list[str] = []
+
+    def load(self, data: dict) -> None:
+        """Load the data into the model."""
+        self.beginResetModel()
+        self._data = data
+        self._keys = list(data.keys())
+        self.endResetModel()
+        self.dataChanged.emit()
+
+    def data(
+        self,
+        index: QModelIndex | QPersistentModelIndex,
+        role: int = Qt.ItemDataRole.DisplayRole,
+    ) -> SimpleTableType | dict | None:
+        """Return the data for the given index and role."""
+        if not index.isValid():
+            return None
+        match role:
+            case self.NameRole:
+                return translate.translate_by_key(f"k_{self._keys[index.row()]}")
+            case self.ValueRole:
+                key = self._keys[index.row()]
+                return to_qt_type(self._data[key])
+            case self.TypeRole:
+                key = self._keys[index.row()]
+                return get_cell_type(self._data[key]).value
+            case _:
+                return None
+
+    def rowCount(self, parent: QModelIndex | QPersistentModelIndex | None = None) -> int:
+        """Return the number of rows in the model."""
+        return len(self._keys)
+
+    def roleNames(self) -> dict[int, QByteArray]:
+        """Return the roles used by the model."""
+        roles = super().roleNames()
+        roles[self.NameRole] = QByteArray(b"name")
+        roles[self.ValueRole] = QByteArray(b"value")
+        roles[self.TypeRole] = QByteArray(b"type")
+        return roles
 
 
 class MainBridge(QObject):

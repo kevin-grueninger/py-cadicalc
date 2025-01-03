@@ -9,6 +9,9 @@ Rectangle {
     property var value: null
     property string type: "Simple"
     property bool isValid: true
+    
+    property bool editable: true
+    
 
     function validateText(text) {
         // Add validation logic for simple types
@@ -52,9 +55,8 @@ Rectangle {
     Component {
         id: simpleValueComponent
         TableCell {
-            editable: true
+            editable: tableRow.editable
             text: valueLoader.value ? valueLoader.value : translate.tr("k_no")
-            onEditingFinished: {}
             Component.onCompleted: {
                 tableRow.height = 50
             }
@@ -65,12 +67,12 @@ Rectangle {
         id: complexTypeComponent
         MultiLineCell {
             value: valueLoader.value // valueLoader.value is a dictionary
-            editable: true
+            editable: tableRow.editable
             onEditingFinished: {
                 tableRow.isValid = tableRow.validateComplexData(valueLoader.value)
             }
             Component.onCompleted: {
-                tableRow.height = Object.keys(valueLoader.value).length * 50 // Adjust as needed
+                tableRow.height = Object.keys(valueLoader.value).length * 25 // Adjust as needed
             }
         }
     }
