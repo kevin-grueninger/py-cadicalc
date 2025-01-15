@@ -425,25 +425,60 @@ def _dict_mul(d1: dict[str, float], d2: dict[str, float]) -> float:
     return sum(d1[k] * d2[k] for k in d1)
 
 
-def smart(_patient: patient.Patient) -> Score:
+def smart(params: dict) -> Score:
     """Calculate the SMART score.
 
     http://dx.doi.org/10.1136/heartjnl-2013-303640
     """
-    parameters = _patient.parameters
+    age = params["age"]
+    male = params["male"]
+    smoking = params["smoking"]
+    diabetes_mellitus = params["diabetes mellitus"]
+    systolic_bp = params["systolic bp"]
+    coronary_heart_disease = params["coronary heart disease"]
+    cerebrovascular_disease = params["cerebrovascular disease"]
+    peripheral_arterial_disease = params["peripheral arterial disease"]
+    abdominal_aortic_aneurism = params["abdominal aortic aneurysm"]
+    hf_duration = params["hf duration"]
+    hdl_cholesterol = params["hdl cholesterol"]
+    total_cholesterol = params["total cholesterol"]
+    egfr = params["egfr"]
+    hs_crp = params["hs-crp"]
+    antithrombotic = params["antithrombotic"]
 
-    # score = age * (-.0850) + age **2 * .00105
-    #     + (parameters.sex == Sex.Male) * 0.156
-    #     + parameters.smoking_status * .262
-    #     + parameters.diabetis_mellitus * .223
-    #     + patient.history of coronary artery disease * .140
-    #     + history of cerebrovascular disease * .406
-    #     + history of abdominal aortic aneurism * .558
-    #     + history of peripheral arterial disease * .283
-    #     + time since first cv event * .0229
-    #     - hdl cholesterol * .426
+    if hs_crp == 0:
+        raise ValueError("hs-crp must not be 0")
 
-    return Score(0, Score.Grade.LOW)  # TODO implement
+    A: float = (
+        age * (-0.0850)
+        + age**2 * 0.00105
+        + male * 0.156
+        + smoking * 0.262
+        + systolic_bp * 0.00429
+        + diabetes_mellitus * 0.223
+        + coronary_heart_disease * 0.140
+        + cerebrovascular_disease * 0.406
+        + abdominal_aortic_aneurism * 0.558
+        + peripheral_arterial_disease * 0.283
+        + hf_duration * 0.0229
+        - hdl_cholesterol * 0.426
+        + total_cholesterol * 0.0959
+        - egfr * 0.0532
+        + egfr**2 * 0.000306
+        + math.log(hs_crp) * 0.139
+    )
+
+    # TODO CVD? PAD?
+    score: float = max(
+        1 - 0.81066 ** math.exp(A + 2.099),
+        1 - 0.7184 ** math.exp(A + 1.933),  # CVD
+        1 - 0.70594 ** math.exp(A + 1.4),  # PAD
+    )
+
+    if not antithrombotic:
+        score = 1 - (1 - score) ** (1 / 0.81)
+
+    return Score(score * 100, Score.Grade.LOW)
 
 
 def smart2(_patient: patient.Patient) -> Score:

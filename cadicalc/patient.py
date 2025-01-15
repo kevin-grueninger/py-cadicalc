@@ -135,6 +135,32 @@ class Patient:
             and dosgae.amount > 0,
         }
 
+    def get_smart_params(self) -> dict:
+        return {
+            "age": self.age(),
+            "male": self.parameters.sex == medical_data.Sex.Male,
+            "smoking": self.parameters.smoking_status == medical_data.SmokingStatus.Current,
+            "systolic bp": self.parameters.blood_pressure.systolic,
+            "diabetes mellitus": bool(self.parameters.diabetis_mellitus),
+            "coronary heart disease": bool(self.parameters.coronary_heart_disease),
+            "cerebrovascular disease": bool(
+                (evo := self.parameters.embolic_vascular_occlusion.data)
+                and bool(evo.cerebro_vascular)
+            ),
+            "peripheral arterial disease": bool(
+                (cvd := self.parameters.embolic_vascular_occlusion.data) and bool(cvd.peripheral)
+            ),
+            "abdominal aortic aneurysm": bool(self.parameters.abdominal_aortic_aneurysm),
+            "hf duration": self.parameters.time_since_first_event,
+            "hdl cholesterol": self.parameters.cholesterol.hdl,
+            "total cholesterol": self.parameters.cholesterol.total,
+            "egfr": self.parameters.egfr,
+            "hs-crp": self.parameters.hs_crp,
+            "antithrombotic": any(
+                len(x) > 0 for x in self.parameters.antiplatelet_therapy.as_value_list()
+            ),  # TODO antiplatelet?
+        }
+
     def as_toml(self) -> tomlkit.TOMLDocument:
         """Return the patient as a string for toml serialization."""
         doc = tomlkit.toml_document.TOMLDocument()

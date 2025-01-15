@@ -128,6 +128,10 @@ Rectangle {
                 Button {
                     text: translate.phrase("k_button_calc_smart")
                     Layout.fillWidth: true
+                    onClicked: {
+                        var scoreBridge = patient.calculate_smart();
+                        patientInfo.score = scoreBridge;
+                    }
                 }
 
                 Button {

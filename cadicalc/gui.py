@@ -295,6 +295,23 @@ class PatientDataModel(QAbstractListModel):
             raise
 
     @Slot(result=ScoreBridge)  # type: ignore
+    def calculate_smart(self) -> ScoreBridge:
+        """Calculate the SMART score."""
+        if self._patient is None:
+            raise ValueError("No patient data loaded.")
+
+        logging.debug("Calculating SMART score for patient.")
+
+        try:
+            score = logic.smart(self._patient.get_smart_params())
+            logging.debug("SMART score calculated: %s", score)
+            self._score = ScoreBridge(score)
+            return self._score
+        except Exception as e:
+            logging.error("Error calculating SMART score: %s", e)
+            raise
+
+    @Slot(result=ScoreBridge)  # type: ignore
     def calculate_bcnbio(self) -> ScoreBridge:
         """Calculate the CHA₂DS₂-VASc score."""
         if self._patient is None:
@@ -303,7 +320,7 @@ class PatientDataModel(QAbstractListModel):
         logging.debug("Calculating BCN-BIO score for patient.")
 
         try:
-            score = logic.bcn_bio(self._patient)
+            score = logic.bcn_bio(self._patient.get_bcn_bio_params())
             logging.debug("BCN-BIO score calculated: %s", score)
             self._score = ScoreBridge(score)
             return self._score
