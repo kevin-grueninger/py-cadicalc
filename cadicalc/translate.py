@@ -52,7 +52,7 @@ class TranslationTable:
     def search_phrase(self, phrase: str, language: Language = Language.English) -> str:
         if self._table is None:
             raise RuntimeError("Translation table not loaded.")
-        return self._table["phrases"][language.value][phrase]
+        return self._table["phrases"][language.value].get(phrase, phrase)
 
     def __len__(self) -> int:
         if self._table is None:
