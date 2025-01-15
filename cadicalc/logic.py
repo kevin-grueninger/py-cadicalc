@@ -202,12 +202,16 @@ def _rename_keys(bcn_beta: dict) -> dict:
         ("betablocker", "beta blocker treatment"),
         ("log hf duration", "hf duration"),
         ("hospitalization prev year", "no. hospitalizations"),
+        ("log ntprobnp", "ntprobnp"),
+        ("log hsctnt", "hs-ctnt"),
+        ("st2 div 10", "st2"),
     ]
     for old, new in mapping:
-        if new is not None:
+        if new is not None and old in bcn_beta:
             bcn_beta[new] = bcn_beta.pop(old)
         else:
-            del bcn_beta[old]
+            if old in bcn_beta:
+                del bcn_beta[old]
     return bcn_beta
 
 
@@ -258,8 +262,8 @@ def _bcn_median(key: str) -> float | int:
     return _bcn_bio_parameter_limits[key][2]
 
 
-def _bcn_clamp_range(val, key: str) -> float | int:
-    limits = _bcn_bio_parameter_limits[key]
+def _bcn_clamp_range(val: float | int, key: str) -> float | int:
+    limits: tuple = _bcn_bio_parameter_limits[key]
     if val < limits[0]:
         return limits[0]
     if val > limits[1]:
@@ -267,7 +271,7 @@ def _bcn_clamp_range(val, key: str) -> float | int:
     return val
 
 
-def _bcn_bio_params(params: dict, model: Literal[1, 2, 3, 4, 5, 6, 7, 8]) -> Optional[dict]:
+def _bcn_bio_params(params: dict) -> Optional[dict]:
     """Check and set the required fields to calculate the parameters for the bcn bio score."""
     # if any of the mandatory fields are missing return None
     for k in [
@@ -303,12 +307,10 @@ def _bcn_bio_params(params: dict, model: Literal[1, 2, 3, 4, 5, 6, 7, 8]) -> Opt
     # convert the 'hf duration' to log(hf duration)
     params["hf duration"] = math.log(params["hf duration"])
 
-    params = _select_bio_parameters(params, model)
-
     return params
 
 
-def bcn_bio(parameters) -> Score:
+def bcn_bio(parameters: dict, model: Literal[1, 2, 3, 4, 5, 6, 7, 8]) -> Score:
     """Calculate the BCN-BIO score.
 
     https://doi.org/10.1371/journal.pone.0085466
@@ -330,12 +332,11 @@ def bcn_bio(parameters) -> Score:
         Γ(1 + σ_hat) is call the gamma function of the 1 plus the
         estimated "scale" parameter obtained from the model
     """
-    params = _bcn_bio_params(parameters, 2)
+    params = _bcn_bio_params(parameters)
     if not params:
         raise ValueError("")
 
-    model = 1
-    beta_coeffs = _bcn_beta()[model]
+    beta_coeffs = _bcn_beta()[model - 1]
     intercept = beta_coeffs["intercept"]
     gamma = beta_coeffs["gamma"]
     # rename the keys to match the parameter names

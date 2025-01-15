@@ -4,6 +4,7 @@ import QtQuick 2.15
 import QtQuick.Controls 2.15
 import QtQuick.Layouts 1.15
 
+
 Rectangle {
     id: patientInfo
 
@@ -116,13 +117,16 @@ Rectangle {
                     }
                 }
 
-                Button {
-                    text: translate.phrase("k_button_calc_bcnbio")
-                    Layout.fillWidth: true
-                    onClicked: {
-                        var scoreBridge = patient.calculate_bcnbio();
-                        patientInfo.score = scoreBridge;
-                    }
+                // Button {
+                //     text: translate.phrase("k_button_calc_bcnbio")
+                //     Layout.fillWidth: true
+                //     onClicked: {
+                //         var scoreBridge = patient.calculate_bcnbio();
+                //         patientInfo.score = scoreBridge;
+                //     }
+                // }
+                BcnBio {
+                    
                 }
 
                 Button {

@@ -1,5 +1,6 @@
 """Module for the Patient class and associated Data."""
 
+import math
 from dataclasses import dataclass
 from datetime import date
 from enum import Enum
@@ -128,7 +129,7 @@ class Patient:
             "sglt2i": (dosage := self.parameters.sglt_inhibitor.dosage) is not None
             and dosage.amount > 0,
             "hf duration": self.parameters.time_since_first_event,
-            "ntprobnp": self.parameters.nt_probnp,
+            "ntprobnp": math.log(self.parameters.nt_probnp),
             "hs-ctnt": None,
             "st2": self.parameters.st2,
             "arni": (dosgae := self.parameters.angiotensin_receptor_blocker.dosage) is not None
