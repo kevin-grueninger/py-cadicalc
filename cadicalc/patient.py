@@ -9,6 +9,7 @@ import tomlkit
 import tomlkit.items
 import tomlkit.toml_document
 
+from . import medical_data
 from .parameters import Parameters, ParameterValue
 from .util import MaybeUnknown
 
@@ -76,6 +77,63 @@ class Patient:
             A dictionary of beta values.
         """
         raise NotImplementedError
+
+    def get_smart_reach_params(
+        self,
+    ) -> dict:
+        """Return the parameters neede to calculate the bcn bio score."""
+        return {
+            "sex": self.parameters.sex,
+            "smoking": (self.parameters.smoking_status == medical_data.SmokingStatus.Current),
+            "diabetes_mellitus": bool(self.parameters.diabetis_mellitus),
+            "systolic_bp": self.parameters.blood_pressure.systolic,
+            "cholesterol_total": self.parameters.cholesterol.total,
+            "creatinine": self.parameters.creatinine,
+            "nyha_stage": 0
+            if (nh := self.parameters.heart_insufficiency.data) is None
+            else nh.nyha_stage.value,
+            "atrial_fibrillation": bool(self.parameters.atrial_fibrillation),
+            "congestive_hf": bool(self.parameters.heart_insufficiency),
+            "geograpgic_region": self.parameters.region,
+        }
+
+    def get_bcn_bio_params(self) -> dict:
+        return {
+            "age": self.age(),
+            "female": self.parameters.sex == medical_data.Sex.Female,
+            "nyha": self.parameters.heart_insufficiency.data.nyha_stage.value,  # type:ignore
+            "lvef": self.parameters.lvef,
+            "egfr": self.parameters.egfr,
+            "sodium": self.parameters.sodium,
+            "hemoglobin": self.parameters.hemoglobin,
+            "furosemide/torasemide": self.parameters.diuretics.furosemide.convert_dosage("day"),
+            "no. hospitalizations": None,
+            "diabetes mellitus": bool(self.parameters.diabetis_mellitus),
+            "acei/arb": (dosage := self.parameters.ace_inhibitor.dosage) is not None
+            and dosage.amount > 0,
+            "beta blocker treatment": (dosage := self.parameters.beta_blocker.dosage) is not None
+            and dosage.amount > 0,
+            "statin treatment": self.parameters.statins is not None
+            and any(
+                [
+                    self.parameters.statins.atorvastatin,
+                    self.parameters.statins.fluvastatin,
+                    self.parameters.statins.rosuvastatin,
+                    self.parameters.statins.simvastatin,
+                ]
+            ),
+            "mra": False,  # TODO Find out wether we list these somewhere
+            "crt": False,  # TODO Find out wether we list these somewhere
+            "icd": False,  # TODO Find out wether we list these somewhere
+            "sglt2i": (dosage := self.parameters.sglt_inhibitor.dosage) is not None
+            and dosage.amount > 0,
+            "hf duration": self.parameters.time_since_first_event,
+            "ntprobnp": self.parameters.nt_probnp,
+            "hs-ctnt": None,
+            "st2": self.parameters.st2,
+            "arni": (dosgae := self.parameters.angiotensin_receptor_blocker.dosage) is not None
+            and dosgae.amount > 0,
+        }
 
     def as_toml(self) -> tomlkit.TOMLDocument:
         """Return the patient as a string for toml serialization."""

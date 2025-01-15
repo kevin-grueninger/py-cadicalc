@@ -1,11 +1,46 @@
 """Module for the logic of the application."""
 
+import logging
+import math
 from dataclasses import dataclass
 from enum import Enum
-from math import exp, gamma, log
+from typing import Literal, NamedTuple, Optional
 
-from . import medical_data, patient
+from . import patient, resource
+from .country import Region
+from .medical_data import Sex
 from .parameters import Parameters
+
+SmartReachParams = NamedTuple(
+    "SmartReachParams",
+    [
+        (
+            "sex",
+            Sex,
+        ),
+        (
+            "smoking",
+            bool,
+        ),
+        ("diabetes_mellitus", bool),
+        ("systolic_bp", int),  # ?? TODO, only systolic bp??
+        (
+            "cholesterol_total",
+            int,
+        ),
+        ("creatinine", int),
+        ("nyha_stage", int),
+        (
+            "atrial_fibrillation",
+            bool,
+        ),
+        (
+            "congestive_hf",
+            bool,
+        ),
+        ("geograpgic_region", Region),
+    ],
+)
 
 
 @dataclass
@@ -94,7 +129,7 @@ def chads_vasc(_patient: patient.Patient) -> Score:
         score += 1
     if 65 >= _patient.age() >= 74:
         score += 1
-    if parameters.sex == medical_data.Sex.Female:
+    if parameters.sex == Sex.Female:
         score += 1
 
     match score:
@@ -108,7 +143,172 @@ def chads_vasc(_patient: patient.Patient) -> Score:
             return Score(score, Score.Grade.HIGH)
 
 
-def bcn_bio(_patient: patient.Patient) -> Score:
+_bcn_bio_parameter_limits = {
+    "age": (35, 88, 70.3),
+    "lvef": (10, 71, 34),
+    "sodium": (130, 147, 139),
+    "egfr": (6.4, 109.7, 51.2),
+    "hemoglobin": (8.8, 17.1, 12.9),
+    "ntprobnp": (21.8017, 34800.59, 1361.5),
+    "hs-ctnt": (3, 265.45, 22.6),
+    "st2": (18.089, 157.074, 38.1),
+    "hf duration": (0.5, 246.948, 27),
+    "no. hospitalizations": (0, 8, 0),
+}
+
+with resource.ResourceManager.instance() as rm:
+    rm.add_later(
+        "resources/data/hazard_ratios",
+        resource.Then(lambda: "resources/data/hazard_ratios.csv")
+        .then(resource.later_load_file)
+        .then(resource.csv_as_list),
+    )
+    rm.add_later(
+        "resources/data/bcn_beta_coeffs",
+        resource.Then(lambda: "resources/data/bcn_beta_coeffs.csv")
+        .then(resource.later_load_file)
+        .then(resource.csv_as_list),
+    )
+
+
+def _bcn_beta() -> dict:
+    # return the bcn beta coefficients by model index
+
+    coeffs: list = resource.ResourceManager.instance().get_resource(
+        "resources/data/bcn_beta_coeffs",
+    )  # type: ignore
+
+    # beta by keys instead of as list
+    coeff_by_model_index = {x: {} for x in range(len(coeffs[0]) - 1)}
+    # create dict {model_index: {key: value_for_key_at_index}}
+    for row in coeffs:
+        key = row[0]
+        for i, value in enumerate(row[1:], start=0):
+            coeff_by_model_index[i][key] = float(value)
+
+    # Todo: check values
+    return coeff_by_model_index  # type: ignore
+
+
+def _rename_keys(bcn_beta: dict) -> dict:
+    """Some keys need to be renamed from the loaded medical data."""
+    mapping = [
+        ("ejection fraction", "lvef"),
+        ("statins", "statin treatment"),
+        # TODO how should we correctly handle the furosemide doses?
+        ("furosemide dose 1", "furosemide/torasemide"),
+        ("furosemide dose 2", None),
+        ("furosemide dose 3", None),
+        ("betablocker", "beta blocker treatment"),
+        ("log hf duration", "hf duration"),
+        ("hospitalization prev year", "no. hospitalizations"),
+    ]
+    for old, new in mapping:
+        if new is not None:
+            bcn_beta[new] = bcn_beta.pop(old)
+        else:
+            del bcn_beta[old]
+    return bcn_beta
+
+
+def _select_bio_parameters(params: dict, model: Literal[1, 2, 3, 4, 5, 6, 7, 8]) -> dict:
+    """Select the parameters required for the specific model."""
+    _model1 = [
+        "age",
+        "female",
+        "nyha",
+        "lvef",
+        "furosemide/torasemide",
+        "statin treatment",
+        "sodium",
+        "egfr",
+        "hemoglobin",
+        "acei/arb",
+        "beta blocker treatment",
+        "hf duration",
+        "diabetes mellitus",
+        "no. hospitalizations",
+        "mra",
+        "icd",
+        "crt",
+        "arni",
+        "sglt2i",
+        "hf duration",
+    ]
+    match model:
+        case 1:
+            return {k: params[k] for k in _model1}
+        case 2:
+            return {k: params[k] for k in [*_model1, "ntprobnp"]}
+        case 3:
+            return {k: params[k] for k in [*_model1, "hs-ctnt"]}
+        case 4:
+            return {k: params[k] for k in [*_model1, "st2"]}
+        case 5:
+            return {k: params[k] for k in [*_model1, "ntprobnp", "st2"]}
+        case 6:
+            return {k: params[k] for k in [*_model1, "ntprobnp", "hs-ctnt"]}
+        case 7:
+            return {k: params[k] for k in [*_model1, "hs-ctnt", "st2"]}
+        case 8:
+            return {k: params[k] for k in [*_model1, "ntprobnp", "hs-ctnt", "st2"]}
+
+
+def _bcn_median(key: str) -> float | int:
+    return _bcn_bio_parameter_limits[key][2]
+
+
+def _bcn_clamp_range(val, key: str) -> float | int:
+    limits = _bcn_bio_parameter_limits[key]
+    if val < limits[0]:
+        return limits[0]
+    if val > limits[1]:
+        return limits[1]
+    return val
+
+
+def _bcn_bio_params(params: dict, model: Literal[1, 2, 3, 4, 5, 6, 7, 8]) -> Optional[dict]:
+    """Check and set the required fields to calculate the parameters for the bcn bio score."""
+    # if any of the mandatory fields are missing return None
+    for k in [
+        "age",
+        "female",
+        "nyha",
+        # "no. hf hospitalizations",
+    ]:
+        if k not in params or params[k] is None:
+            logging.debug("BCN Bio failed, because `%s` was not set", k)
+            return None
+
+    # we deviate from the paper for now
+    # because we dont list the number of hospitalizations
+    # -> Fall back to the median value
+    # TODO check wether actual datasets will list this
+    params["no. hospitalizations"] = _bcn_median("no. hospitalizations")
+
+    for k in ["lvef", "sodium", "hemoglobin", "egfr", "hf duration"]:
+        if params[k] is None:
+            params[k] = _bcn_median(k)
+
+    # if there is still values missing in the parameters replace them with the median
+    for k in params:
+        if params[k] is None and k in _bcn_bio_parameter_limits:
+            logging.debug("Replacing missing value for `%s` with median", k)
+            params[k] = _bcn_median(k)
+
+    # clamp all values to acceptable ranges
+    for k in _bcn_bio_parameter_limits:
+        params[k] = _bcn_clamp_range(params[k], k)
+
+    # convert the 'hf duration' to log(hf duration)
+    params["hf duration"] = math.log(params["hf duration"])
+
+    params = _select_bio_parameters(params, model)
+
+    return params
+
+
+def bcn_bio(parameters) -> Score:
     """Calculate the BCN-BIO score.
 
     https://doi.org/10.1371/journal.pone.0085466
@@ -129,123 +329,95 @@ def bcn_bio(_patient: patient.Patient) -> Score:
         β_hat' * x is the product of coefficients and patient's characteristics
         Γ(1 + σ_hat) is call the gamma function of the 1 plus the
         estimated "scale" parameter obtained from the model
-
-    """  # noqa: RUF002
-    # β: naturallog of HR (hazard ratio)
-    # Values according to https://doi.org/10.1371/journal.pone.0085466
-    beta_mean_univariate = {
-        "age": 1.07,
-        "female_gender": 1.07,
-        "bmi": 0.96,
-        "nyha_stage": 3.25,  # NYHA Ⅲ-Ⅳ
-        "lvev": 1.00,  # lvev %
-        "lvev_45": 0.98,  # lvev < 45%
-        "ischemic_etiology": 1.06,  # ischemic etiology of HF
-        "systolic_blood_pressure": 1.00,  # mmhg
-        "heart_rate": 1.01,  # bpm
-        "diabetis_mellitus": 1.42,
-        "atrial_fibrillation": 1.49,
-        "hypertension": 1.31,
-        "sodium": 0.94,  # mmol/l
-        "copd": 1.69,
-        "egfr": 0.97,  # ml/min/1.73m²
-        "hemoglobin": 0.77,  # g/dl
-        "iron_deficiency": 1.42,
-        "acei_arb": 0.35,
-        "beta_blocker": 0.35,
-        "statins": 0.5,
-        "loop_diuretics_dose_1": 1.81,
-        "loop_diuretics_dose_2": 3.73,
-        "spironolactone": 1.03,
-        "crt": 0.84,
-        "icd": 0.69,
-        "cystatin_c": 2.69,  # mg/l
-        "hs_ctnt": 11.6,  # ng/l
-        "st2": 1.48,  # ng/ml
-        "nt_pro_bnp": 1.61,  # pg/ml
-    }
     """
-    beta_mean_multivariate_wo_marker = {
-        "age": 1.04,
-        "female_gender": 0.66,
-        "bmi": 1.00,
-        "nyha_stage": 1.87,  # NYHA Ⅲ-Ⅳ
-        "lvev": None,  # lvev %
-        "lvev_45": 0.76,  # lvev < 45%
-        "ischemic_etiology": 1.22,  # ischemic etiology of HF
-        "systolic_blood_pressure": 1.00,  # mmhg
-        "heart_rate": 1.00,  # bpm
-        "diabetis_mellitus": 1.26,
-        "atrial_fibrillation": 1.09,
-        "hypertension": 0.97,
-        "sodium": 0.94,  # mmol/l
-        "copd": 1.11,
-        "egfr": 0.99,  # ml/min/1.73m²
-        "hemoglobin": 0.9,  # g/dl
-        "iron_deficiency": 1.06,
-        "acei_arb": 0.69,
-        "beta_blocker": 0.58,
-        "statins": 0.57,
-        "loop_diuretics_dose_1": 1.27,
-        "loop_diuretics_dose_2": 1.75,
-        "spironolactone": 1.02,
-        "crt": 0.92,
-        "icd": 1,
-        "cystatin_c": None,  # mg/l
-        "hs_ctnt": None,  # ng/l
-        "st2": None,  # ng/ml
-        "nt_pro_bnp": None,  # pg/ml
-    }
+    params = _bcn_bio_params(parameters, 2)
+    if not params:
+        raise ValueError("")
 
-    beta_mean_multivariate_w_marker = {
-        "age": 1.04,
-        "female_gender": 0.77,
-        "bmi": 1.01,
-        "nyha_stage": 1.67,  # NYHA Ⅲ-Ⅳ
-        "lvev": None,  # lvev %
-        "lvev_45": 0.95,  # lvev < 45%
-        "ischemic_etiology": 1.14,  # ischemic etiology of HF
-        "systolic_blood_pressure": 1.00,  # mmhg
-        "heart_rate": 0.99,  # bpm
-        "diabetis_mellitus": 1.2,
-        "atrial_fibrillation": 0.96,
-        "hypertension": 0.89,
-        "sodium": 0.96,  # mmol/l
-        "copd": 1.08,
-        "egfr": 1,  # ml/min/1.73m²
-        "hemoglobin": 0.92,  # g/dl
-        "iron_deficiency": 0.98,
-        "acei_arb": 0.91,
-        "beta_blocker": 0.61,
-        "statins": 0.61,
-        "loop_diuretics_dose_1": 1.26,
-        "loop_diuretics_dose_2": 1.5,
-        "spironolactone": 0.89,
-        "crt": 0.85,
-        "icd": 0.96,
-        "cystatin_c": 1.15,  # mg/l
-        "hs_ctnt": 3.79,  # ng/l
-        "st2": 1.23,  # ng/ml
-        "nt_pro_bnp": 1.13,  # pg/ml
-    }
-    """
-    beta_mean_univariate = {k: log(v) for k, v in beta_mean_univariate.items()}
-    # beta_mean_multivariate_wo_marker = {k: log(v) for k, v in beta_mean_univariate.items()}
-    # beta_mean_multivariate_w_marker = {k: log(v) for k, v in beta_mean_univariate.items()}
+    model = 1
+    beta_coeffs = _bcn_beta()[model]
+    intercept = beta_coeffs["intercept"]
+    gamma = beta_coeffs["gamma"]
+    # rename the keys to match the parameter names
+    beta_coeffs = _rename_keys(beta_coeffs)
+    # select the beta coefficients for the model
+    beta_coeffs = _select_bio_parameters(beta_coeffs, model)
 
-    beta = beta_mean_univariate
+    bx = _dict_mul(beta_coeffs, params)
+    E_T = math.exp(intercept + bx) * gamma
 
-    # TODO replace with correct µ value
-    µ_hat = 0.0  # estimated intercept obtained from the model
-    x = _patient.get_beta_values("Univariate", list(beta_mean_univariate.keys()))
-    # TODO replace with correct sigma value
-    sigma_hat = 0.0  # estimated "scale" parameter obtained from the model
+    # TODO specific class for bcn score
+    return Score(E_T, Score.Grade.LOW)
 
-    e_t = exp(µ_hat + _dict_mul(beta, x)) * gamma(1 + sigma_hat)
 
-    match e_t:  # TODO score calculation
-        case _:
-            return Score(e_t, Score.Grade.HIGH)
+def cardiovascular_model(
+    sex: Sex,
+    smoking: bool,
+    diabetes_mellitus: bool,
+    systolic_bp: int,
+    cholesterol_total: int,
+    creatinine: int,
+    nyha_stage: int,
+    atrial_fibrillation: bool,
+    congestive_hf: bool,
+    geograpgic_region: Region,
+):
+    # for smart reach score
+    return (
+        (sex == Sex.Male) * 0.072
+        + smoking * 0.4309
+        + diabetes_mellitus * 0.4357
+        - systolic_bp * 0.0281
+        + systolic_bp**2 * 0.0001
+        - cholesterol_total * 0.3671
+        + cholesterol_total**2 * 0.0356
+        + creatinine * 0.0061
+        + (nyha_stage == 2) * 0.3176
+        + (nyha_stage == 3) * 0.2896
+        + atrial_fibrillation * 0.2143
+        + congestive_hf * 0.4447
+        - (geograpgic_region == Region.Netherlands) * 0.1232
+        + (geograpgic_region == Region.United_States_of_America) * 0.1552
+    )
+
+
+def non_cardiovascular_model(
+    sex: Sex,
+    smoking: bool,
+    age: int,
+    diabetes_mellitus: bool,
+    systolic_bp: int,
+    cholesterol_total: int,
+    creatinine: int,
+    nyha_stage: int,
+    atrial_fibrillation: bool,
+    congestive_hf: bool,
+    geograpgic_region: Region,
+):
+    # for smart reach score
+    return (
+        (sex == Sex.Male) * 0.5986
+        + smoking * (4.2538 - age * 0.0486)
+        + diabetes_mellitus * 0.4065
+        - systolic_bp * 0.0074
+        - cholesterol_total * 0.003
+        - creatinine * 0.0189
+        + 0.0001
+        + creatinine**2 * 0.0001
+        + (nyha_stage == 2) * 0.1442
+        + (nyha_stage == 3) * 0.5694
+        + atrial_fibrillation * 0.3212
+        + congestive_hf * 0.2061
+        - (geograpgic_region == Region.Netherlands) * 0.1232
+        + (geograpgic_region == Region.United_States_of_America) * 0.4134
+    )
+
+
+def _dict_vec_mul(d1: dict[str, float], d2: dict[str, float]) -> dict[str, float]:
+    """Multiply each dictionary entry of d1 with d2"""
+    for k in d1:
+        assert k in d2
+    return {k: d1[k] * d2[k] for k in d1}
 
 
 def _dict_mul(d1: dict[str, float], d2: dict[str, float]) -> float:
@@ -258,22 +430,20 @@ def smart(_patient: patient.Patient) -> Score:
 
     http://dx.doi.org/10.1136/heartjnl-2013-303640
     """
-
     parameters = _patient.parameters
 
-    score = age * (-.0850) + age **2 * .00105
-        + (parameters.sex == Sex.Male) * 0.156
-        + parameters.smoking_status * .262
-        + parameters.diabetis_mellitus * .223
-        + patient.history of coronary artery disease * .140 
-        + history of cerebrovascular disease * .406
-        + history of abdominal aortic aneurism * .558
-        + history of peripheral arterial disease * .283
-        + time since first cv event * .0229
-        - hdl cholesterol * .426
+    # score = age * (-.0850) + age **2 * .00105
+    #     + (parameters.sex == Sex.Male) * 0.156
+    #     + parameters.smoking_status * .262
+    #     + parameters.diabetis_mellitus * .223
+    #     + patient.history of coronary artery disease * .140
+    #     + history of cerebrovascular disease * .406
+    #     + history of abdominal aortic aneurism * .558
+    #     + history of peripheral arterial disease * .283
+    #     + time since first cv event * .0229
+    #     - hdl cholesterol * .426
 
     return Score(0, Score.Grade.LOW)  # TODO implement
-
 
 
 def smart2(_patient: patient.Patient) -> Score:

@@ -172,7 +172,17 @@ class Parameters:
         elif Parameters._is_maybeUnknown(field_type):
             parameters[field_name] = Parameters._parse_maybe_unknown(value, field_type, field_name)
         elif Parameters._handle_optional(field_type):
-            parameters[field_name] = value
+            if value is None:
+                parameters[field_name] = None
+            else:
+                # pass to inner constructor
+                # Todo possibly needs parsing for different construction types
+                if hasattr(field_type.__args__[0], "from_toml") and callable(
+                    field_type.__args__[0].from_toml
+                ):
+                    parameters[field_name] = field_type.__args__[0].from_toml(value)
+                else:
+                    parameters[field_name] = value
         elif Parameters._handle_constructible(field_type, value):
             parameters[field_name] = field_type(value)
         elif hasattr(field_type, "from_toml") and callable(field_type.from_toml):

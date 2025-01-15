@@ -6,7 +6,7 @@ from dataclasses import Field, dataclass, field
 from datetime import date, datetime
 from enum import Enum
 from types import NoneType, UnionType
-from typing import Any, Generic, TypeVar, Union, get_args, get_origin
+from typing import Any, Generic, Literal, Self, TypeVar, Union, get_args, get_origin
 
 import aenum
 import tomlkit
@@ -113,6 +113,9 @@ class MaybeUnknown(Generic[T], TomlSerializable):
 
         return toml_data
 
+    def __bool__(self):
+        return self.data is not None or bool(self.data)
+
 
 class Validator(Generic[T]):
     """Base class for validating data."""
@@ -212,6 +215,30 @@ class TimeInterval(Enum):
 
     def __str__(self) -> str:
         return self.value
+
+    def convert(self, to: Self):
+        """Convert the time interval to another time interval."""
+        """
+        1  1/7 1/30
+        7    1    4
+        30 1/4    1
+        """
+        if self == TimeInterval.day:
+            if to.value == "week":
+                return 7
+            if to.value == "month":
+                return 30
+        if self == TimeInterval.week:
+            if to.value == "day":
+                return 1 / 7
+            if to.value == "month":
+                return 4
+        if self == TimeInterval.month:
+            if to.value == "day":
+                return 1 / 30
+            if to.value == "week":
+                return 1 / 4
+        return 1
 
 
 @dataclass
@@ -321,6 +348,21 @@ class Drug(AsDict):
             dosage=dosage,
             producer=value.get("producer", None),
         )
+
+    def convert_dosage(
+        self, duration: Literal["day", "week", "month"] | TimeInterval
+    ) -> int | float:
+        """Convert the dosage to a different duration."""
+        if isinstance(duration, str):
+            duration = TimeInterval(duration)
+        if (
+            self.dosage is None
+            or self.dosage.concentration is None
+            or self.dosage.concentration.time is None
+        ):
+            return 0
+
+        return self.dosage.amount * self.dosage.concentration.time.convert(duration)
 
     def __str__(self) -> str:
         return f"{self.name} {self.dosage} {self.producer}"
