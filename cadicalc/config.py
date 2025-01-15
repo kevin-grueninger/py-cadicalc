@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import Any
 
-from cadicalc.translate import Language
+from .translate import Language
 
 
 class Time(Enum):

@@ -25,9 +25,8 @@ from PySide6.QtCore import (
     Slot,
 )
 
-from cadicalc.medical_data import Dob
-
 from . import file, logic, parameters, patient, resource, translate, util
+from .medical_data import Dob
 from .parameters import Parameters
 from .patient import Patient
 from .util import AsDict, Concentration, Dosage, Drug, MaybeUnknown, SimpleTableType, resolve_type
