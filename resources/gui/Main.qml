@@ -76,7 +76,7 @@ ApplicationWindow {
                     Layout.fillHeight: true
                     text: "Clinical Data"
                     onClicked: {
-                        patientLoader.sourceComponent = "Table.qml";
+                        patientLoader.source = "Table.qml";
                     }
                 }
 

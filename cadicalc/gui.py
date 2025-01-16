@@ -328,6 +328,34 @@ class PatientDataModel(QAbstractListModel):
             logging.error("Error calculating BCN-BIO score: %s", e)
             raise
 
+    @Slot(result="QVariantList")  # type: ignore
+    def get_bcn_bio_graph_data(self) -> list:
+        """Get the data for the BCN-BIO graph."""
+        if self._patient is None:
+            raise ValueError("No patient data loaded.")
+
+        graph_data = []
+        patient_params = self._patient.get_bcn_bio_params()
+        for param, (lower, upper, median) in logic._bcn_bio_parameter_limits.items():
+            value = patient_params.get(param, None)
+            if value is not None:
+                normalized_value = (value - lower) / (upper - lower)
+                normalized_median = (median - lower) / (upper - lower)
+                graph_data.append(
+                    {
+                        "param": param,
+                        "lowerValue": 0,
+                        "upperValue": 1,
+                        "currentValue": normalized_value,
+                        "medianValue": normalized_median,
+                        "actualLowerValue": lower,
+                        "actualUpperValue": upper,
+                        "actualCurrentValue": value,
+                        "actualMedianValue": median,
+                    }
+                )
+        return graph_data
+
     # expose patiend data as properties
     class PatientProps:
         """Properties of the patient data model.
@@ -510,7 +538,7 @@ class BcnBioBridge(QObject):
         """Calculate the BCN-BIO score."""
         logging.debug("Calculating BCN-BIO Score")
         _patient = None  # Replace with actual patient data
-        score = logic.bcn_bio(patient)
+        score = logic.bcn_bio(patient.get_bcn_bio_params(), 0)
         logging.debug(f"BCN-BIO Score: {score}")
 
 

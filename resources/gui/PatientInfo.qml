@@ -4,7 +4,6 @@ import QtQuick 2.15
 import QtQuick.Controls 2.15
 import QtQuick.Layouts 1.15
 
-
 Rectangle {
     id: patientInfo
 
@@ -126,7 +125,6 @@ Rectangle {
                 //     }
                 // }
                 BcnBio {
-                    
                 }
 
                 Button {
@@ -179,6 +177,13 @@ Rectangle {
 
                 }
 
+                // Add the bar graphs here
+                Loader {
+                    id: barGraphLoader
+
+                    sourceComponent: horizontalBarGraph
+                }
+
             }
 
             RowLayout {
@@ -214,6 +219,34 @@ Rectangle {
 
             Text {
                 text: translate.tr("k_no_patient")
+            }
+
+        }
+
+    }
+
+    Component {
+        id: horizontalBarGraph
+
+        Column {
+            id: barGraphContainer
+
+            spacing: 10
+
+            Repeater {
+                model: patient.get_bcn_bio_graph_data()
+
+                delegate: HorizontalBarGraph {
+                    title: modelData.param
+                    lowerValue: modelData.actualLowerValue
+                    upperValue: modelData.actualUpperValue
+                    currentValue: modelData.actualCurrentValue
+                    barColor: "green"
+                    upperBarColor: "lightgreen"
+                    errorBarLow: modelData.actualMedianValue
+                    errorBarHigh: modelData.actualMedianValue
+                }
+
             }
 
         }
