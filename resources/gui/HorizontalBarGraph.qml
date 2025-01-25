@@ -3,6 +3,7 @@ import QtQuick.Layouts 2.15
 
 Rectangle {
     id: barGraph
+
     property real lowerValue: 0
     property real upperValue: 100
     property real currentValue: 50
@@ -11,6 +12,7 @@ Rectangle {
     property real errorBarLow: 0
     property real errorBarHigh: 0
     property string title: ""
+
     width: 400
     height: 90
 
@@ -30,6 +32,7 @@ Rectangle {
 
             Rectangle {
                 id: lowerBar
+
                 color: barGraph.barColor
                 height: parent.height / 2
                 width: (barGraph.currentValue - barGraph.lowerValue) / (barGraph.upperValue - barGraph.lowerValue) * parent.width
@@ -38,6 +41,7 @@ Rectangle {
 
             Rectangle {
                 id: upperBar
+
                 color: barGraph.upperBarColor
                 height: parent.height / 2
                 width: (barGraph.upperValue - barGraph.currentValue) / (barGraph.upperValue - barGraph.lowerValue) * parent.width
@@ -47,6 +51,7 @@ Rectangle {
 
             Rectangle {
                 id: lowerLine
+
                 color: "black"
                 width: 2
                 height: parent.height
@@ -55,6 +60,7 @@ Rectangle {
 
             Rectangle {
                 id: upperLine
+
                 color: "black"
                 width: 2
                 height: parent.height
@@ -63,6 +69,7 @@ Rectangle {
 
             Rectangle {
                 id: currentLine
+
                 color: "black"
                 width: 2
                 height: parent.height
@@ -71,6 +78,7 @@ Rectangle {
 
             Rectangle {
                 id: errorBarLowLine
+
                 color: "black"
                 width: 2
                 height: parent.height / 4
@@ -81,6 +89,7 @@ Rectangle {
 
             Rectangle {
                 id: errorBarHighLine
+
                 color: "black"
                 width: 2
                 height: parent.height / 4
@@ -91,6 +100,7 @@ Rectangle {
 
             Repeater {
                 model: 11
+
                 Rectangle {
                     width: 2
                     height: parent.height / 4
@@ -98,13 +108,14 @@ Rectangle {
                     x: index * parent.width / 10 - width / 2
                     anchors.verticalCenter: parent.verticalCenter
                 }
+
             }
+
         }
 
         RowLayout {
             width: parent.width
             spacing: 10
-            anchors.horizontalCenter: parent.horizontalCenter
 
             Text {
                 text: "Lower: " + barGraph.lowerValue
@@ -112,13 +123,14 @@ Rectangle {
 
             Text {
                 text: "Current: " + barGraph.currentValue
-                anchors.horizontalCenter: parent.horizontalCenter
             }
 
             Text {
                 text: "Upper: " + barGraph.upperValue
-                anchors.right: parent.right
             }
+
         }
+
     }
+
 }

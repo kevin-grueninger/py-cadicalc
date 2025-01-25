@@ -1,0 +1,140 @@
+// https://stackoverflow.com/questions/74775517/how-to-create-a-qml-pyside6-calender-widget
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+
+ColumnLayout {
+    id: datePicker
+
+    property var selectedTime: 0
+    property date selectedDate: new Date(selectedTime)
+    property alias month: grid.month
+    property alias year: grid.year
+    property alias locale: grid.locale
+    property int button_width: 20
+
+    signal accepted()
+    signal rejected()
+    signal dateChanged(date newDate)
+
+    Component.onCompleted: {
+        console.log("DatePicker: " + year + " " + month + " " + selectedTime);
+    }
+
+    GridLayout {
+        Layout.fillWidth: true
+        columns: 3
+        columnSpacing: 5
+
+        Button {
+            Layout.alignment: Qt.AlignLeft
+            Layout.preferredWidth: button_width
+            text: "<"
+            onClicked: {
+                grid.year--;
+            }
+        }
+
+        TextField {
+            id: yearField
+
+            Layout.alignment: Qt.AlignHCenter
+            Layout.fillWidth: true
+            text: grid.year
+            onEditingFinished: {
+                grid.year = parseInt(yearField.text);
+            }
+        }
+
+        Button {
+            Layout.alignment: Qt.AlignLeft
+            Layout.preferredWidth: button_width
+            text: ">"
+            onClicked: {
+                grid.year++;
+            }
+        }
+
+        Button {
+            Layout.alignment: Qt.AlignLeft
+            Layout.preferredWidth: button_width
+            text: "<"
+            onClicked: {
+                if (grid.month <= 0) {
+                    grid.month = 11;
+                    grid.year--;
+                } else {
+                    grid.month--;
+                }
+            }
+        }
+
+        ComboBox {
+            id: monthField
+
+            Layout.alignment: Qt.AlignHCenter
+            Layout.fillWidth: true
+            model: [qsTr("January"), qsTr("February"), qsTr("March"), qsTr("April"), qsTr("May"), qsTr("June"), qsTr("July"), qsTr("August"), qsTr("September"), qsTr("October"), qsTr("November"), qsTr("December")]
+            currentIndex: grid.month
+            onCurrentIndexChanged: {
+                grid.month = monthField.currentIndex;
+            }
+        }
+
+        Button {
+            Layout.alignment: Qt.AlignLeft
+            Layout.preferredWidth: button_width
+            text: ">"
+            onClicked: {
+                if (grid.month >= 11) {
+                    grid.month = 0;
+                    grid.year++;
+                } else {
+                    grid.month++;
+                }
+            }
+        }
+
+    }
+
+    DayOfWeekRow {
+        locale: grid.locale
+        Layout.fillWidth: true
+    }
+
+    MonthGrid {
+        id: grid
+
+        month: Calendar.December
+        year: 2022
+        // locale: Qt.locale("de_DE")
+        Layout.fillWidth: true
+        onClicked: function(date) {
+            selectedTime = date.getTime();
+            datePicker.dateChanged(new Date(selectedTime));
+        }
+
+        delegate: Text {
+            property MonthGrid control: grid
+            property bool isCurrentItem: model.date.getTime() === selectedTime
+
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
+            opacity: model.month === control.month ? 1 : 0.5
+            text: day
+            font: control.font
+
+            Rectangle {
+                anchors.fill: parent
+                anchors.margins: -4
+                radius: 4
+                visible: isCurrentItem
+                color: "#fcc"
+                z: -2
+            }
+
+        }
+
+    }
+
+}

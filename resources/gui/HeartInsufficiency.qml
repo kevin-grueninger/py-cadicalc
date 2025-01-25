@@ -1,0 +1,58 @@
+import QtQuick 2.15
+import QtQuick.Controls 2.15
+import QtQuick.Layouts 2.15
+
+Item {
+    id: heartInsufficiencyComponent
+
+    property var value
+
+    GridLayout {
+        columns: 2
+        Layout.fillWidth: true
+
+        Text {
+            text: translate.tr("k_nyha")
+            font.bold: true
+        }   
+        ComboBox {
+            model: ["I", "II", "III", "IV"]
+            currentIndex: model.indexOf(value.nyha_stage)
+            onCurrentIndexChanged: {
+                value.nyha_stage = model[currentIndex]
+            }
+        }
+        Text {
+            text: translate.tr("k_treatment_in_hospital")
+            font.bold: true
+        }
+        RowLayout {
+            ComboBox {
+                model: [translate.tr("k_yes"), translate.tr("k_no")]
+                currentIndex: model.indexOf(value.treatment_in_hospital)
+                onCurrentIndexChanged: {
+                    value.treatment_in_hospital = model[currentIndex]
+                }
+            }
+
+            DatePicker {
+                selectedDate: value.treatment_in_hospital.data ?value.treatment_in_hospital.data : new Date()
+                // enabled: value.treatment_in_hospital === translate.tr("k_yes")
+                onDateChanged: {
+                    value.treatment_in_hospital_date = selectedDate
+                }
+            }
+        }
+        Text {
+            text: translate.tr("k_first_diagnosis")
+            font.bold: true
+        }
+        ComboBox {
+            model: [translate.tr("k_yes"), translate.tr("k_no")]
+            currentIndex: model.indexOf(value.first_diagnosis)
+            onCurrentIndexChanged: {
+                value.first_diagnosis = model[currentIndex]
+            }
+        }
+    }
+}

@@ -2,7 +2,6 @@
 
 import logging
 import sys
-from dataclasses import fields, is_dataclass
 from datetime import date, datetime
 from enum import Enum
 from pathlib import Path
@@ -25,11 +24,20 @@ from PySide6.QtCore import (
     Slot,
 )
 
+from cadicalc.country import Region
+
 from . import file, logic, parameters, patient, resource, translate, util
-from .medical_data import Dob
+from .medical_data import (
+    Dob,
+)
 from .parameters import Parameters
 from .patient import Patient
-from .util import AsDict, Concentration, Dosage, Drug, MaybeUnknown, SimpleTableType, resolve_type
+from .util import (
+    AsDict,
+    MaybeUnknown,
+    SimpleTableType,
+    resolve_type,
+)
 
 # package root dir of cadicalc
 # we ignore the type here because we know that the module is always imported from the package
@@ -67,85 +75,64 @@ def _get_direct_type(patient_key: str) -> str:
     return resolve_type(parameter_field.type)
 
 
-class TableDataType(Enum):
-    """Enum for the types of data in the table."""
-
-    SIMPLE = "Simple"
-    DICT = "Dict"
-
-
-def get_cell_type(parameter: Any) -> TableDataType:
-    """Get the type of the cell in the table."""
-    # first, if the parameter is a maybe unknown, check the type of the data
-    if parameter is None:
-        return TableDataType.SIMPLE
-
-    if isinstance(parameter, MaybeUnknown):
-        parameter = parameter.data
-
-    if (
-        isinstance(parameter, (*util.simple_table_types, Dob))
-        or util.resolve_type(type(parameter)) in util.simple_table_types
-    ):
-        return TableDataType.SIMPLE
-    return TableDataType.DICT
+def _resolve_qt_type(data: Any) -> str:  # noqa: ANN401
+    """Resovle the thame of the data's class to be referenced in the QML."""
+    if isinstance(data, MaybeUnknown):
+        return f"MaybeUnknown.{data.data.__class__.__name__}"
+    return data.__class__.__name__
 
 
-def get_table_data(parameter: Any) -> SimpleTableType | dict:
-    """Get the data for the table."""
-    if parameter is None:
-        return None
-    match get_cell_type(parameter):
-        case TableDataType.SIMPLE:
-            if isinstance(parameter, (Enum, aenum.Enum)):
-                return parameter.value  # type: ignore
-            elif isinstance(parameter, Dob):
-                return parameter.date_of_birth
-            return parameter
-        case TableDataType.DICT:
-            if isinstance(parameter, AsDict):
-                return parameter.as_dict()
-            elif isinstance(parameter, dict):
-                return parameter
-            else:
-                raise ValueError(f"Invalid data type for table: {type(parameter)}")
+def _data_to_dict(data: Any, origin: str) -> dict[str, Any]:  # noqa: ANN401
+    """Convert the data to a dict."""
+    # strip maybe unknown
+    if isinstance(data, MaybeUnknown):
+        data = data.data
+
+    if isinstance(data, (Enum, aenum.Enum)):
+        if isinstance(data, Region):
+
+            def _replace(v: str) -> str:
+                return v.replace("_", " ")
+
+            variants = [_replace(v) for v in util.get_enum_values(data)]
+            return {"value": _replace(data.value), "qt_type": "Enum", "variants": variants}
+        return {"value": data.value, "qt_type": "Enum", "variants": util.get_enum_values(data)}  # type: ignore
+
+    if isinstance(data, Dob):
+        return {"value": data.date_of_birth, "qt_type": "date"}
+
+    if isinstance(data, AsDict):
+        qt_type = _resolve_qt_type(data)
+        data = {"dict": data.as_dict()}
+        data["qt_type"] = qt_type
+        assert origin and isinstance(origin, str), "Origin must be a non empty string."
+        # origin/label of the data to find validators, etc.
+        data["origin"] = origin
+        return data
+    if isinstance(data, dict):
+        if data.get("qt_type") is None:
+            data["qt_type"] = "dict"
+        return data
+    if isinstance(data, (int, float, str, bool, date, datetime)):
+        data = {"value": data, "qt_type": _resolve_qt_type(data)}
+        return data
+    if isinstance(data, MaybeUnknown):
+        return {
+            "qt_type": _resolve_qt_type(data),
+            "value": _data_to_dict(data.data, origin),
+        }
+    if data is None:
+        return {"value": None, "qt_type": "NoneType"}
+    err = f"Invalid data type for table: {type(data)}"
+    logging.error(err)
+    raise ValueError(err)
 
 
-def to_qt_type(value: Any) -> Any:
-    """Recursively convert Python types to their Qt equivalents."""
-    # Handle None
-    if value is None:
-        return None
-
-    # Handle primitive types
-    match value:
-        case date():
-            return value.isoformat()
-        case datetime():
-            return QDateTime(
-                QDate(value.year, value.month, value.day),
-                QTime(value.hour, value.minute, value.second, value.microsecond // 1000),
-            )
-        case Enum():
-            return value.value
-
-    # Handle collections recursively
-    if isinstance(value, dict):
-        return {k: str(to_qt_type(v)) for k, v in value.items()}
-    if isinstance(value, (list, tuple, set)):
-        return ", ".join(to_qt_type(item) for item in value)
-    if isinstance(value, MaybeUnknown):
-        if value.data is None:
-            return "Unknown"
-        return to_qt_type(value.data)
-    if isinstance(value, (Drug, Dosage, Concentration)):
-        return str(value)
-    # Handle dataclasses
-    if is_dataclass(value):
-        return {field.name: to_qt_type(getattr(value, field.name)) for field in fields(value)}
-
-    # Return unchanged for other types
-    return value
+def _datetime_to_qt(date: datetime) -> QDateTime:
+    return QDateTime(
+        QDate(date.year, date.month, date.day),
+        QTime(date.hour, date.minute, date.second, date.microsecond // 1000),
+    )
 
 
 class ScoreBridge(QObject):
@@ -191,24 +178,23 @@ class PatientDataModel(QAbstractListModel):
         """Return the data for the given index and role."""
         if not index.isValid():
             return None
+
+        key = self._keys[index.row()]
         match role:
             case self.NameRole:
-                return translate.translate_by_key(f"k_{self._keys[index.row()]}")
+                return translate.translate_by_key(f"k_{key}")
             case self.ValueRole:
                 if self._patient is None:
                     return None
-                key = self._keys[index.row()]
                 patient_parameter = self._patient.parameters.__dict__[key]
-                if isinstance(patient_parameter, MaybeUnknown):
-                    patient_parameter = patient_parameter.data
-                table_data = get_table_data(patient_parameter)
-                return to_qt_type(table_data)
+                table_data = _data_to_dict(patient_parameter, key)
+                return table_data
             case self.TypeRole:
                 if self._patient is None:
                     return None
-                key = self._keys[index.row()]
-                return get_cell_type(self._patient.parameters.__dict__[key]).value
-            case _:
+                return _resolve_qt_type(key)
+            case _x:
+                logging.debug("Invalid role: %s", _x)
                 return None
 
     def rowCount(self, parent: QModelIndex | QPersistentModelIndex | None = None) -> int:
@@ -538,7 +524,7 @@ class BcnBioBridge(QObject):
         """Calculate the BCN-BIO score."""
         logging.debug("Calculating BCN-BIO Score")
         _patient = None  # Replace with actual patient data
-        score = logic.bcn_bio(patient.get_bcn_bio_params(), 0)
+        score = logic.bcn_bio(patient.get_bcn_bio_params(), 1)
         logging.debug(f"BCN-BIO Score: {score}")
 
 

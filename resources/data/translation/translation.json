@@ -87,7 +87,11 @@
         "k_medical_info": "Medical Information",
         "k_enter": "Enter",
         "k_score": "Score",
-        "k_grade": "Grade"
+        "k_grade": "Grade",
+        "k_unknown": "Unknown",
+        "k_na": "N/A",
+        "k_systolic": "Systolic",
+        "k_diastolic": "Diastolic"
     },
     "de-de": {
         "k_no": "Nein",

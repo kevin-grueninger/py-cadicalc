@@ -9,6 +9,7 @@ Rectangle {
 
     width: parent.width
     height: parent.height
+    anchors.horizontalCenter: parent.horizontalCenter
 
     ColumnLayout {
         id: title
@@ -36,10 +37,16 @@ Rectangle {
         anchors.top: title.bottom
         height: parent.height
         width: parent.width
+        anchors.horizontalCenter: parent.horizontalCenter
 
         Column {
             width: parent.width
             height: parent.height
+            
+            
+        anchors.horizontalCenter: parent.horizontalCenter
+            
+            
 
             Repeater {
                 id: patientRepeater

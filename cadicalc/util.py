@@ -424,3 +424,15 @@ def resolve_type(t: Union[type, UnionType]) -> str:
         qualname = t.__qualname__
         return f"{module}.{qualname}"
     return get_type_name(t)
+
+
+def get_enum_values(t: Enum) -> list[str]:
+    """Return the values of an enum type.
+
+    Args:
+        t: The enum type to get the values of.
+
+    Returns:
+        The values of the enum type as a list of strings.
+    """
+    return t.__class__._member_names_
