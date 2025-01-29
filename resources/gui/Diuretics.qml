@@ -3,7 +3,7 @@ import QtQuick.Controls 2.15
 import QtQuick.Layouts 2.15
 
 Item {
-    property var value
+    property var diuretics
     property bool editable
 
     GridLayout {
@@ -18,10 +18,10 @@ Item {
         }
 
         CheckBox {
-            checked: value.loop_diuretics
+            checked: diuretics.loop_diuretics
             enabled: editable
             onCheckedChanged: {
-                value.loop_diuretics = checked;
+                diuretics.loop_diuretics = checked;
             }
         }
 
@@ -31,7 +31,7 @@ Item {
         }
 
         DrugCell {
-            drug: value.torasemide
+            drug: diuretics.torasemide
             editable: editable
             rows: 1
             columns: 6
@@ -43,7 +43,7 @@ Item {
         }
 
         DrugCell {
-            drug: value.furosemide
+            drug: diuretics.furosemide
             editable: editable
             rows: 1
             columns: 6
@@ -55,7 +55,7 @@ Item {
         }
 
         DrugCell {
-            drug: value.thiazide_diuretics
+            drug: diuretics.thiazide_diuretics
             editable: editable
             rows: 1
             columns: 6

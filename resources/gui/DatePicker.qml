@@ -6,8 +6,10 @@ import QtQuick.Layouts
 ColumnLayout {
     id: datePicker
 
-    property var selectedTime: 0
-    property date selectedDate: new Date(selectedTime)
+    property var selectedDateObject: {}
+    property date selectedDate: 
+        selectedDateObject ? new Date() : new Date(year=selectedDateObject.year, month= selectedDateObject.month - 1,day= selectedDateObject.day)
+    property var selectedTime: selectedDate.getTime()
     property alias month: grid.month
     property alias year: grid.year
     property alias locale: grid.locale
@@ -18,7 +20,7 @@ ColumnLayout {
     signal dateChanged(date newDate)
 
     Component.onCompleted: {
-        console.log("DatePicker: " + year + " " + month + " " + selectedTime);
+        console.log("Selected date: " + JSON.stringify(selectedDateObject));
     }
 
     GridLayout {

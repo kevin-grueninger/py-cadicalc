@@ -26,7 +26,7 @@ Rectangle {
 
         Rectangle {
             width: parent.width
-            height: 30
+            height: 80
             color: "transparent"
         }
 
@@ -64,7 +64,6 @@ Rectangle {
                         height: parent.height
                         name: model.name
                         value: model.value
-                        type: model.type
                     }
 
                 }

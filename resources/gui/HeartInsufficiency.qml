@@ -36,11 +36,8 @@ Item {
             }
 
             DatePicker {
-                selectedDate: value.treatment_in_hospital.data ?value.treatment_in_hospital.data : new Date()
+                selectedDate: value.treatment_in_hospital.data ? value.treatment_in_hospital.data : new Date()
                 // enabled: value.treatment_in_hospital === translate.tr("k_yes")
-                onDateChanged: {
-                    value.treatment_in_hospital_date = selectedDate
-                }
             }
         }
         Text {

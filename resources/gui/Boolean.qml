@@ -13,6 +13,7 @@ ComboBox {
     onCurrentIndexChanged: {
         booleanValue = (currentIndex === 0);
         value["value"] = booleanValue;
+        console.log("Boolean value: " + booleanValue);
 
     }
 

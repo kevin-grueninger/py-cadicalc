@@ -99,8 +99,19 @@ def _data_to_dict(data: Any, origin: str) -> dict[str, Any]:  # noqa: ANN401
         return {"value": data.value, "qt_type": "Enum", "variants": util.get_enum_values(data)}  # type: ignore
 
     if isinstance(data, Dob):
-        return {"value": data.date_of_birth, "qt_type": "date"}
-
+        return {
+            "value": {
+                "day": data.date_of_birth.day,
+                "month": data.date_of_birth.month,
+                "year": data.date_of_birth.year,
+            },
+            "qt_type": "date",
+        }
+    if isinstance(data, date):
+        return {
+            "value": {"day": data.day, "month": data.month, "year": data.year},
+            "qt_type": "date",
+        }
     if isinstance(data, AsDict):
         qt_type = _resolve_qt_type(data)
         data = {"dict": data.as_dict()}
@@ -113,7 +124,7 @@ def _data_to_dict(data: Any, origin: str) -> dict[str, Any]:  # noqa: ANN401
         if data.get("qt_type") is None:
             data["qt_type"] = "dict"
         return data
-    if isinstance(data, (int, float, str, bool, date, datetime)):
+    if isinstance(data, (int, float, str, bool, datetime)):
         data = {"value": data, "qt_type": _resolve_qt_type(data)}
         return data
     if isinstance(data, MaybeUnknown):

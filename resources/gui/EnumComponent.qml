@@ -23,7 +23,4 @@ Item {
         }
     }
 
-    Component.onCompleted: {
-        console.log("EnumComponent loaded: " + value["variants"])
-    }
 }

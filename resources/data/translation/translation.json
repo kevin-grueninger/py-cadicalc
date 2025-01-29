@@ -91,7 +91,9 @@
         "k_unknown": "Unknown",
         "k_na": "N/A",
         "k_systolic": "Systolic",
-        "k_diastolic": "Diastolic"
+        "k_diastolic": "Diastolic",
+        "k_nyha": "NYHA",
+        "k_treatment_in_hospital": "Treatment in Hospital"
     },
     "de-de": {
         "k_no": "Nein",
