@@ -18,7 +18,7 @@ GridLayout {
     }
 
     TextField {
-        text: bloodPressure.systolic.toString()
+        text: bloodPressure.systolic.value.toString()
     }
 
     Text {
@@ -27,7 +27,7 @@ GridLayout {
     }
 
     TextField {
-        text: bloodPressure.diastolic.toString()
+        text: bloodPressure.diastolic.value.toString()
     }
 
 }

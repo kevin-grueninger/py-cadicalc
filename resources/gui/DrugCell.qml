@@ -30,7 +30,7 @@ Rectangle {
         }
 
         TextField {
-            text: drug.name ? drug.name : translate.tr("k_na")
+            text: drug.name ? drug.name.value : translate.tr("k_na")
             readOnly: !editable
         }
 
@@ -41,7 +41,7 @@ Rectangle {
         }
 
         TextField {
-            text: drug.dosage ? drug.dosage.toString() : translate.tr("k_na")
+            text: drug.dosage ? drug.dosage.value.toString() : translate.tr("k_na")
             readOnly: !editable
         }
 
@@ -52,7 +52,7 @@ Rectangle {
         }
 
         TextField {
-            text: drug.producer ? drug.producer : translate.tr("k_na")
+            text: drug.producer ? drug.producer.value : translate.tr("k_na")
             readOnly: !editable
         }
 

@@ -12,7 +12,7 @@ Item {
             Layout.fillWidth: true
 
             Text {
-                text: translate.tr("k_peripheral")
+                text: translate.tr("k_embolic_vascular_occlusion_peripheral")
                 font.bold: true
             }
 
@@ -26,7 +26,7 @@ Item {
             Layout.fillWidth: true
 
             Text {
-                text: translate.tr("k_cerebro_vascular")
+                text: translate.tr("k_embolic_vascular_occlusion_cerebro_vascular")
                 font.bold: true
             }
 

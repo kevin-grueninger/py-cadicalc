@@ -3,6 +3,7 @@
         "k_no": "No",
         "k_yes": "Yes",
         "k_name": "Name",
+        "k_close" : "Close",
         "k_age": "Age",
         "k_sex": "Sex",
         "k_gender": "Gender",
@@ -93,7 +94,19 @@
         "k_systolic": "Systolic",
         "k_diastolic": "Diastolic",
         "k_nyha": "NYHA",
-        "k_treatment_in_hospital": "Treatment in Hospital"
+        "k_treatment_in_hospital": "Treatment in Hospital",
+        "k_statins_simvastatin" : "Simvastatin",
+        "k_statins_rosuvastatin" : "Rosuvastatin",
+        "k_statins_pravastatin" : "Pravastatin",
+        "k_statins_lovastatin" : "Lovastatin",
+        "k_statins_fluvastatin" : "Fluvastatin",
+        "k_statins_atorvastatin" : "Atorvastatin",
+        "k_cholesterol_total" : "Total",
+        "k_cholesterol_ldl" : "LDL",
+        "k_cholesterol_hdl" : "HDL",
+        "k_first_diagnosis" : "First Diagnosis",
+        "k_embolic_vascular_occlusion_cerebro_vascular" : "Cerebro Vascular",
+        "k_embolic_vascular_occlusion_peripheral" : "Peripheral"
     },
     "de-de": {
         "k_no": "Nein",

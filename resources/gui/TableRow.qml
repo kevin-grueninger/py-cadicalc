@@ -34,7 +34,9 @@ Rectangle {
             Layout.fillWidth: true
             
 
-            sourceComponent: {
+            sourceComponent: getValueType(value)
+
+            function getValueType(value) {
                 if (typeof value === "object" && value !== null) {
                     switch (value["qt_type"]) {
                         case "int":
@@ -43,7 +45,6 @@ Rectangle {
                             return simpleValueComponent
                         case "date":
                             return dateComponent
-
                         // case "datetime":
                         //     return dateTimeComponent
                         case "Drug":
@@ -67,6 +68,8 @@ Rectangle {
                             return embolicVascularOcclusionComponent
                         case "dict":
                             return complexTypeComponent
+                        case "AntiplateletTherapy":
+                            return antiplateletTherapyComponent
                         default:
                             return simpleValueComponent
                     }
@@ -98,11 +101,11 @@ Rectangle {
     Component {
         id: complexTypeComponent
         MultiLineCell {
-            value: valueLoader.value
+            value: valueLoader.value.dict
             editable: tableRow.editable
             Layout.fillWidth: true
             Component.onCompleted: {
-                tableRow.height = Object.keys(valueLoader.value).length * 25 // Adjust as needed
+                tableRow.height = Object.keys(valueLoader.value.dict).length * 25 // Adjust as needed
             }
         }
     }
@@ -220,6 +223,55 @@ Rectangle {
             Layout.fillWidth: true
             Component.onCompleted: {
                 tableRow.height = 50
+            }
+        }
+    }
+
+    Component {
+        id: antiplateletTherapyComponent
+        Grid {
+            columns: 2
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            spacing: 5
+            Text {
+                text: "Aspirin + Dual Antiplatelet"
+                font.bold: true
+            }
+            TextField {
+                Layout.fillWidth: true
+                text: valueLoader.value.dict.aspirin_plus_dual_antiplatelet.value
+                readOnly: !tableRow.editable
+            }
+            Text {
+                text: "Aspirin + Low Dose DOAC"
+                font.bold: true
+            }
+            TextField {
+                Layout.fillWidth: true
+                text: valueLoader.value.dict.aspirin_plus_low_dose_doac.value
+                readOnly: !tableRow.editable
+            }
+            Text {
+                text: "Aspirin"
+                font.bold: true
+            }
+            TextField {
+                Layout.fillWidth: true
+                text: valueLoader.value.dict.aspirin.value
+                readOnly: !tableRow.editable
+            }
+            Text {
+                text: "Marcumar/Falithrom"
+                font.bold: true
+            }
+            TextField {
+                Layout.fillWidth: true
+                text: valueLoader.value.dict.marcumar_falithrom.value
+                readOnly: !tableRow.editable
+            }
+            Component.onCompleted: {
+                tableRow.height = 100
             }
         }
     }
