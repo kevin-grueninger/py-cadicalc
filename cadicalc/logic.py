@@ -71,15 +71,15 @@ def chf_from_parameters(params: Parameters) -> bool:
 
         or any positive indication in the Parameter's HeartInsufficiency section.
     """
-    hi = params.heart_insufficiency.data
+    hi = params.heart_insufficiency
     if hi is None:
         raise ValueError("HeartInsufficiency data is missing")
     if hi.nyha_stage is None:
         raise ValueError("NYHA stage is missing")
-    if hi.treatment_in_hospital is None or hi.treatment_in_hospital.data is None:
+    if hi.treatment_in_hospital is None:
         raise ValueError("Treatment in hospital is missing")
 
-    return params.lvef < 40 or hi.nyha_stage in [3, 4] or hi.treatment_in_hospital.data
+    return params.lvef < 40 or hi.nyha_stage in [3, 4] or hi.treatment_in_hospital
 
 
 def chads_vasc(_patient: patient.Patient) -> Score:
@@ -113,19 +113,19 @@ def chads_vasc(_patient: patient.Patient) -> Score:
     if chf_from_parameters(parameters):
         score += 1
     # hypertension? (1 point)
-    if parameters.arterial_hypertension and parameters.arterial_hypertension.data:
+    if parameters.arterial_hypertension:
         score += 1
     # age >= 75? (1 point)
     if _patient.age() >= 75:
         score += 1
     # diabetes? (1 point)
-    if parameters.diabetis_mellitus and parameters.diabetis_mellitus.data:
+    if parameters.diabetis_mellitus:
         score += 1
     # stroke? (2 points)
-    if parameters.stroke and parameters.stroke.data:
+    if parameters.stroke:
         score += 2
     # vascular disease? (1 point)
-    if parameters.embolic_vascular_occlusion and parameters.embolic_vascular_occlusion.data:
+    if parameters.embolic_vascular_occlusion:
         score += 1
     if 65 >= _patient.age() >= 74:
         score += 1

@@ -38,33 +38,33 @@ class Parameters:
     # if someone wants to go for a new record
     bmi: int
 
-    ethnicity: util.MaybeUnknown[medical_data.Ethnicity]
+    ethnicity: Optional[medical_data.Ethnicity]
     smoking_status: medical_data.SmokingStatus
-    arterial_hypertension: util.MaybeUnknown[bool]
+    arterial_hypertension: Optional[bool]
     blood_pressure: medical_data.BloodPressure
-    diabetis_mellitus: util.MaybeUnknown[bool]
-    alcohol_consumption: util.MaybeUnknown[bool]
+    diabetis_mellitus: Optional[bool]
+    alcohol_consumption: Optional[bool]
     # Months since the first cardio-vascular event
     time_since_first_event: int  # months since
-    coronary_heart_disease: util.MaybeUnknown[bool]
-    myokardial_infarction: util.MaybeUnknown[bool]
-    heart_insufficiency: util.MaybeUnknown[medical_data.HeartInsufficiency]
+    coronary_heart_disease: Optional[bool]
+    myokardial_infarction: Optional[bool]
+    heart_insufficiency: Optional[medical_data.HeartInsufficiency]
     lvef: int  # in percent
-    atrial_fibrillation: util.MaybeUnknown[bool]
-    pavk: util.MaybeUnknown[bool]
-    embolic_vascular_occlusion: util.MaybeUnknown[medical_data.EmbolicVascularOcclusion]
+    atrial_fibrillation: Optional[bool]
+    pavk: Optional[bool]
+    embolic_vascular_occlusion: Optional[medical_data.EmbolicVascularOcclusion]
     # has a stroke occured
-    stroke: util.MaybeUnknown[bool]
-    tia: util.MaybeUnknown[bool]
-    cerebral_hemorrhage: util.MaybeUnknown[bool]
-    aortic_plaques: util.MaybeUnknown[bool]
-    abdominal_aortic_aneurysm: util.MaybeUnknown[bool]
-    pulmonary_embolism: util.MaybeUnknown[bool]
-    previous_bleeding: util.MaybeUnknown[bool]  # or tendency to bleed
-    chronic_kidney_insufficiency: util.MaybeUnknown[bool]
-    chronic_lung_disease: util.MaybeUnknown[bool]
-    chronic_liver_disease: util.MaybeUnknown[bool]
-    cardiac_device_implantation: util.MaybeUnknown[bool]
+    stroke: Optional[bool]
+    tia: Optional[bool]
+    cerebral_hemorrhage: Optional[bool]
+    aortic_plaques: Optional[bool]
+    abdominal_aortic_aneurysm: Optional[bool]
+    pulmonary_embolism: Optional[bool]
+    previous_bleeding: Optional[bool]  # or tendency to bleed
+    chronic_kidney_insufficiency: Optional[bool]
+    chronic_lung_disease: Optional[bool]
+    chronic_liver_disease: Optional[bool]
+    cardiac_device_implantation: Optional[bool]
     antiplatelet_therapy: medical_data.AntiplateletTherapy
     ace_inhibitor: util.Drug
     angiotensin_receptor_blocker: util.Drug
@@ -111,31 +111,6 @@ class Parameters:
         return str(self)
 
     @staticmethod
-    def _is_maybeUnknown(field_type: Type) -> bool:
-        unpacked_type = Parameters._extract_union_types(field_type)
-        if isinstance(unpacked_type, tuple):
-            return any(typing.get_origin(t) is util.MaybeUnknown for t in unpacked_type)
-        return typing.get_origin(field_type) is util.MaybeUnknown
-
-    @staticmethod
-    def _parse_maybe_unknown(value: Any, field_type: Type, field_name: str) -> util.MaybeUnknown:  # noqa: ANN401
-        # Check if the value is None or "Unknown"
-        if value is None or value == "Unknown":
-            return util.MaybeUnknown(None)
-        # Check if the value is an instance of the expected field type
-        elif isinstance(value, field_type.__args__):
-            return util.MaybeUnknown(value)
-        else:
-            # Attempt to parse the value using the from_toml method if available
-            if hasattr(cl := field_type.__args__[0], "from_toml") and callable(cl.from_toml):
-                return util.MaybeUnknown(
-                    field_type.__args__[0].from_toml(value)  # type: ignore
-                )
-            else:
-                # try to assign directly
-                return util.MaybeUnknown(value)
-
-    @staticmethod
     def _extract_union_types(t: Type) -> tuple[Type, ...]:
         origin: Type
         if (origin := typing.get_origin(t)) is not None:  # type: ignore
@@ -151,7 +126,7 @@ class Parameters:
 
     @staticmethod
     def _handle_optional(field_type: Type) -> bool:
-        return typing.get_origin(field_type) is Union and field_type.__args__[1] is type(None)
+        return util.get_optional_type(field_type) is not None
 
     @staticmethod
     def _handle_constructible(field_type: Type, value: Any) -> bool:  # noqa: ANN401
@@ -169,18 +144,15 @@ class Parameters:
     ) -> None:
         if Parameters._handle_exact_match(field_type, value):
             parameters[field_name] = value
-        elif Parameters._is_maybeUnknown(field_type):
-            parameters[field_name] = Parameters._parse_maybe_unknown(value, field_type, field_name)
         elif Parameters._handle_optional(field_type):
+            optional_type = util.get_optional_type(field_type)
             if value is None:
                 parameters[field_name] = None
             else:
                 # pass to inner constructor
                 # Todo possibly needs parsing for different construction types
-                if hasattr(field_type.__args__[0], "from_toml") and callable(
-                    field_type.__args__[0].from_toml
-                ):
-                    parameters[field_name] = field_type.__args__[0].from_toml(value)
+                if hasattr(optional_type, "from_toml") and callable(optional_type.from_toml):  # type: ignore
+                    parameters[field_name] = optional_type.from_toml(value)  # type: ignore
                 else:
                     parameters[field_name] = value
         elif Parameters._handle_constructible(field_type, value):
@@ -219,9 +191,7 @@ class Parameters:
         # check all missing fields
         # if they are optional, they will be set to None
         for field in plist:
-            if field not in parameters and Parameters._is_maybeUnknown(
-                type(Parameters.__dataclass_fields__[field].type)
-            ):
+            if field not in parameters:
                 parameters[field] = None
 
         if any((x not in parameters for x in plist)):

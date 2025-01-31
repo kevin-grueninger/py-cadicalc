@@ -5,7 +5,7 @@ import sys
 from datetime import date, datetime
 from enum import Enum
 from pathlib import Path
-from typing import Any, Optional, get_args, get_origin
+from typing import Any, Optional, Type, Union, get_args, get_origin
 
 import aenum
 from PySide6.QtCore import (
@@ -34,7 +34,6 @@ from .parameters import Parameters
 from .patient import Patient
 from .util import (
     AsDict,
-    MaybeUnknown,
     SimpleTableType,
     resolve_type,
 )
@@ -77,15 +76,11 @@ def _get_direct_type(patient_key: str) -> str:
 
 def _resolve_qt_type(data: Any) -> str:  # noqa: ANN401
     """Resovle the thame of the data's class to be referenced in the QML."""
-    if isinstance(data, MaybeUnknown):
-        return f"MaybeUnknown.{data.data.__class__.__name__}"
     return data.__class__.__name__
 
 
-def _data_to_dict(data: Any, origin: str) -> dict[str, Any]:  # noqa: ANN401
+def _data_to_dict(data: Any, origin: str, child_type: Type | None = None) -> dict[str, Any]:  # noqa: ANN401
     """Convert the data to a dict."""
-    # strip maybe unknown
-
     if isinstance(data, (Enum, aenum.Enum)):
         if isinstance(data, Region):
 
@@ -112,16 +107,20 @@ def _data_to_dict(data: Any, origin: str) -> dict[str, Any]:  # noqa: ANN401
         }
     if isinstance(data, AsDict):
         qt_type = _resolve_qt_type(data)
-        data = {"dict": data.as_dict()}
+        as_dict: dict[str, Any] = {"dict": data.as_dict()}
 
-        for key, value in data["dict"].items():
-            data["dict"][key] = _data_to_dict(value, f"origin.{key}")
+        for key, value in as_dict["dict"].items():
+            if get_origin(annotation := data.__class__.__annotations__[key]) is Union:
+                child_type = get_args(annotation)[0]
+            else:
+                child_type = annotation
+            as_dict["dict"][key] = _data_to_dict(value, f"{origin}.{key}", child_type)
 
-        data["qt_type"] = qt_type
+        as_dict["qt_type"] = qt_type
         assert origin and isinstance(origin, str), "Origin must be a non empty string."
         # origin/label of the data to find validators, etc.
-        data["origin"] = origin
-        return data
+        as_dict["origin"] = origin
+        return as_dict
     if isinstance(data, dict):
         for key, value in data.items():
             data["dict"][key] = _data_to_dict(value, f"dict.{key}")
@@ -138,13 +137,9 @@ def _data_to_dict(data: Any, origin: str) -> dict[str, Any]:  # noqa: ANN401
         }
         return data
 
-    if isinstance(data, MaybeUnknown):
-        return {
-            "qt_type": _resolve_qt_type(data),
-            "value": _data_to_dict(data.data, origin),
-        }
     if data is None:
-        return {"value": None, "qt_type": "NoneType"}
+        assert child_type is not None, "Child type must be set for None values."
+        return {"value": None, "qt_type": resolve_type(child_type)}
     err = f"Invalid data type for table: {type(data)}"
     logging.error(err)
     raise ValueError(err)
@@ -424,10 +419,10 @@ class TableModel(QAbstractListModel):
                 return translate.translate_by_key(f"k_{self._keys[index.row()]}")
             case self.ValueRole:
                 key = self._keys[index.row()]
-                return to_qt_type(self._data[key])
+                return _data_to_dict(self._data[key], key)
             case self.TypeRole:
                 key = self._keys[index.row()]
-                return get_cell_type(self._data[key]).value
+                return _resolve_qt_type(self._data[key])
             case _:
                 return None
 

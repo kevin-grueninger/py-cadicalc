@@ -12,7 +12,6 @@ import tomlkit.toml_document
 
 from . import medical_data
 from .parameters import Parameters, ParameterValue
-from .util import MaybeUnknown
 
 
 # TODO allow the table to display more complex data
@@ -34,11 +33,6 @@ def _process_value(key: str, value: ParameterValue | dict | list, parameter_valu
             parameter_values[key] = ", ".join(value)
         case dict():
             _process_dict(key, value, parameter_values)
-        case MaybeUnknown():
-            if value.data is None:
-                parameter_values[key] = "Unknown"
-            else:
-                _process_value(key, value.data, parameter_values)
         case Enum():
             parameter_values[key] = value.value
         case _ if hasattr(value, "as_value_list") and callable(value.as_value_list):  # type: ignore
@@ -91,7 +85,7 @@ class Patient:
             "cholesterol_total": self.parameters.cholesterol.total,
             "creatinine": self.parameters.creatinine,
             "nyha_stage": 0
-            if (nh := self.parameters.heart_insufficiency.data) is None
+            if (nh := self.parameters.heart_insufficiency) is None
             else nh.nyha_stage.value,
             "atrial_fibrillation": bool(self.parameters.atrial_fibrillation),
             "congestive_hf": bool(self.parameters.heart_insufficiency),
@@ -102,7 +96,7 @@ class Patient:
         return {
             "age": self.age(),
             "female": self.parameters.sex == medical_data.Sex.Female,
-            "nyha": self.parameters.heart_insufficiency.data.nyha_stage.value,  # type:ignore
+            "nyha": self.parameters.heart_insufficiency.nyha_stage.value,  # type:ignore
             "lvef": self.parameters.lvef,
             "egfr": self.parameters.egfr,
             "sodium": self.parameters.sodium,
@@ -145,11 +139,10 @@ class Patient:
             "diabetes mellitus": bool(self.parameters.diabetis_mellitus),
             "coronary heart disease": bool(self.parameters.coronary_heart_disease),
             "cerebrovascular disease": bool(
-                (evo := self.parameters.embolic_vascular_occlusion.data)
-                and bool(evo.cerebro_vascular)
+                (evo := self.parameters.embolic_vascular_occlusion) and bool(evo.cerebro_vascular)
             ),
             "peripheral arterial disease": bool(
-                (cvd := self.parameters.embolic_vascular_occlusion.data) and bool(cvd.peripheral)
+                (cvd := self.parameters.embolic_vascular_occlusion) and bool(cvd.peripheral)
             ),
             "abdominal aortic aneurysm": bool(self.parameters.abdominal_aortic_aneurysm),
             "hf duration": self.parameters.time_since_first_event,

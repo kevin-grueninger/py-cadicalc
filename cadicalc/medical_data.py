@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from datetime import date
 from enum import Enum
-from typing import Any, NewType
+from typing import Any, NewType, Optional
 
 import aenum
 import tomlkit
@@ -211,17 +211,14 @@ class HeartInsufficiency(util.AsDict):
 
     first_diagnosis: date
     # in the last 12 months
-    treatment_in_hospital: util.MaybeUnknown[bool]
+    treatment_in_hospital: Optional[bool]
     nyha_stage: NyhaStage
-
-    def __post_init__(self) -> None:
-        util.check_all_maybe_unknown(self)
 
     def as_toml(self) -> tomlkit.items.Table:
         """Return the heart insufficiency as a string for toml serialization."""
         table = tomlkit.table()
         table.add("first_diagnosis", self.first_diagnosis.isoformat())
-        table.add("treatment_in_hospital", self.treatment_in_hospital.as_toml())
+        table.add("treatment_in_hospital", self.treatment_in_hospital)
         table.add("nyha_stage", self.nyha_stage.value)
         return table
 
@@ -238,7 +235,7 @@ class HeartInsufficiency(util.AsDict):
         )
         return HeartInsufficiency(
             _date,
-            util.MaybeUnknown(treatment_in_hospital_value),
+            treatment_in_hospital_value,
             HeartInsufficiency.NyhaStage(table["nyha_stage"]),
         )
 
@@ -246,11 +243,7 @@ class HeartInsufficiency(util.AsDict):
         """Return the heart insufficiency as a list of values."""
         return [
             self.first_diagnosis.isoformat(),
-            (
-                "Unknown"
-                if self.treatment_in_hospital is None
-                else str(self.treatment_in_hospital.data)
-            ),
+            ("Unknown" if self.treatment_in_hospital is None else str(self.treatment_in_hospital)),
             str(self.nyha_stage.value),
         ]
 
@@ -259,21 +252,18 @@ class HeartInsufficiency(util.AsDict):
 class EmbolicVascularOcclusion(util.AsDict):
     """Embolic Vascular Occlusion details."""
 
-    peripheral: util.MaybeUnknown[bool]
-    cerebro_vascular: util.MaybeUnknown[bool]
+    peripheral: Optional[bool]
+    cerebro_vascular: Optional[bool]
 
     def __bool__(self) -> bool:
         """Return true if the patient has an embolic vascular occlusion."""
         return bool(self.peripheral) or bool(self.cerebro_vascular)
 
-    def __post_init__(self) -> None:
-        util.check_all_maybe_unknown(self)
-
     def as_toml(self) -> tomlkit.items.Table:
         """Return the embolic vascular occlusion as a string for toml serialization."""
         table = tomlkit.table()
-        table.add("peripheral", self.peripheral.as_toml())
-        table.add("cerebro_vascular", self.cerebro_vascular.as_toml())
+        table.add("peripheral", self.peripheral)
+        table.add("cerebro_vascular", self.cerebro_vascular)
         return table
 
     @staticmethod
@@ -284,15 +274,15 @@ class EmbolicVascularOcclusion(util.AsDict):
             None if table["cerebro_vascular"] == "Unknown" else table["cerebro_vascular"]
         )
         return EmbolicVascularOcclusion(
-            util.MaybeUnknown(peripheral_value),
-            util.MaybeUnknown(cerebro_vascular_value),
+            peripheral_value,
+            cerebro_vascular_value,
         )
 
     def as_value_list(self) -> list[str]:
         """Return the embolic vascular occlusion as a list of values."""
         return [
-            ("Unknown" if self.peripheral is None else str(self.peripheral.data)),
-            ("Unknown" if self.cerebro_vascular is None else str(self.cerebro_vascular.data)),
+            ("Unknown" if self.peripheral is None else str(self.peripheral)),
+            ("Unknown" if self.cerebro_vascular is None else str(self.cerebro_vascular)),
         ]
 
 
@@ -317,9 +307,6 @@ class Dob(date, util.AsSimpleTableData):
     def __new__(cls, date_of_birth: date) -> "Dob":
         """Override date creation to allow for custom initialization."""
         return super().__new__(cls, date_of_birth.year, date_of_birth.month, date_of_birth.day)
-
-    def __post_init__(self) -> None:
-        util.check_all_maybe_unknown(self)
 
     def as_toml(self) -> str:
         """Return the date of birth as a string for toml serialization."""

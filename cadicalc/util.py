@@ -6,7 +6,7 @@ from dataclasses import Field, dataclass, field
 from datetime import date, datetime
 from enum import Enum
 from types import NoneType, UnionType
-from typing import Any, Generic, Literal, Self, TypeVar, Union, get_args, get_origin
+from typing import Any, Generic, Literal, Optional, Self, TypeVar, Union, get_args, get_origin
 
 import aenum
 import tomlkit
@@ -91,43 +91,6 @@ def is_toml_serializable(obj: object) -> bool:
     )
 
 
-@dataclass
-class MaybeUnknown(Generic[T], TomlSerializable):
-    """Holds data that might be unknown.
-
-    This is to signal that a None value is not equivalent to a `No` value.
-    """
-
-    data: T | None
-    _type_info: str | None = None
-
-    def __post_init__(self):
-        if self.data is not None:
-            self._type_info = resolve_type(type(self.data)).split(".")[-1]
-        else:
-            self._type_info = (
-                resolve_type(self.__orig_class__).split(".")[-1]
-                if hasattr(self, "__orig_class__")
-                else None
-            )
-
-    def as_toml(self) -> TomlType | ValueError:
-        """Return the data as a string for toml serialization."""
-        if self.data is None:
-            return tomlkit.item("Unknown")
-        if is_toml_serializable(self.data):
-            toml_data = self.data.as_toml()  # type: ignore
-        elif isinstance(self.data, tomlconvertible):
-            toml_data = tomlkit.item(self.data)
-        else:
-            raise ValueError(f"Data type {type(self.data)} not supported for toml serialization")
-
-        return toml_data
-
-    def __bool__(self):
-        return self.data is not None or bool(self.data)
-
-
 class Validator(Generic[T]):
     """Base class for validating data."""
 
@@ -174,28 +137,6 @@ def dataclass_field_name(obj, _field: str) -> str:  # noqa: ANN001
 def dataclass_field_type_generic(obj, _field: str):  # noqa: ANN001, ANN201
     """Return the type of the field in the dataclass generics."""
     return obj.__dataclass_fields__[_field].type.__args__[0]
-
-
-def convert_to_maybe_unknown(obj, _field: str, value) -> None:  # noqa: ANN001
-    """Convert a field to a MaybeUnknown object if it was defined as such."""
-    if dataclass_field_name(obj, _field) == MaybeUnknown.__name__:  # pylint: disable=no-member
-        maybe_unknown_type = dataclass_field_type_generic(obj, _field)
-        if value is None:
-            obj.__dict__[_field] = MaybeUnknown[maybe_unknown_type](None)
-        else:
-            if isinstance(value, dict):
-                value = {k: (MaybeUnknown[maybe_unknown_type](v)) for k, v in value.items()}
-            elif isinstance(value, list):
-                value = [(MaybeUnknown[maybe_unknown_type](v)) for v in value]
-            else:
-                value = MaybeUnknown[maybe_unknown_type](value)
-            obj.__dict__[_field] = value
-
-
-def check_all_maybe_unknown(obj) -> None:  # noqa: ANN001
-    """Check and set all fields to MaybeUnknown if they were defined as such."""
-    for _field, value in obj.__dict__.items():
-        convert_to_maybe_unknown(obj, _field, value)
 
 
 class DosageUnitName(Enum):
@@ -312,9 +253,9 @@ class Dosage(AsDict):
 class Drug(AsDict):
     """Drug details."""
 
-    name: str | None
-    dosage: Dosage | None
-    producer: str | None
+    name: Optional[str]
+    dosage: Optional[Dosage]
+    producer: Optional[str]
 
     def __post_init__(self):
         if self.dosage is None:
@@ -447,3 +388,12 @@ def get_enum_values(t: Enum) -> list[str]:
         The values of the enum type as a list of strings.
     """
     return t.__class__._member_names_
+
+
+def get_optional_type(field_type: Union[type, UnionType]) -> Union[type, None]:
+    """Retrieve the type of the optional value even if it is set to None."""
+    if get_origin(field_type) is Union:
+        args = get_args(field_type)
+        if len(args) == 2 and type(None) in args:
+            return args[0] if args[1] is type(None) else args[1]
+    return None
