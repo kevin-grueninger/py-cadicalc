@@ -99,6 +99,17 @@ class MaybeUnknown(Generic[T], TomlSerializable):
     """
 
     data: T | None
+    _type_info: str | None = None
+
+    def __post_init__(self):
+        if self.data is not None:
+            self._type_info = resolve_type(type(self.data)).split(".")[-1]
+        else:
+            self._type_info = (
+                resolve_type(self.__orig_class__).split(".")[-1]
+                if hasattr(self, "__orig_class__")
+                else None
+            )
 
     def as_toml(self) -> TomlType | ValueError:
         """Return the data as a string for toml serialization."""
@@ -242,7 +253,7 @@ class TimeInterval(Enum):
 
 
 @dataclass
-class Concentration:
+class Concentration(AsDict):
     """Concentration of the drug."""
 
     unit: DosageUnitName | None
@@ -274,7 +285,7 @@ class Concentration:
 
 
 @dataclass
-class Dosage:
+class Dosage(AsDict):
     """Dosage of the drug."""
 
     concentration: Concentration

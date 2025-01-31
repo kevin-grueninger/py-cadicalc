@@ -85,8 +85,6 @@ def _resolve_qt_type(data: Any) -> str:  # noqa: ANN401
 def _data_to_dict(data: Any, origin: str) -> dict[str, Any]:  # noqa: ANN401
     """Convert the data to a dict."""
     # strip maybe unknown
-    if isinstance(data, MaybeUnknown):
-        data = data.data
 
     if isinstance(data, (Enum, aenum.Enum)):
         if isinstance(data, Region):
@@ -115,18 +113,31 @@ def _data_to_dict(data: Any, origin: str) -> dict[str, Any]:  # noqa: ANN401
     if isinstance(data, AsDict):
         qt_type = _resolve_qt_type(data)
         data = {"dict": data.as_dict()}
+
+        for key, value in data["dict"].items():
+            data["dict"][key] = _data_to_dict(value, f"origin.{key}")
+
         data["qt_type"] = qt_type
         assert origin and isinstance(origin, str), "Origin must be a non empty string."
         # origin/label of the data to find validators, etc.
         data["origin"] = origin
         return data
     if isinstance(data, dict):
+        for key, value in data.items():
+            data["dict"][key] = _data_to_dict(value, f"dict.{key}")
         if data.get("qt_type") is None:
             data["qt_type"] = "dict"
         return data
     if isinstance(data, (int, float, str, bool, datetime)):
         data = {"value": data, "qt_type": _resolve_qt_type(data)}
         return data
+    if isinstance(data, list):
+        data = {
+            "value": [_data_to_dict(d, origin=f"list.{_resolve_qt_type(d)}") for d in data],
+            "qt_type": "list",
+        }
+        return data
+
     if isinstance(data, MaybeUnknown):
         return {
             "qt_type": _resolve_qt_type(data),

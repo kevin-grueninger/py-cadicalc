@@ -1,6 +1,7 @@
 """Module for importing data from files and parsing."""
 
 import logging
+import os
 import zipfile
 from dataclasses import dataclass
 from datetime import datetime
@@ -13,7 +14,7 @@ import tomlkit as toml
 import tomlkit.items
 import ujson as json
 
-from . import patient, util
+from . import config, patient, util
 
 
 def to_toml_item(value: util.TomlConvertibleType) -> util.TomlType:
@@ -220,6 +221,21 @@ class ChangePath:
             tup = tuple(map(int, parts))
             assert len(tup) == 4, "Invalid range"
             return tup
+
+
+def save_config(config: config.Config, file_path: str | None) -> None:
+    """Save the config to a file."""
+    if file_path is None:
+        file_path = (
+            f"{config.default_save_path}/config.toml" if config.default_save_path else "config.toml"
+        )
+
+    if not (parent := Path(file_path).parent).exists():
+        os.makedirs(parent)
+
+    with open(file_path, "w") as file:
+        doc = config.to_toml()
+        file.write(doc)
 
 
 class ChangeType(Enum):

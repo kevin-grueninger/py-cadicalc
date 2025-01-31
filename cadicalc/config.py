@@ -6,6 +6,8 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import Any
 
+import tomlkit
+
 from .translate import Language
 
 
@@ -84,6 +86,24 @@ class Config:
             content = file.read()
         # check valid TOML
         return Config.from_dict(toml.loads(content))
+
+    def to_toml(self) -> str:
+        """Convert the Config object to a TOML string."""
+        doc = tomlkit.document()
+        doc["version"] = self.version
+        doc["default_save_path"] = self.default_save_path
+        doc["autosave_interval"] = self.autosave_interval
+        doc["autosave"] = self.autosave
+        doc["verbose"] = self.verbose
+        doc["debug"] = self.debug
+        doc["logging"] = self.logging
+        doc["log_path"] = self.log_path
+        doc["log_level"] = self.log_level.value
+        doc["log_file"] = self.log_file
+        if self.parameters_template:
+            doc["parameters_template"] = self.parameters_template
+        doc["language"] = self.language.value
+        return tomlkit.dumps(doc)
 
 
 def read_config(filename: str) -> Config | toml.TOMLDecodeError | OSError:

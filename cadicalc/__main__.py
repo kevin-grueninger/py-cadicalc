@@ -142,7 +142,9 @@ def ensure_config(
         sys.exit(1)
     if isinstance(loaded_config, OSError):
         logging.error("No config file found, creating default config")
-        return Config()
+        config = Config()
+        file.save_config(config, None) # use default path
+        return config
     logging.error("Invalid config file")
     sys.exit(1)
 
