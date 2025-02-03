@@ -10,7 +10,7 @@ import logging
 import sys
 import tomllib
 from datetime import date
-from typing import Callable, Never, TypeVar
+from typing import Callable, Never, NoReturn, TypeVar
 
 import ujson
 from PySide6.QtQml import QQmlApplicationEngine, qmlRegisterType
@@ -149,7 +149,8 @@ def ensure_config(
     sys.exit(1)
 
 
-if __name__ == "__main__":
+def main() -> NoReturn:
+    """Main entry point for cadicalc."""
     # set up logging
     logging.basicConfig(level=logging.DEBUG)
 
@@ -212,3 +213,6 @@ if __name__ == "__main__":
         _register_validator("Weight", lambda weight: isinstance(weight, int) and 0 < weight < 800)
 
     run_cadicalc(config)  # type: ignore
+
+if __name__ == "__main__":
+    main()
