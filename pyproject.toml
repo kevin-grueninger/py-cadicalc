@@ -1,50 +1,41 @@
 # Reference for this pyproject
 # https://gist.github.com/GhostofGoes/75051c4aeb215bc3cf48c10f5454b399
 
-
 [build-system]
-requires = ["setuptools >= 62.0", "pip>=21.3"]
-build-backend = "setuptools.build_meta"
+requires = ["poetry-core>=2.0.1"]
+build-backend = "poetry.core.masonry.api"
 
-[project]
-dynamic = ["version"]
+[tool.poetry]
 name = "cadicalc"
-requires-python = ">= 3.12"
+version = "0.1.0"
 description = "Calculator and GUI for Cardiovascular risk scores"
-authors = [{ name = "Kevin Grüninger" }]
-dependencies = [
-    "pyside6==6.8.0.2",
-    "pandas==2.2.2",
-    "openpyxl==3.1.5",
-    "tomlkit==0.13.2",
-    "pycountry-convert==0.7.2",
-    "aenum==3.1.15",
-    "pyqtgraph==0.13.7",
-]
+authors = ["Kevin Grüninger"]
 
-[project.urls]
+[tool.poetry.dependencies]
+python = ">=3.12,<3.14"
+pyside6 = "6.8.0.2"
+pandas = "2.2.2"
+openpyxl = "3.1.5"
+tomlkit = "0.13.2"
+pycountry-convert = "0.7.2"
+aenum = "3.1.15"
+pyqtgraph = "0.13.7"
 
+[tool.poetry.group.dev.dependencies]
+build = "1.2.2.post1"
+black = "24.8.0"
+ruff = "0.8.0"
+pytest = "8.3.3"
+pytest-cov = "6.0.0"
+mypy = "1.11.2"
+pre-commit = "4.0.1"
+pytest-qt = "4.4.0"
+ujson = "5.10.0"
+pylint = "3.3.1"
+graphviz = "0.20.3"
+hypothesis = "6.118.8"
 
-[project.optional-dependencies]
-dev = [
-    "build==1.2.2.post1",
-    "black==24.8.0",
-    "ruff==0.8.0",
-    "pytest==8.3.3",
-    "pytest-cov==6.0.0",
-    "mypy==1.11.2",
-    "pre-commit==4.0.1",
-    "pytest-qt==4.4.0",
-    "ujson==5.10.0",
-    "pylint==3.3.1",      # pyreverse and linting scripts
-    "GraphViz==0.20.3",
-    "hypothesis==6.118.8",
-]
-
-[project.scripts]
-cadicalc = "cadicalc.__main__:main"
-
-[project.gui-scripts]
+[tool.poetry.scripts]
 cadicalc = "cadicalc.__main__:main"
 
 [tool.setuptools]
