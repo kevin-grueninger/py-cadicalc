@@ -5,10 +5,11 @@ import sys
 from datetime import date, datetime
 from enum import Enum
 from pathlib import Path
+from types import NoneType
 from typing import Any, Optional, Type, Union, get_args, get_origin
 
 import aenum
-from PySide6.QtCore import (
+from PySide2.QtCore import (
     Property,
     QAbstractListModel,
     QByteArray,
@@ -105,9 +106,26 @@ def _data_to_dict(data: Any, origin: str, child_type: Type | None = None) -> dic
             "value": {"day": data.day, "month": data.month, "year": data.year},
             "qt_type": "date",
         }
+    if isinstance(data, dict):
+        as_dict = {"dict": {}}
+        for key, value in data.items():
+            if hasattr(data.__class__, "__annotations__"):
+                if get_origin(annotation := data.__class__.__annotations__[key]) is Union:
+                    child_type = get_args(annotation)[0]
+                else:
+                    child_type = annotation
+            else:
+                child_type = NoneType
+            as_dict["dict"][key] = _data_to_dict(value, f"dict.{type(value)}", child_type)
+
+        as_dict["qt_type"] = "dict"
+        assert origin and isinstance(origin, str), "Origin must be a non empty string."
+        # origin/label of the data to find validators, etc.
+        as_dict["origin"] = origin
+        return as_dict
     if isinstance(data, AsDict):
-        qt_type = _resolve_qt_type(data)
         as_dict: dict[str, Any] = {"dict": data.as_dict()}
+        qt_type = _resolve_qt_type(data)
 
         for key, value in as_dict["dict"].items():
             if get_origin(annotation := data.__class__.__annotations__[key]) is Union:
@@ -121,12 +139,6 @@ def _data_to_dict(data: Any, origin: str, child_type: Type | None = None) -> dic
         # origin/label of the data to find validators, etc.
         as_dict["origin"] = origin
         return as_dict
-    if isinstance(data, dict):
-        for key, value in data.items():
-            data["dict"][key] = _data_to_dict(value, f"dict.{key}")
-        if data.get("qt_type") is None:
-            data["qt_type"] = "dict"
-        return data
     if isinstance(data, (int, float, str, bool, datetime)):
         data = {"value": data, "qt_type": _resolve_qt_type(data)}
         return data
@@ -138,8 +150,10 @@ def _data_to_dict(data: Any, origin: str, child_type: Type | None = None) -> dic
         return data
 
     if data is None:
-        assert child_type is not None, "Child type must be set for None values."
-        return {"value": None, "qt_type": resolve_type(child_type)}
+        # assert child_type is not None, "Child type must be set for None values."
+        if child_type is not None:
+            return {"value": None, "qt_type": resolve_type(child_type)}
+        return {"value": None, "qt_type": "NoneType"}
     err = f"Invalid data type for table: {type(data)}"
     logging.error(err)
     raise ValueError(err)
@@ -153,16 +167,20 @@ def _datetime_to_qt(date: datetime) -> QDateTime:
 
 
 class ScoreBridge(QObject):
+    scoreChanged = Signal()
+    gradeChanged = Signal()
+
     def __init__(self, score: logic.Score) -> None:
         super().__init__()
-
         self._score: logic.Score = score
+        self.scoreChanged.emit()  # type: ignore
+        self.gradeChanged.emit()  # type: ignore
 
-    @Property(int, constant=True)
+    @Property(int, notify=scoreChanged)  # type: ignore
     def score(self) -> int:
         return int(self._score.score)
 
-    @Property(str, constant=True)
+    @Property(str, notify=gradeChanged)  # type: ignore
     def grade(self) -> str:
         return self._score.grade.name
 
@@ -176,9 +194,9 @@ class PatientDataModel(QAbstractListModel):
     # pylint: disable=invalid-name # overriden names do not conform to snake_case
     patientLoaded = Signal()
     dataChanged = Signal()
-    NameRole = Qt.ItemDataRole.UserRole + 1  # role to access the row name
-    ValueRole = Qt.ItemDataRole.UserRole + 2  # role to access the row value
-    TypeRole: int = Qt.ItemDataRole.UserRole + 3  # role to access the row type
+    NameRole = Qt.ItemDataRole.UserRole + 1  # role to access the row name # type: ignore
+    ValueRole = Qt.ItemDataRole.UserRole + 2  # role to access the row value # type: ignore
+    TypeRole: int = Qt.ItemDataRole.UserRole + 3  # role to access the row type # type: ignore
 
     def __init__(self, patient: Patient | None = None) -> None:
         super().__init__()
@@ -190,7 +208,7 @@ class PatientDataModel(QAbstractListModel):
     def data(
         self,
         index: QModelIndex | QPersistentModelIndex,
-        role: int = Qt.ItemDataRole.DisplayRole,
+        role: int = Qt.ItemDataRole.DisplayRole,  # type: ignore
     ) -> SimpleTableType | dict | None:
         """Return the data for the given index and role."""
         if not index.isValid():
@@ -234,7 +252,7 @@ class PatientDataModel(QAbstractListModel):
         self._score = None
         self.set_props()
         self.endResetModel()
-        self.patientLoaded.emit()
+        self.patientLoaded.emit()  # type: ignore
 
     @Slot(str, result=str)  # type: ignore
     def get_field(self, field: str) -> str:
@@ -270,11 +288,11 @@ class PatientDataModel(QAbstractListModel):
         """Return the score of the patient."""
         return self._score  # type: ignore
 
-    @Slot()
+    @Slot()  # type: ignore
     def clear_score(self) -> None:
         """Clear the score of the patient."""
         self._score = None
-        self.dataChanged.emit()
+        self.dataChanged.emit()  # type: ignore
 
     def set_props(self) -> None:
         """Set the patient properties."""
@@ -389,9 +407,9 @@ class TableModel(QAbstractListModel):
     """Model Bridge to display a generic Table from a dict of values."""
 
     dataChanged = Signal()
-    NameRole = Qt.ItemDataRole.UserRole + 1  # role to access the row name
-    ValueRole = Qt.ItemDataRole.UserRole + 2  # role to access the row value
-    TypeRole: int = Qt.ItemDataRole.UserRole + 3  # role to access the row type
+    NameRole = Qt.ItemDataRole.UserRole + 1  # role to access the row name # type: ignore
+    ValueRole = Qt.ItemDataRole.UserRole + 2  # role to access the row value # type: ignore
+    TypeRole: int = Qt.ItemDataRole.UserRole + 3  # role to access the row type # type: ignore
 
     def __init__(self) -> None:
         super().__init__()
@@ -404,12 +422,12 @@ class TableModel(QAbstractListModel):
         self._data = data
         self._keys = list(data.keys())
         self.endResetModel()
-        self.dataChanged.emit()
+        self.dataChanged.emit()  # type: ignore
 
     def data(
         self,
         index: QModelIndex | QPersistentModelIndex,
-        role: int = Qt.ItemDataRole.DisplayRole,
+        role: int = Qt.ItemDataRole.DisplayRole,  # type: ignore
     ) -> SimpleTableType | dict | None:
         """Return the data for the given index and role."""
         if not index.isValid():
@@ -442,12 +460,12 @@ class TableModel(QAbstractListModel):
 class MainBridge(QObject):
     """The main window of the program."""
 
-    @Slot()
+    @Slot()  # type: ignore
     def open_file_dialog(self) -> None:
         """Open the file dialog."""
         logging.debug("Open file dialog")
 
-    @Slot(QUrl)
+    @Slot(QUrl)  # type: ignore
     def save_file(self, url: QUrl) -> bool:  # TODO return error type instead of bool
         """Save the file or open the save dialog."""
         filename = url.toLocalFile()
@@ -468,7 +486,7 @@ class MainBridge(QObject):
 
         return True
 
-    @Slot(QUrl)
+    @Slot(QUrl)  # type: ignore
     def load_file(self, url: QUrl) -> None:
         """Open the file dialog to load a file."""
         filename: str = url.toLocalFile()
@@ -490,24 +508,24 @@ class MainBridge(QObject):
         if patient_data_model is not None and isinstance(patient_data_model, PatientDataModel):
             patient_data_model.load_patient(patient)
 
-    @Slot()
+    @Slot()  # type: ignore
     def new_patient(
         self,
     ) -> None:
         """Create a new patient."""
         logging.debug("New patient")
 
-    @Slot()
+    @Slot()  # type: ignore
     def close_file(self) -> None:
         """Close the active file and clear the data, returning to a blank project."""
         logging.debug("Close file")
 
-    @Slot()
+    @Slot()  # type: ignore
     def print_file(self) -> None:
         """Print the file using the system's print dialog."""
         logging.debug("Print file")
 
-    @Slot()
+    @Slot()  # type: ignore
     def exit(self) -> None:
         """Clean up and exit the program."""
         logging.debug("Exit")
@@ -516,7 +534,7 @@ class MainBridge(QObject):
 class TopbarBridge(QObject):
     """The programs header containing the menu bar and status displays."""
 
-    @Slot()
+    @Slot()  # type: ignore
     def open_profile(self) -> None:
         """Open the profile of the patient."""
         logging.debug("Open profile")
@@ -525,7 +543,7 @@ class TopbarBridge(QObject):
 class ChadsVascBridge(QObject):
     """The bridge for the CHA₂DS₂-VASc score."""
 
-    @Slot()
+    @Slot()  # type: ignore
     def calculateScore(self, patient: "patient.Patient") -> None:
         """Calculate the CHA₂DS₂-VASc score."""
         logging.debug("Calculating CHA₂DS₂-VASc Score")
@@ -536,7 +554,7 @@ class ChadsVascBridge(QObject):
 class BcnBioBridge(QObject):
     """The bridge for the BCN-BIO score."""
 
-    @Slot()
+    @Slot()  # type: ignore
     def calculateScore(self, patient: "patient.Patient") -> None:
         """Calculate the BCN-BIO score."""
         logging.debug("Calculating BCN-BIO Score")
@@ -548,7 +566,7 @@ class BcnBioBridge(QObject):
 class SmartBridge(QObject):
     """The bridge for the SMART score."""
 
-    @Slot()
+    @Slot()  # type: ignore
     def calculateScore(self, patient: "patient.Patient") -> None:
         """Calculate the SMART score."""
         logging.debug("Calculating SMART Score")
@@ -560,7 +578,7 @@ class SmartBridge(QObject):
 class Smart2Bridge(QObject):
     """The bridge for the SMART-2 score."""
 
-    @Slot()
+    @Slot()  # type: ignore
     def calculateScore(self, patient: "patient.Patient") -> None:
         """Calculate the SMART-2 score."""
         logging.debug("Calculating SMART-2 Score")
@@ -572,7 +590,7 @@ class Smart2Bridge(QObject):
 class CreatePatientBridge(QObject):
     """The bridge for creating a new patient."""
 
-    @Slot()
+    @Slot()  # type: ignore
     def create_patient(self) -> None:
         """Create a new patient."""
         logging.debug("Creating new patient")
@@ -606,7 +624,7 @@ class CreatePatientBridge(QObject):
 class ValidatorBridge(QObject):
     """The bridge for validating text input based on data type."""
 
-    @Slot(str, str, result=bool)
+    @Slot(str, str, result=bool)  # type: ignore
     def validate(self, input_text: str, data_type: str) -> bool:
         """Validate the input text based on the data type."""
         # Iterate over Parameters dataclass's members and call validate function
@@ -625,7 +643,7 @@ class ValidatorBridge(QObject):
 class LogModel(QAbstractListModel):
     """Model for the log view."""
 
-    LogRole = Qt.ItemDataRole.UserRole + 1  # role to access the log message
+    LogRole = Qt.ItemDataRole.UserRole + 1  # role to access the log message # type: ignore
 
     def __init__(self, log_list: list[tuple[str, str]]) -> None:
         super().__init__()
@@ -634,7 +652,7 @@ class LogModel(QAbstractListModel):
     def data(
         self,
         index: QModelIndex | QPersistentModelIndex,
-        role: int = Qt.ItemDataRole.DisplayRole,
+        role: int = Qt.ItemDataRole.DisplayRole,  # type: ignore
     ) -> Optional[str]:
         """Return the data for the given index and role."""
         if not index.isValid():
@@ -642,7 +660,7 @@ class LogModel(QAbstractListModel):
         if role == self.LogRole:
             return self._data[index.row()][1]
         # role to access the log level
-        elif role == Qt.ItemDataRole.UserRole + 2:
+        elif role == Qt.ItemDataRole.UserRole + 2:  # type: ignore
             return self._data[index.row()][0]
         return None
 
@@ -654,24 +672,24 @@ class LogModel(QAbstractListModel):
         """Return the roles used by the model."""
         roles = super().roleNames()
         roles[self.LogRole] = QByteArray(b"text")
-        roles[Qt.ItemDataRole.UserRole + 2] = QByteArray(b"type")
+        roles[Qt.ItemDataRole.UserRole + 2] = QByteArray(b"type")  # type: ignore
         return roles
 
 
 class TranslationBridge(QObject):
     """The bridge for translating text."""
 
-    @Slot(str, result=str)
-    def tr(self, key: str) -> str:
+    @Slot(str, result=str)  # type: ignore
+    def tr(self, key: str) -> str:  # type: ignore
         """Translate the text based on the key."""
         return translate.translate_text(key)
 
-    @Slot(str, result=str)
+    @Slot(str, result=str)  # type: ignore
     def key(self, key: str) -> str:
         """Return the key."""
         return translate.translate_text(f"k_{key}")
 
-    @Slot(str, result=str)
+    @Slot(str, result=str)  # type: ignore
     def phrase(self, key: str) -> str:
         """Return the phrase."""
         return translate.translate_phrase(f"{key}")

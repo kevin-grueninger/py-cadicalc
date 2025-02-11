@@ -59,7 +59,6 @@ Rectangle {
                         height: parent.height
                         name: model.name
                         value: model.value
-                        type: model.type
                         editable: false
                     }
 

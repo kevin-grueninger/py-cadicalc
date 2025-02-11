@@ -48,13 +48,18 @@ Rectangle {
 
         target: patient
     }
+    // Add the radar graph here
+
+    RadarGraph {
+        id: radarGraph
+        Layout.fillWidth: true
+        Layout.fillHeight: true
+    }
 
     Component {
         id: patientInfoComponent
 
-        Column {
-            id: patientInfoColumn
-
+        ScrollView {
             property alias info_visibility: patientInfoColumn.visible
             property alias name: patientName.text
             property alias age: patientAge.text
@@ -62,142 +67,150 @@ Rectangle {
             property alias dob: patientDob.text
             property alias weight: patientWeight.text
 
-            spacing: 10
-            width: patientInfo.width
+            width: parent.width
+            height: parent.height
 
-            Text {
-                id: patientName
+            Column {
+                id: patientInfoColumn
 
-                text: translate.tr("k_name") + ": "
-                font.bold: true
-            }
+                spacing: 10
+                width: parent.width
 
-            Text {
-                id: patientAge
+                Text {
+                    id: patientName
 
-                text: translate.tr("k_age") + ": "
-            }
+                    text: translate.tr("k_name") + ": "
+                    font.bold: true
+                }
 
-            Text {
-                id: patientGender
+                Text {
+                    id: patientAge
 
-                text: translate.tr("k_gender") + ": "
-            }
+                    text: translate.tr("k_age") + ": "
+                }
 
-            Text {
-                id: patientDob
+                Text {
+                    id: patientGender
 
-                text: translate.tr("k_dob") + ": "
-            }
+                    text: translate.tr("k_gender") + ": "
+                }
 
-            Text {
-                id: patientWeight
+                Text {
+                    id: patientDob
 
-                text: translate.tr("k_weight") + ": "
-            }
+                    text: translate.tr("k_dob") + ": "
+                }
 
-            GridLayout {
-                // width: parent.width
-                // spacing: 10
-                id: scoreButtons
+                Text {
+                    id: patientWeight
 
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                anchors.left: parent.left
-                anchors.right: parent.right
-                columns: (parent.width > 400) ? 4 : 1
+                    text: translate.tr("k_weight") + ": "
+                }
 
-                Button {
-                    text: translate.phrase("k_button_calc_chadsvasc")
+                GridLayout {
+                    // width: parent.width
+                    // spacing: 10
+                    id: scoreButtons
+
                     Layout.fillWidth: true
-                    onClicked: {
-                        var scoreBridge = patient.calculate_chadsvasc();
-                        patientInfo.score = scoreBridge;
+                    Layout.fillHeight: true
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    columns: (parent.width > 400) ? 4 : 1
+
+                    Button {
+                        text: translate.phrase("k_button_calc_chadsvasc")
+                        Layout.fillWidth: true
+                        onClicked: {
+                            var scoreBridge = patient.calculate_chadsvasc();
+                            patientInfo.score = scoreBridge;
+                        }
                     }
-                }
 
-                // Button {
-                //     text: translate.phrase("k_button_calc_bcnbio")
-                //     Layout.fillWidth: true
-                //     onClicked: {
-                //         var scoreBridge = patient.calculate_bcnbio();
-                //         patientInfo.score = scoreBridge;
-                //     }
-                // }
-                BcnBio {
-                }
-
-                Button {
-                    text: translate.phrase("k_button_calc_smart")
-                    Layout.fillWidth: true
-                    onClicked: {
-                        var scoreBridge = patient.calculate_smart();
-                        patientInfo.score = scoreBridge;
+                    // Button {
+                    //     text: translate.phrase("k_button_calc_bcnbio")
+                    //     Layout.fillWidth: true
+                    //     onClicked: {
+                    //         var scoreBridge = patient.calculate_bcnbio();
+                    //         patientInfo.score = scoreBridge;
+                    //     }
+                    // }
+                    BcnBio {
                     }
+
+                    Button {
+                        text: translate.phrase("k_button_calc_smart")
+                        Layout.fillWidth: true
+                        onClicked: {
+                            var scoreBridge = patient.calculate_smart();
+                            patientInfo.score = scoreBridge;
+                        }
+                    }
+
+                    Button {
+                        text: translate.phrase("k_button_calc_smart2")
+                        Layout.fillWidth: true
+                    }
+
                 }
 
-                Button {
-                    text: translate.phrase("k_button_calc_smart2")
+                ColumnLayout {
                     Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    visible: patientInfo.score != undefined
+
+                    RowLayout {
+                        Text {
+                            text: translate.tr("k_score") + ": "
+                            font.bold: true
+                        }
+
+                        Text {
+                            id: score
+
+                            text: patientInfo.score ? String(patientInfo.score.score) : ""
+                        }
+
+                    }
+
+                    RowLayout {
+                        Text {
+                            text: translate.tr("k_grade") + ": "
+                            font.bold: true
+                        }
+
+                        Text {
+                            id: grade
+
+                            text: patientInfo.score ? String(patientInfo.score.grade) : ""
+                        }
+
+                    }
+
+                    // Add the bar graphs here
+                    Loader {
+                        id: barGraphLoader
+
+                        sourceComponent: horizontalBarGraph
+                    }
+
                 }
-
-            }
-
-            ColumnLayout {
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                anchors.horizontalCenter: parent.horizontalCenter
-                visible: patientInfo.score != undefined
 
                 RowLayout {
-                    Text {
-                        text: translate.tr("k_score") + ": "
-                        font.bold: true
-                    }
-
-                    Text {
-                        id: score
-
-                        text: patientInfo.score ? String(patientInfo.score.score) : ""
-                    }
-
-                }
-
-                RowLayout {
-                    Text {
-                        text: translate.tr("k_grade") + ": "
-                        font.bold: true
-                    }
-
-                    Text {
-                        id: grade
-
-                        text: patientInfo.score ? String(patientInfo.score.grade) : ""
-                    }
-
-                }
-
-                // Add the bar graphs here
-                Loader {
-                    id: barGraphLoader
-
-                    sourceComponent: horizontalBarGraph
-                }
-
-            }
-
-            RowLayout {
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                anchors.horizontalCenter: parent.horizontalCenter
-                visible: patientInfo.score != undefined
-
-                Button {
-                    text: translate.phrase("k_p_clear_score")
                     Layout.fillWidth: true
-                    onClicked: {
-                        patient.clear_score();
+                    Layout.fillHeight: true
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    visible: patientInfo.score != undefined
+
+                    Button {
+                        text: translate.phrase("k_p_clear_score")
+                        Layout.fillWidth: true
+                        onClicked: {
+                            patient.clear_score();
+                        }
                     }
+
                 }
 
             }

@@ -1,7 +1,6 @@
-pragma ComponentBehavior: Bound
 import QtQuick 2.15
 import QtQuick.Controls 2.15
-import QtQuick.Layouts 2.15
+import QtQuick.Layouts 1.15
 import Cadicalc 1.0
 
 
@@ -100,6 +99,7 @@ Rectangle {
 
     Component {
         id: complexTypeComponent
+        //Text {text: "MULTILINE"}
         MultiLineCell {
             value: valueLoader.value.dict
             editable: tableRow.editable
@@ -107,7 +107,7 @@ Rectangle {
             Component.onCompleted: {
                 tableRow.height = Object.keys(valueLoader.value.dict).length * 25 // Adjust as needed
             }
-        }
+          }
     }
 
     Component {
@@ -167,7 +167,7 @@ Rectangle {
                 tableRow.height = 50
             }
         }
-    }
+    } 
 
     Component {
         id: diureticsComponent
@@ -207,7 +207,7 @@ Rectangle {
 
     Component {
         id: heartInsufficiencyComponent
-        HeartInsufficiency {
+        HeartInsufficiency {  
             value: valueLoader.value.dict
             Layout.fillWidth: true
             Component.onCompleted: {

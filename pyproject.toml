@@ -12,8 +12,8 @@ description = "Calculator and GUI for Cardiovascular risk scores"
 authors = ["Kevin Grüninger"]
 
 [tool.poetry.dependencies]
-python = ">=3.12,<3.14"
-pyside6 = "6.8.0.2"
+python = "3.10.11"
+pyside2 = "5.15.2.1"
 pandas = "2.2.2"
 openpyxl = "3.1.5"
 tomlkit = "0.13.2"

@@ -1,9 +1,14 @@
 // https://stackoverflow.com/questions/74775517/how-to-create-a-qml-pyside6-calender-widget
-import QtQuick
-import QtQuick.Controls
-import QtQuick.Layouts
+import QtQuick 2.15
+import QtQuick.Controls 2.15
+import QtQuick.Layouts 1.15
 
 ColumnLayout {
+    // DayOfWeekRow {
+    //     locale: grid.locale
+    //     Layout.fillWidth: true
+    // }
+
     id: datePicker
 
     property var selectedDateObject: {
@@ -18,6 +23,7 @@ ColumnLayout {
     signal accepted()
     signal rejected()
     signal dateChanged(date newDate)
+    signal onClicked(date clickedDate) // Add this signal
 
     Component.onCompleted: {
     }
@@ -98,44 +104,36 @@ ColumnLayout {
 
     }
 
-    DayOfWeekRow {
-        locale: grid.locale
-        Layout.fillWidth: true
-    }
-
     MonthGrid {
+        // delegate: Text {
+        //     property MonthGrid control: grid
+        //     property bool isCurrentItem: model.date.getTime() === selectedTime
+        //     horizontalAlignment: Text.AlignHCenter
+        //     verticalAlignment: Text.AlignVCenter
+        //     opacity: model.month === control.month ? 1 : 0.5
+        //     text: day
+        //     font: control.font
+        //     Rectangle {
+        //         anchors.fill: parent
+        //         anchors.margins: -4
+        //         radius: 4
+        //         visible: isCurrentItem
+        //         color: "#fcc"
+        //         z: -2
+        //     }
+        // }
+
         id: grid
 
         month: Calendar.December
         year: 2022
-        // locale: Qt.locale("de_DE")
+        locale: Qt.locale("de_DE")
         Layout.fillWidth: true
         onClicked: function(date) {
             selectedTime = date.getTime();
             datePicker.dateChanged(new Date(selectedTime));
+            datePicker.onClicked(date); // Emit the onClicked signal
         }
-
-        delegate: Text {
-            property MonthGrid control: grid
-            property bool isCurrentItem: model.date.getTime() === selectedTime
-
-            horizontalAlignment: Text.AlignHCenter
-            verticalAlignment: Text.AlignVCenter
-            opacity: model.month === control.month ? 1 : 0.5
-            text: day
-            font: control.font
-
-            Rectangle {
-                anchors.fill: parent
-                anchors.margins: -4
-                radius: 4
-                visible: isCurrentItem
-                color: "#fcc"
-                z: -2
-            }
-
-        }
-
     }
 
 }

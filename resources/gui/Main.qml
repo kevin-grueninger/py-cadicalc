@@ -1,7 +1,7 @@
 import "."
-import QtQuick 2.0
+import QtQuick 2.15
 import QtQuick.Controls 2.15
-import QtQuick.Dialogs
+import QtQuick.Dialogs 1.3
 import QtQuick.Layouts 1.15
 
 // TODO fix main content layout
@@ -74,7 +74,7 @@ ApplicationWindow {
                 Button {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    text: "Clinical Data"
+                    text: translate.phrase("k_p_clinical_data")
                     onClicked: {
                         patientLoader.source = "Table.qml";
                     }
@@ -103,6 +103,7 @@ ApplicationWindow {
         onAccepted: {
             mainBridge.load_file(selectedFile);
         }
+        
     }
 
     FileDialog {
@@ -113,7 +114,7 @@ ApplicationWindow {
         onAccepted: {
             mainBridge.save_file(selectedFile);
         }
-        fileMode: FileDialog.SaveFile
+        // fileMode: FileDialog.SaveFile
     }
 
     menuBar: MenuBar {
