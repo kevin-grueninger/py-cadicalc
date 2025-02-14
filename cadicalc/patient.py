@@ -155,6 +155,18 @@ class Patient:
             ),  # TODO antiplatelet?
         }
 
+    def get_chads_vasc_params(self) -> dict:
+        """Return the parameters needed to calculate the CHA₂DS₂-VASc score."""
+        return {
+            "congestive_heart_failure": self.parameters.heart_insufficiency is not None,
+            "arterial_hypertension": self.parameters.arterial_hypertension,
+            "age": self.age(),
+            "diabetis_mellitus": self.parameters.diabetis_mellitus,
+            "stroke": self.parameters.stroke,
+            "vascular_disease": self.parameters.embolic_vascular_occlusion is not None,
+            "sex": self.parameters.sex,
+        }
+
     def as_toml(self) -> tomlkit.TOMLDocument:
         """Return the patient as a string for toml serialization."""
         doc = tomlkit.toml_document.TOMLDocument()

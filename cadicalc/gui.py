@@ -307,7 +307,7 @@ class PatientDataModel(QAbstractListModel):
         logging.debug("Calculating CHA₂DS₂-VASc score for patient.")
 
         try:
-            score = logic.chads_vasc(self._patient)
+            score = logic.chads_vasc(self._patient.get_chads_vasc_params())
             logging.debug("CHA₂DS₂-VASc score calculated: %s", score)
             self._score = ScoreBridge(score)
             return self._score
@@ -358,6 +358,34 @@ class PatientDataModel(QAbstractListModel):
         graph_data = []
         patient_params = self._patient.get_bcn_bio_params()
         for param, (lower, upper, median) in logic._bcn_bio_parameter_limits.items():
+            value = patient_params.get(param, None)
+            if value is not None:
+                normalized_value = (value - lower) / (upper - lower)
+                normalized_median = (median - lower) / (upper - lower)
+                graph_data.append(
+                    {
+                        "param": param,
+                        "lowerValue": 0,
+                        "upperValue": 1,
+                        "currentValue": normalized_value,
+                        "medianValue": normalized_median,
+                        "actualLowerValue": lower,
+                        "actualUpperValue": upper,
+                        "actualCurrentValue": value,
+                        "actualMedianValue": median,
+                    }
+                )
+        return graph_data
+
+    @Slot(result="QVariantList")  # type: ignore
+    def get_smart_graph_data(self) -> list:
+        """Get the data for the SMART graph."""
+        if self._patient is None:
+            raise ValueError("No patient data loaded.")
+
+        graph_data = []
+        patient_params = self._patient.get_smart_params()
+        for param, (lower, upper, median) in logic._smart_parameter_limits.items():
             value = patient_params.get(param, None)
             if value is not None:
                 normalized_value = (value - lower) / (upper - lower)
@@ -693,3 +721,20 @@ class TranslationBridge(QObject):
     def phrase(self, key: str) -> str:
         """Return the phrase."""
         return translate.translate_phrase(f"{key}")
+
+
+# class GraphBridge(QObject):
+
+    
+
+#     @Slot(list[float], result=None)  # type: ignore
+#     def setValues(self, values: list[float]):
+#         """Set the values for the graph."""
+#         logging.debug("Setting graph values: %s", values)
+#         self.values = values
+
+#     @Slot(list[str], result=None)  # type: ignore
+#     def setLabels(self, labels: list[str]):
+#         """Set the labels for the graph."""
+#         logging.debug("Setting graph labels: %s", labels)
+#         self.labels = labels

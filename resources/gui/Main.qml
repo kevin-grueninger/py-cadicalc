@@ -1,7 +1,7 @@
-import "."
 import QtQuick 2.15
+import Qt.labs.platform 1.1
 import QtQuick.Controls 2.15
-import QtQuick.Dialogs 1.3
+// import QtQuick.Dialogs 1.3
 import QtQuick.Layouts 1.15
 
 // TODO fix main content layout
@@ -67,7 +67,9 @@ ApplicationWindow {
                     Layout.fillHeight: true
                     text: translate.phrase("k_p_graph")
                     onClicked: {
-                        patientLoader.source = "Graph.qml";
+                        patientLoader.setSource("RadarCanvas.qml", {
+                            values: [1, 1.2, 0.8]
+                        })
                     }
                 }
 
@@ -101,7 +103,7 @@ ApplicationWindow {
         title: translate.tr("k_open_file")
         nameFilters: ["Patient toml (*.toml)", "Patient xslx (*.xlsx)"]
         onAccepted: {
-            mainBridge.load_file(selectedFile);
+            mainBridge.load_file(openDialog.file);
         }
         
     }
@@ -112,9 +114,9 @@ ApplicationWindow {
         title: translate.tr("k_save_file")
         nameFilters: ["Patient toml (*.toml)", "Patient xslx (*.xlsx)"]
         onAccepted: {
-            mainBridge.save_file(selectedFile);
+            mainBridge.save_file(saveDialog.file);
         }
-        // fileMode: FileDialog.SaveFile
+        fileMode: FileDialog.SaveFile
     }
 
     menuBar: MenuBar {

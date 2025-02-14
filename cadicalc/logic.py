@@ -82,7 +82,7 @@ def chf_from_parameters(params: Parameters) -> bool:
     return params.lvef < 40 or hi.nyha_stage in [3, 4] or hi.treatment_in_hospital
 
 
-def chads_vasc(_patient: patient.Patient) -> Score:
+def chads_vasc(params: dict) -> Score:
     """Calculate the CHA₂DS₂-VASc score.
 
     chest 2010; 137(2):263-272 https://doi.org/10.1378/chest.09-1584
@@ -103,33 +103,32 @@ def chads_vasc(_patient: patient.Patient) -> Score:
     A score of 2-5: High risk.
 
     Parameters:
-        patient: the patient to calculate the score for
+        params: the parameters to calculate the score for
     Returns:
         the calculated score and grade (Score)
     """
-    parameters: Parameters = _patient.parameters
     score: int = 0
     # congestive heart failure? (1 point)
-    if chf_from_parameters(parameters):
+    if params["congestive_heart_failure"]:
         score += 1
     # hypertension? (1 point)
-    if parameters.arterial_hypertension:
+    if params["arterial_hypertension"]:
         score += 1
     # age >= 75? (1 point)
-    if _patient.age() >= 75:
+    if params["age"] >= 75:
         score += 1
     # diabetes? (1 point)
-    if parameters.diabetis_mellitus:
+    if params["diabetis_mellitus"]:
         score += 1
     # stroke? (2 points)
-    if parameters.stroke:
+    if params["stroke"]:
         score += 2
     # vascular disease? (1 point)
-    if parameters.embolic_vascular_occlusion:
+    if params["vascular_disease"]:
         score += 1
-    if 65 >= _patient.age() >= 74:
+    if 65 <= params["age"] < 75:
         score += 1
-    if parameters.sex == Sex.Female:
+    if params["sex"] == Sex.Female:
         score += 1
 
     match score:

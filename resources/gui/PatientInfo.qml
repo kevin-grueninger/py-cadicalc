@@ -52,6 +52,7 @@ Rectangle {
 
     RadarGraph {
         id: radarGraph
+
         Layout.fillWidth: true
         Layout.fillHeight: true
     }
@@ -189,10 +190,16 @@ Rectangle {
                     }
 
                     // Add the bar graphs here
-                    Loader {
-                        id: barGraphLoader
+                    ScrollView {
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        Loader {
+                            id: barGraphLoader
 
-                        sourceComponent: horizontalBarGraph
+                            Layout.fillWidth: true
+                            sourceComponent: graphSelector
+                        }
+
                     }
 
                 }
@@ -241,7 +248,7 @@ Rectangle {
     Component {
         id: horizontalBarGraph
 
-        Column {
+        ColumnLayout {
             id: barGraphContainer
 
             spacing: 10
@@ -260,6 +267,72 @@ Rectangle {
                     errorBarHigh: modelData.actualMedianValue
                 }
 
+            }
+
+        }
+
+    }
+
+    Component {
+        id: radarCanvas
+
+        ColumnLayout {
+            RadarCanvas {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                values: patient.get_bcn_bio_graph_data().map((data) => {
+
+                    data.currentValue = data.actualCurrentValue / data.actualUpperValue;
+
+                    if (data.currentValue < 0)
+                        return 0;
+                    else if (data.currentValue > 1)
+                        return 1;
+                    else
+                        return data.currentValue;
+                })
+                labels: patient.get_bcn_bio_graph_data().map((data) => {
+                    return data.param;
+                })
+                Component.onCompleted: {
+                    console.log("Values: " + values);
+                    console.log("Labels: " + labels);
+                }
+            }
+
+            Button {
+                text: translate.phrase("k_return")
+                Layout.fillWidth: true
+                onClicked: {
+                    patientLoader.sourceComponent = patientInfoComponent;
+                }
+            }
+
+        }
+
+    }
+
+    Component {
+        id: graphSelector
+
+        RowLayout {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+
+            Button {
+                Layout.fillWidth: true
+                text: translate.phrase("k_bar_graph")
+                onClicked: {
+                    patientLoader.sourceComponent = horizontalBarGraph;
+                }
+            }
+
+            Button {
+                Layout.fillWidth: true
+                text: translate.phrase("k_radar_graph")
+                onClicked: {
+                    patientLoader.sourceComponent = radarCanvas;
+                }
             }
 
         }
