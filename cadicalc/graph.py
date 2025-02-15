@@ -1,10 +1,10 @@
 """Module for generating graphs of the patient's data."""
 
 import pyqtgraph as pg
-from PySide2.QtCore import QRectF, Slot
-from PySide2.QtGui import QPainter
-from PySide2.QtQuick import QQuickPaintedItem
-from PySide2.QtWidgets import (
+from PySide6.QtCore import QRectF, Slot
+from PySide6.QtGui import QPainter
+from PySide6.QtQuick import QQuickPaintedItem
+from PySide6.QtWidgets import (
     QFrame,
     QGraphicsProxyWidget,
     QGraphicsScene,
@@ -27,7 +27,7 @@ class BarGraph(QWidget):
         layout.addWidget(self._btn)
         self.setLayout(layout)
 
-    @Slot(list, list) # type: ignore
+    @Slot(list, list)
     def plot(self, x_data, y_data):
         """Plot the given data."""
         self.plot_widget.clear()

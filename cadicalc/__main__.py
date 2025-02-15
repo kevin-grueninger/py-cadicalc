@@ -8,15 +8,13 @@ the main application.
 import argparse
 import logging
 import sys
+import tomllib
 from datetime import date
-from typing import Callable, TypeVar
+from typing import Callable, Never, NoReturn, TypeVar
 
-import tomlkit
-import tomlkit.exceptions
 import ujson
-from PySide2.QtCore import QUrl
-from PySide2.QtQml import QQmlApplicationEngine, qmlRegisterType
-from PySide2.QtWidgets import QApplication
+from PySide6.QtQml import QQmlApplicationEngine, qmlRegisterType
+from PySide6.QtWidgets import QApplication
 
 from . import file, graph, gui, resource
 from .config import Config, read_config
@@ -105,15 +103,9 @@ def register_qml_context_properties(
         engine.rootContext().setContextProperty(name, bridge)
 
 
-def run_cadicalc(config: Config) -> None:
+def run_cadicalc(config: Config) -> Never:
     """Run the cadicalc application."""
     app = QApplication(sys.argv)
-
-    app.setOrganizationName("no organization name")
-    app.setOrganizationDomain("no organization domain")
-    app.setApplicationName("Cadicalc")
-
-
     engine = QQmlApplicationEngine()
 
     _, log_model, _ = setup_logging_handler()
@@ -136,16 +128,16 @@ def run_cadicalc(config: Config) -> None:
 
     if not engine.rootObjects():
         sys.exit(-1)
-    sys.exit(app.exec_())
+    sys.exit(app.exec())
 
 
 def ensure_config(
-    loaded_config: tomlkit.exceptions.TOMLKitError | OSError | Config,
+    loaded_config: tomllib.TOMLDecodeError | OSError | Config,
 ) -> Config:
     """Check the config file and ensure a valid Config object is returned."""
     if isinstance(loaded_config, Config):
         return loaded_config
-    if isinstance(loaded_config, tomlkit.exceptions.TOMLKitError):
+    if isinstance(loaded_config, tomllib.TOMLDecodeError):
         logging.error("Error reading config file: %s", loaded_config)
         sys.exit(1)
     if isinstance(loaded_config, OSError):
@@ -157,7 +149,7 @@ def ensure_config(
     sys.exit(1)
 
 
-def main() -> None:
+def main() -> NoReturn:
     """Main entry point for cadicalc."""
     # set up logging
     logging.basicConfig(level=logging.DEBUG)
@@ -180,7 +172,7 @@ def main() -> None:
     conf_file: str = args.config or "config.toml"
     try:
         config = read_config(conf_file)
-    except (tomlkit.exceptions.TOMLKitError, OSError) as error:
+    except (tomllib.TOMLDecodeError, OSError) as error:
         config = ensure_config(error)
 
     # setup logging level
@@ -221,7 +213,6 @@ def main() -> None:
         _register_validator("Weight", lambda weight: isinstance(weight, int) and 0 < weight < 800)
 
     run_cadicalc(config)  # type: ignore
-
 
 if __name__ == "__main__":
     main()

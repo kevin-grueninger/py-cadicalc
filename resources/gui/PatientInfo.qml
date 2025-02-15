@@ -50,7 +50,7 @@ Rectangle {
     }
     // Add the radar graph here
 
-    RadarGraph {
+    RadarCanvas {
         id: radarGraph
 
         Layout.fillWidth: true
@@ -75,7 +75,7 @@ Rectangle {
                 id: patientInfoColumn
 
                 spacing: 10
-                width: parent.width
+            width: patientInfo.width
 
                 Text {
                     id: patientName

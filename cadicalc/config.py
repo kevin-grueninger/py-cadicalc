@@ -1,13 +1,12 @@
 """Config module for the config file managing configuration settings."""
 
 import logging
+import tomllib as toml
 from dataclasses import dataclass
 from enum import Enum
 from typing import Any
 
 import tomlkit
-import tomlkit as toml
-import tomlkit.exceptions
 
 from .translate import Language
 
@@ -107,7 +106,7 @@ class Config:
         return tomlkit.dumps(doc)
 
 
-def read_config(filename: str) -> Config | tomlkit.exceptions.TOMLKitError | OSError:
+def read_config(filename: str) -> Config | toml.TOMLDecodeError | OSError:
     """Read a config file and return a Config object."""
     logging.debug("Reading config file from `%s`.", filename)
     return Config.from_toml(filename)

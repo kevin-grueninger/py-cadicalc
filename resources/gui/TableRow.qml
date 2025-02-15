@@ -99,7 +99,6 @@ Rectangle {
 
     Component {
         id: complexTypeComponent
-        //Text {text: "MULTILINE"}
         MultiLineCell {
             value: valueLoader.value.dict
             editable: tableRow.editable
