@@ -14,7 +14,9 @@ import tomlkit as toml
 import tomlkit.items
 import ujson as json
 
-from . import config, patient, util
+from cadicalc import rules
+
+from . import config, patient, resource, util
 
 
 def to_toml_item(value: util.TomlConvertibleType) -> util.TomlType:
@@ -428,3 +430,12 @@ class SaveFile:
             if change in diff.changes:
                 return diff
         return None
+
+
+def load_rules():
+    """Load the rule file."""
+    with open("resources/data/validators.rule", "r") as file:
+        _rules = rules.parse_rules(file.read())
+        logging.info("Loaded %d rules.", len(_rules))
+        with resource.ResourceManager.instance() as rm:
+            rm.add_resource("data/rules", resource.Resource(_rules))

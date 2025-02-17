@@ -205,20 +205,9 @@ def main() -> None:
         )
 
         # Register Validators
-        manager.add_resource(key="data/validators", resource={})  # type: ignore
+        # manager.add_resource(key="data/validators", resource={})  # type: ignore
+        file.load_rules()
 
-        def _register_validator(validator_key: str, validator: Callable[[T], bool]) -> None:
-            _manager = resource.ResourceManager.instance()
-            validators: dict = _manager["data/validators"]  # type: ignore
-            validators[validator_key] = resource.CallableResource[T, bool](validator)
-
-        _register_validator(
-            "patient.medical_data.Dob",
-            lambda dob: isinstance(dob, date) and (0 < dob.year - date.today().year < 150),
-        )
-        _register_validator("Height", lambda height: isinstance(height, int) and 0 < height < 300)
-
-        _register_validator("Weight", lambda weight: isinstance(weight, int) and 0 < weight < 800)
 
     run_cadicalc(config)  # type: ignore
 

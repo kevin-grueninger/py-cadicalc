@@ -15,7 +15,9 @@ digits = pp.common.number()
 si_prefix = pp.one_of(_si_prefixes)
 # Update the unit parsing definitions
 si_unit = pp.Opt(si_prefix) + pp.one_of(_si_units) + (pp.White() | pp.LineEnd() | pp.StringEnd())
-time_unit = ((si_prefix + pp.Literal("s")) | pp.one_of(_time_literal)) + (pp.White() | pp.LineEnd() | pp.StringEnd())
+time_unit = ((si_prefix + pp.Literal("s")) | pp.one_of(_time_literal)) + (
+    pp.White() | pp.LineEnd() | pp.StringEnd()
+)
 unit = (si_unit | time_unit).leaveWhitespace()
 # Update the number with unit parsing to handle the whitespace correctly
 number_with_unit = pp.Combine(digits) + pp.Opt(unit.suppress().leaveWhitespace() + unit)
@@ -40,8 +42,13 @@ expression <<= pp.infix_notation(
         (pp.one_of("<= >="), 2, pp.OpAssoc.LEFT),
     ],
 )
-rule = identifier + pp.Char(":").suppress() + expression
-rules = pp.OneOrMore(rule)
+
+# Define a comment parser
+comment = pp.Suppress(pp.Literal("#") + pp.rest_of_line)
+
+# Update the rule parser to ignore comments and skip the result entirely
+rule = (identifier + pp.Char(":").suppress() + expression).ignore(comment)
+rules = pp.OneOrMore(rule | comment)
 
 
 def convert_to_base_unit(value, unit):
@@ -337,11 +344,27 @@ def evaluate_expression(expr: Expression, **kwargs):
     return map_op(expr.op, a, b)
 
 
+def get_required_parameters(expr: Expression):
+    params = set()
+
+    def _collect_identifiers(e):
+        if isinstance(e, Identifier):
+            params.add(e.ident)
+        elif isinstance(e, Expression):
+            _collect_identifiers(e.a)
+            if e.b is not None:
+                _collect_identifiers(e.b)
+
+    _collect_identifiers(expr)
+    return params
+
+
 def rule_to_function(rule: Rule):
     def validate(**kwargs):
         return evaluate_expression(rule.expr, **kwargs)
 
-    return validate
+    required_params = get_required_parameters(rule.expr)
+    return {"function": validate, "parameters": list(required_params)}
 
 
 def rules_to_functions(rules: list[Rule]):
@@ -355,11 +378,11 @@ def test_rule_to_function_basic():
         expr=Expression(
             a=Expression(a=Number(10, None), op="<", b=Identifier("x")),
             op="and",
-            b=Expression(a=Identifier("x"), op="<", b=Number(20, None))
+            b=Expression(a=Identifier("x"), op="<", b=Number(20, None)),
         ),
     )
 
-    validate = rule_to_function(rule)
+    validate = rule_to_function(rule)["function"]
 
     assert validate(x=15) == True
     assert validate(x=5) == False
@@ -373,17 +396,23 @@ def test_rule_to_function_with_units():
         expr=Expression(
             a=Expression(a=Number(0, None), op="<", b=Identifier("x")),
             op="and",
-            b=Expression(a=Identifier("x"), op="<", b=Number(100, None))
+            b=Expression(a=Identifier("x"), op="<", b=Number(100, None)),
         ),
     )
 
-    validate = rule_to_function(rule)
+    validate = rule_to_function(rule)["function"]
 
     assert validate(x=50) == True
     assert validate(x=0) == False
     assert validate(x=100) == False
     assert validate(x=-10) == False
     assert validate(x=150) == False
+
+
+def parse_rules(rule_string: str):
+    parsed_rules =  rules.parse_string(rule_string)
+    functions = rules_to_functions(parsed_rules)
+    return functions
 
 
 if __name__ == "__main__":
@@ -393,3 +422,9 @@ if __name__ == "__main__":
 
     test_rule_to_function_basic()
     test_rule_to_function_with_units()
+
+    with open("resources/data/validators.rule", "r") as f:
+        parsed_rules = rules.parse_string(f.read())
+        functions = rules_to_functions(parsed_rules)
+        from pprint import pprint
+        pprint(functions)

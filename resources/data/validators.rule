@@ -1,0 +1,28 @@
+# Age validation
+age_years: 60.5 < age_years < 77.2
+
+# Heart failure duration validation
+hf_duration: 4.9 < hf_duration < 73.8
+
+# eGFR validation (with units)
+egfr_ml_min: 29.3 < egfr_ml_min < 59.5
+
+# BMI validation
+bmi: 24.2 < bmi < 30.5
+
+# Sodium validation (with units)
+sodium_mmol_l: 137 < sodium_mmol_l < 142
+
+# Hemoglobin validation (using value ± error, with units)
+hemoglobin_g_dl: 11.1 < hemoglobin_g_dl < 14.7
+
+# NT-proBNP validation (with units)
+nt_probnp_ng_l: 510 < nt_probnp_ng_l < 3012
+
+# hs-cTnT validation (with units)
+hs_ctn_t_ng_l: 10.6 < hs_ctn_t_ng_l < 40.6
+
+# hs-ST2 validation (with units)
+hs_st2_ng_l: 30.8 < hs_st2_ng_l < 50.9
+
+test: height + 100
