@@ -24,5 +24,3 @@ hs_ctn_t_ng_l: 10.6 < hs_ctn_t_ng_l < 40.6
 
 # hs-ST2 validation (with units)
 hs_st2_ng_l: 30.8 < hs_st2_ng_l < 50.9
-
-test: height + 100

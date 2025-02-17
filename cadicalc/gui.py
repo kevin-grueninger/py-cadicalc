@@ -558,6 +558,15 @@ class MainBridge(QObject):
         """Clean up and exit the program."""
         logging.debug("Exit")
 
+    @Slot(result="QVariantList")  # type: ignore
+    def get_rules_text(self) -> list[str]:
+        """Return the rules as text list."""
+        with resource.ResourceManager.instance() as rm:
+            rules = rm["data/rules/display"]
+            if rules is None:
+                return []
+            return rules
+
 
 class TopbarBridge(QObject):
     """The programs header containing the menu bar and status displays."""
@@ -721,20 +730,3 @@ class TranslationBridge(QObject):
     def phrase(self, key: str) -> str:
         """Return the phrase."""
         return translate.translate_phrase(f"{key}")
-
-
-# class GraphBridge(QObject):
-
-    
-
-#     @Slot(list[float], result=None)  # type: ignore
-#     def setValues(self, values: list[float]):
-#         """Set the values for the graph."""
-#         logging.debug("Setting graph values: %s", values)
-#         self.values = values
-
-#     @Slot(list[str], result=None)  # type: ignore
-#     def setLabels(self, labels: list[str]):
-#         """Set the labels for the graph."""
-#         logging.debug("Setting graph labels: %s", labels)
-#         self.labels = labels

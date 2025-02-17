@@ -41,8 +41,8 @@ ApplicationWindow {
                 id: buttonGrid
 
                 anchors.fill: parent
-                columns: parent.width > 400 ? 4 : 1
-                rows: parent.width > 400 ? 1 : 4
+                columns: parent.width > 400 ? 5 : 1
+                rows: parent.width > 400 ? 1 : 5
 
                 Button {
                     Layout.fillWidth: true
@@ -79,6 +79,15 @@ ApplicationWindow {
                     text: translate.phrase("k_p_clinical_data")
                     onClicked: {
                         patientLoader.source = "Table.qml";
+                    }
+                }
+
+                Button {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    text: translate.tr("k_rules")
+                    onClicked: {
+                        patientLoader.source = "Rules.qml";
                     }
                 }
 

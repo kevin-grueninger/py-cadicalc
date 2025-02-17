@@ -187,10 +187,10 @@ class Rule:
     expr: Expression
 
     def __str__(self):
-        f"{str(self.ident)}: {str(self.expr)}"
+        return f"{str(self.ident)}: {str(self.expr)}"
 
     def __repr(self):
-        f"Rule(ident: {repr(self.ident)}, expr: {repr(self.expr)})"
+        return f"Rule(ident: {repr(self.ident)}, expr: {repr(self.expr)})"
 
 
 @identifier.set_parse_action
@@ -413,6 +413,10 @@ def parse_rules(rule_string: str):
     parsed_rules =  rules.parse_string(rule_string)
     functions = rules_to_functions(parsed_rules)
     return functions
+
+
+def parse_rules_string(rule_string: str) -> list[Rule]:
+    return rules.parse_string(rule_string).as_list()
 
 
 if __name__ == "__main__":

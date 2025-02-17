@@ -207,6 +207,7 @@ def main() -> None:
         # Register Validators
         # manager.add_resource(key="data/validators", resource={})  # type: ignore
         file.load_rules()
+        file.load_rule_text()
 
 
     run_cadicalc(config)  # type: ignore

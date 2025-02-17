@@ -439,3 +439,14 @@ def load_rules():
         logging.info("Loaded %d rules.", len(_rules))
         with resource.ResourceManager.instance() as rm:
             rm.add_resource("data/rules", resource.Resource(_rules))
+
+
+def load_rule_text():
+    """Load the rules as text for displaying."""
+    with open("resources/data/validators.rule", "r") as file:
+        rule_string = file.read()
+        parsed_rules = rules.parse_rules_string(rule_string)
+        with resource.ResourceManager.instance() as rm:
+            rm.add_resource(
+                "data/rules/display", resource.Resource([str(rule) for rule in parsed_rules])
+            )
