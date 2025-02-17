@@ -387,45 +387,9 @@ def test_rule_to_function_with_units():
 
 
 if __name__ == "__main__":
-    print(identifier.parse_string("abc"))
-    print(digits.parse_string("123"))
-    print(si_prefix.parse_string("k"))
-    print(si_unit.parse_string("kL"))
-    print(time_unit.parse_string("min"))
-    print(time_unit.parse_string("ns"))
-    print(unit.parse_string("kL"))
-    print(number_with_unit.parse_string("123kL"))
-    print(number_with_unit.parse_string("123g"))
-    print(number_with_unit.parse_string("123kg"))
-    print(number.parse_string("123"))
-    print(number.parse_string("123g"))
-    print(number.parse_string("123kg"))
-    print(expression.parse_string("123 + 456"))
-    print(expression.parse_string("123 < 456"))
-    print(expression.parse_string("(123 < 456)"))
-    print(expression.parse_string("123 + 456"))
-    print(expression.parse_string("(123) + (456)"))
-    print(expression.parse_string("123 < 456"))
-    print(expression.parse_string("123 < 456g"))
-    print(expression.parse_string("123 < 456 + 789"))
-    print(expression.parse_string("123 < (456 + 789)"))
-    print(expression.parse_string("123g < 456g"))
-    print(expression.parse_string("123m + 456m"))
-    print(expression.parse_string("123s + 456h"))
-    print(rule.parse_string("abc: 123 < 456"))
-    print(rule.parse_string("abc: 123 < 456 + 789"))
-    print(rule.parse_string("abc: 123 < (456 + 789)"))
-    print(rule.parse_string("abc: (123 < 456) + 789"))
-    print(rules.parse_string("abc: 123 < 456 * 789\nxyz: 123 < 456 * 789"))
-
     test_string = """ weight: 0 < x < 100\nheight: 0 < x < 100\nbmi: 10 < x < 200"""
     parsed_rules = rules.parse_string(test_string)
-    print(parsed_rules)
     functions = rules_to_functions(parsed_rules)
 
     test_rule_to_function_basic()
     test_rule_to_function_with_units()
-
-    print(functions["weight"](x=50))  # True
-    print(functions["height"](x=150))  # False
-    print(functions["bmi"](x=150))  # True
