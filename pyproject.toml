@@ -20,6 +20,7 @@ tomlkit = "0.13.2"
 pycountry-convert = "0.7.2"
 aenum = "3.1.15"
 pyqtgraph = "0.13.7"
+pyparsing = "3.2.1"
 
 [tool.poetry.group.dev.dependencies]
 build = "1.2.2.post1"
