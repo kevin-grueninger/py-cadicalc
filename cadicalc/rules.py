@@ -1,16 +1,21 @@
 """Module for the validation rules for the patient parameters."""
 
-from ast import Expression
+from ast import Expression, parse
 from enum import Enum
 from typing import Any, Callable, NewType, Tuple
 
+from numpy import stack
 from parsec import (
+    ParseError,
     Parser,
+    between,
     choice,
     digit,
     generate,
     letter,
+    many,
     many1,
+    regex,
     space,
     spaces,
     string,
@@ -18,6 +23,7 @@ from parsec import (
     try_choices,
     try_choices_longest,
 )
+import parsec
 
 """ An expression can have following format:
 <expression>: <identifier> # must match the identifier
@@ -192,6 +198,15 @@ def reduce(expr: Any) -> Any:
     return expr
 
 
+class Rule:
+    def __init__(self, variable: Identifier, expression: Any) -> None:
+        self.variable = variable
+        self.expression = expression
+
+    def __repr__(self) -> str:
+        return f"Rule({self.variable}, {self.expression})"
+
+
 @generate  # type: ignore
 def parse_identifier():
     """Parses an identifier."""
@@ -263,56 +278,125 @@ def parse_number():
 
 
 @generate  # type: ignore
-def parse_math_expression():
-    """Parses a mathematical expression."""
-    left = yield spaces() >> parse_number.desc("left number")
-    operator = yield spaces() >> try_choices(
-        string("+"), string("-"), string(s="*"), string("/")
-    ).desc("operator")
-    right = yield spaces() >> parse_number.desc("right number")
-    return MathExpression(left, Operator(operator), right)
+def parse_operator():
+    """Parses an operator."""
+    operator = yield spaces() >> regex(r"==|<=|>=|!=|<|>|[+\-*/]")
+    return Operator("".join(operator).strip())
 
 
 @generate  # type: ignore
-def parse_comparison_expression():
-    """Parses a comparison expression."""
-    left = yield spaces() >> try_choices(
-        parse_parentheses_expression, parse_math_expression, parse_number, parse_identifier
-    )
+def parse_unary_operator():
+    """Parses an unary operator."""
     operator = yield spaces() >> try_choices(
-        string("<"), string(">"), string("=="), string("!="), string("<="), string(">=")
+        string("+"),
+        string("-"),
     )
-    right = yield spaces() >> try_choices(
-        parse_parentheses_expression, parse_math_expression, parse_number, parse_identifier
-    )
+    return Operator("".join(operator).strip())
 
-    return (left, Operator(operator), right)
+
+@generate  # type: ignore
+def parse_unary_expression():
+    """Parses an unary expression."""
+    operator = yield spaces() >> parse_unary_operator
+    expression = yield spaces() >> parse_expression
+    return MathExpression(Number(0), Operator(operator), expression)
+
+
+@generate  # type: ignore
+def parse_minimal_binary():
+    """Parses a binary expression."""
+    left = yield spaces() >> (parse_number | parse_identifier)
+    operator: Operator = yield spaces() >> parse_operator
+    right = yield spaces() >> (parse_number | parse_identifier)
+    return MathExpression(left, operator, right)
+
+
+@generate  # type: ignore
+def parse_minimal_trinary():
+    """Parses a trinary expression."""
+    left = yield spaces() >> (parse_number | parse_identifier)
+    operator1: Operator = yield spaces() >> parse_operator
+    middle = yield spaces() >> (parse_number | parse_identifier)
+    operator2: Operator = yield spaces() >> parse_operator
+    right = yield spaces() >> (parse_number | parse_identifier)
+    return MathExpression(MathExpression(left, operator1, middle), operator2, right)
+
+
+@generate  # type: ignore
+def parse_binary_expression():
+    """Parses a binary expression."""
+
+    parser = parse_number | parse_identifier
+
+    left = yield spaces() >> parser
+    operator = yield spaces() >> parse_operator
+    right = yield spaces() >> parser << spaces()
+    return MathExpression(left, operator, right)
 
 
 @generate  # type: ignore
 def parse_parentheses_expression():
     """Parses a parentheses expression."""
-    yield spaces() >> string("(") << spaces()
-    expression = yield parse_expression
-    yield spaces() >> string(")") << spaces()
-    return expression
+    parsed_expressions = []
+    pex = try_choices(
+        parse_identifier.desc("identifier"),
+        parse_number.desc("number"),
+        parse_number_with_unit.desc("number with unit"),
+        parse_minimal_binary.desc("minimal binary expression"),
+        parse_binary_expression.desc("binary expression"),
+        parse_minimal_trinary.desc("minimal trinary expression"),
+    ).desc("parantheses expression")
+    while True:
+        try:
+            expression = yield spaces() >> between(
+                string("("), string(")"), spaces() >> pex << spaces()
+            )
+            parsed_expressions.append(expression)
+        except ParseError as err:
+            print(err)
+            break
+    return parsed_expressions
 
 
 @generate  # type: ignore
 def parse_expression():
     """Parses an expression."""
-    expression = (
-        yield spaces()
-        >> try_choices_longest(
-            parse_parentheses_expression.desc("parentheses"),
-            parse_comparison_expression.desc("comparison"),
-            parse_math_expression.desc("math"),
-            parse_number.desc("number"),
-            parse_identifier.desc("identifier"),
+    stack = []
+    lp = spaces() >> string("(")
+    rp = spaces() >> string(")")
+    p_in = spaces() >> (
+        (parse_identifier | parse_number)
+        | between(
+            lp, rp, spaces() >> (parse_identifier | parse_number).desc("expression in parentheses")
         )
-        << spaces()
-    )
-    return expression
+    ).desc("expression")
+    p_op = spaces() >> parse_operator.desc("operator")
+
+    def in_parentheses(parser):
+        return between(spaces() >> lp, spaces() >> rp, spaces() >> parser)
+
+    # first operand
+    # operator, operand, operator, operand, ...
+    # last operand
+    first = yield spaces() >> (p_in | in_parentheses(p_in))
+    stack.append(first)
+
+    while True:
+        try:
+            op = yield try_choices(spaces() >> p_op)
+            operand = yield try_choices(spaces() >> (p_in | in_parentheses(p_in)))
+            stack.append(op)
+            stack.append(operand)
+        except:
+            break
+
+    x = stack[0]
+    i = 1
+    while i < len(stack):
+        x = MathExpression(x, stack[i], stack[i + 1])
+        i += 2
+
+    return x
 
 
 @generate  # type: ignore
@@ -322,19 +406,19 @@ def parse_rule():
     """
 
     # Parse the variable name
-    variable = yield spaces() >> parse_identifier.desc("variable")
+    identifier = yield spaces() >> parse_identifier.desc("variable")
     # Skip the colon
     yield spaces() >> string(":")
     # Parse the expression
     expression = yield spaces() >> parse_expression.desc("main expression") << spaces()
 
-    return (variable, expression)
+    return Rule(identifier, expression)
 
 
 @generate  # type: ignore
 def parse_rules():
     """Parses a list of rules."""
-    rules = yield spaces() >> many1(parse_rule) << spaces()
+    rules = yield spaces() >> many(spaces() >> parse_rule << spaces()) << spaces()
     return rules
 
 
@@ -349,9 +433,11 @@ if __name__ == "__main__":
     print(parse_number_with_unit.parse_strict("123g"))
     print(parse_number.parse_strict("123"))
     print(parse_number.parse_strict("123g"))
-    print(parse_math_expression.parse_strict("123 + 456"))
-    print(parse_comparison_expression.parse_strict("123 < 456"))
-    print(parse_parentheses_expression.parse_strict("(123 < 456)"))
+    print(parse_binary_expression.parse_strict("123 + 456"))
+    print(parse_binary_expression.parse_strict("123 < 456"))
+    # print(parse_parentheses_expression.parse_strict("(123 < 456)"))
+    print(parse_expression.parse("123 + 456"))
+    print(parse_expression.parse_strict("(123) + (456)"))
     print(parse_expression.parse_strict("123 < 456"))
     print(parse_expression.parse_strict("123 < 456g"))
     print(parse_expression.parse_strict("123 < 456 + 789"))
@@ -370,3 +456,9 @@ if __name__ == "__main__":
         NumberWithUnit(1, Unit("g", None)), Operator("+"), NumberWithUnit(1, Unit("g", None))
     )
     print(reduce(expr1))
+
+    test_string = """
+    weight: 0 < x < 100
+    height: 0 < x < 100
+    bmi: 10 < x < 200"""
+    print(parse_rules.parse_strict(test_string))
