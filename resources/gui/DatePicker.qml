@@ -1,7 +1,7 @@
 // https://stackoverflow.com/questions/74775517/how-to-create-a-qml-pyside6-calender-widget
 import QtQuick 2.15
 import QtQuick.Controls 2.15
-import QtQuick.Layouts 1.15
+import QtQuick.Layouts 2.15
 
 ColumnLayout {
     // DayOfWeekRow {
