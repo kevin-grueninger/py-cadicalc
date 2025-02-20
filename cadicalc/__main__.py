@@ -8,15 +8,13 @@ the main application.
 import argparse
 import logging
 import sys
-from datetime import date
-from typing import Callable, TypeVar
+from typing import TypeVar
 
 import tomlkit
 import tomlkit.exceptions
 import ujson
-from PySide2.QtCore import QUrl
-from PySide2.QtQml import QQmlApplicationEngine, qmlRegisterType
-from PySide2.QtWidgets import QApplication
+from PySide6.QtQml import QQmlApplicationEngine, qmlRegisterType
+from PySide6.QtWidgets import QApplication
 
 from . import file, graph, gui, resource
 from .config import Config, read_config
@@ -109,11 +107,6 @@ def run_cadicalc(config: Config) -> None:
     """Run the cadicalc application."""
     app = QApplication(sys.argv)
 
-    app.setOrganizationName("no organization name")
-    app.setOrganizationDomain("no organization domain")
-    app.setApplicationName("Cadicalc")
-
-
     engine = QQmlApplicationEngine()
 
     _, log_model, _ = setup_logging_handler()
@@ -136,7 +129,7 @@ def run_cadicalc(config: Config) -> None:
 
     if not engine.rootObjects():
         sys.exit(-1)
-    sys.exit(app.exec_())
+    sys.exit(app.exec())
 
 
 def ensure_config(
@@ -208,7 +201,6 @@ def main() -> None:
         # manager.add_resource(key="data/validators", resource={})  # type: ignore
         file.load_rules()
         file.load_rule_text()
-
 
     run_cadicalc(config)  # type: ignore
 

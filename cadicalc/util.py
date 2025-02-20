@@ -6,7 +6,7 @@ from dataclasses import Field, dataclass, field
 from datetime import date, datetime
 from enum import Enum
 from types import NoneType, UnionType
-from typing import Any, Generic, Literal, Optional, TypeVar, Union, get_args, get_origin
+from typing import Any, Generic, Literal, Optional, Self, TypeVar, Union, get_args, get_origin
 
 import aenum
 import tomlkit
@@ -168,7 +168,7 @@ class TimeInterval(Enum):
     def __str__(self) -> str:
         return self.value
 
-    def convert(self, to: "TimeInterval"):
+    def convert(self, to: Self) -> float | Literal[7] | Literal[30] | Literal[4] | Literal[1]:
         """Convert the time interval to another time interval."""
         """
         1  1/7 1/30

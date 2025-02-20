@@ -5,7 +5,7 @@ to manages all resources required by the cadicalc appliaction.
 """
 
 import logging
-from typing import Any, Callable, Generic, TypeVar
+from typing import Any, Callable, Generic, Self, TypeVar
 
 CompatibleType = str | int | float | bool
 compatibletypes = (str, int, float, bool)
@@ -57,7 +57,7 @@ class LaterType(ResourceType):
 class ResourceManager:
     """Singleton class for managing resources required by the cadicalc application."""
 
-    _instance: "ResourceManager | None" = None
+    _instance:  Self | None = None
 
     def __init__(self) -> None:
         if ResourceManager._instance is not None:
@@ -121,7 +121,7 @@ class ResourceManager:
         """Override the subscript operator for setting a resource."""
         self.add_resource(key, resource)
 
-    def __enter__(self) -> "ResourceManager":
+    def __enter__(self) -> Self:
         return self  # type: ignore
 
     def __exit__(self, *exc) -> None:  # noqa: ANN002 # TODO ADD TYPE HINTS
