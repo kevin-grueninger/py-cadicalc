@@ -35,6 +35,9 @@ ujson = "5.10.0"
 pylint = "3.3.1"
 graphviz = "0.20.3"
 hypothesis = "6.118.8"
+railroad-diagrams = "^3.0.1"
+jinja2 = "^3.1.5"
+
 
 [tool.poetry.scripts]
 cadicalc = "cadicalc.__main__:main"
