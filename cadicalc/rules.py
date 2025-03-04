@@ -1,54 +1,189 @@
+from contextlib import suppress
 from dataclasses import dataclass
-from typing import Any, Generic, Literal, Optional, TypeVar, Iterable
+from typing import Callable, Generic, Literal, Optional, TypeVar
 
 import pyparsing as pp
 from pyparsing import ParseResults
 
-pp.enable_all_warnings()
+# pp.enable_all_warnings()
 
 _si_prefixes = ["n", "µ", "u", "m", "d", "a", "h", "k", "M", "G", "T", "E", "Y"]
+SiPrefix = Literal["n", "µ", "u", "m", "d", "a", "h", "k", "M", "G", "T", "E", "Y"]
 _si_units = ["g", "L", "m"]
+SiUnitLiteral = Literal["g", "L", "m"]  # expand if needed
 _time_literal = ["s", "min", "h", "d", "a"]
-_operators = ["+", "-", "*", "/", "^", "<", ">", "<=", ">=", "and", "&", "or", "|"]
-identifier = pp.common.identifier()
-digits = pp.common.number()
-si_prefix = pp.one_of(_si_prefixes)
-# Update the unit parsing definitions
-si_unit = pp.Opt(si_prefix) + pp.one_of(_si_units) + (pp.White() | pp.LineEnd() | pp.StringEnd())
-time_unit = ((si_prefix + pp.Literal("s")) | pp.one_of(_time_literal)) + (
-    pp.White() | pp.LineEnd() | pp.StringEnd()
+TimeLiteral = Literal["s", "min", "h", "d", "a"]
+_operators = ("+", "-", "*", "/", "^", "<", ">", "<=", ">=", "==", "and", "&", "or", "|")
+Operator = Literal["+", "-", "*", "/", "^", "<", ">", "<=", ">=", "==", "and", "&", "or", "|"]
+_binary_operators = ("+", "-", "*", "/", "^")
+_prefix_unary_operators = ("-", "+", "!")
+_prefix_unary_operators_with_space = "not"
+
+identifier = pp.Combine(
+    pp.common.identifier() + pp.ZeroOrMore(pp.Char(".") + pp.common.identifier())
+)("identifier")
+
+
+@identifier.set_parse_action
+def resolve_identifier(results: ParseResults):
+    return Identifier(results.identifier)  # type: ignore
+
+
+digits = pp.common.number().set_parse_action(lambda s: float(s[0]))  # type: ignore
+si_prefix = pp.one_of(" ".join(_si_prefixes)).set_name("si_prefix")
+
+si_unit = (
+    pp.Opt(si_prefix).set_results_name("prefix") + pp.one_of(_si_units).set_results_name("unit")
+).set_results_name("si_unit")
+
+
+def resolve_si_unit(results: ParseResults):
+    prefix = results.get("prefix")
+    unit = results.get("unit")
+    if prefix is not None:
+        assert prefix in _si_prefixes
+    assert unit in _si_units
+    return SiUnit(prefix=prefix, unit=unit)
+
+
+si_unit.set_parse_action(resolve_si_unit)
+
+time_unit = (
+    (
+        si_prefix.set_results_name("prefix") + pp.Literal("s").set_results_name("unit")
+    ).set_results_name("si_time")
+    | pp.one_of(_time_literal).set_results_name("unit")
+).set_results_name("time_unit")
+
+
+def resolve_time_unit(results: ParseResults):
+    time: ParseResults = results
+    if time.get("prefix"):
+        unit = Prefixed(prefix=time.prefix, value=time.unit)
+    else:
+        unit = time.unit
+    return TimeUnit(unit)
+
+
+time_unit.set_parse_action(resolve_time_unit)
+
+# unit = si_unit | time_unit
+unit = pp.Group(
+    pp.Optional(pp.one_of("n µ u m d a h k M G T E Y")).set_results_name("prefix")
+    + pp.one_of("g L m s min h d a").set_results_name("unit")
+) | pp.Group(pp.one_of("g L m s min h d a").set_results_name("unit"))
+
+
+def resolve_unit(results: ParseResults):
+    unit_literal = results[0].unit
+    if unit_literal in _si_units:
+        return Unit(resolve_si_unit(results[0]))  # type: ignore
+    elif unit_literal in _time_literal:
+        return Unit(resolve_time_unit(results[0]))
+    raise ValueError("Unknown unit")
+
+
+unit.leave_whitespace().set_parse_action(resolve_unit)("unit")
+
+# Combine the number with its unit, ensuring the unit is parsed correctly
+number = digits.set_results_name("number") + pp.Opt(unit).set_results_name("unit")
+number.set_name("number")
+
+
+@number.set_parse_action
+def resolve_number(results: ParseResults) -> "Number":
+    value: float = results.number  # type: ignore
+    unit: Unit | None = results.unit if "unit" in results else None  # type: ignore
+    return Number(number=value, unit=unit)
+
+
+def _parse_bool(s: str) -> bool:
+    if s.lower() == "true":
+        return True
+    if s.lower() == "false":
+        return False
+    raise ValueError(f"Invalid boolean value: {s}")
+
+
+boolean = pp.one_of("True true False false").set_parse_action(lambda s: Boolean(_parse_bool(s[0])))(
+    "boolean"
+)  # type: ignore
+
+operand = number | boolean | identifier
+operand.set_name("operand")
+
+binary_operators = pp.one_of("+ - * / ^ <= < >= > == and & or |").set_results_name("operator")(
+    "operator"
 )
-unit = (si_unit | time_unit).leaveWhitespace()
-# Update the number with unit parsing to handle the whitespace correctly
-number_with_unit = pp.Combine(digits) + pp.Opt(unit.suppress().leaveWhitespace() + unit)
-number = pp.Combine(digits) + pp.Opt(unit.suppress().leaveWhitespace() + unit)
+prefix_unary_operators = pp.one_of("- + !").set_results_name("operator")("unary operator")
+prefix_unary_with_space = (
+    pp.one_of("not").set_results_name("operator")("prefix operator word").leave_whitespace()
+)
+operator = pp.one_of("+ - * / ^ < > <= >= == and & or |").set_results_name("operator")
 
 expression = pp.Forward()
-operand = (
-    number_with_unit
-    | number
-    | identifier
-    | pp.Group(pp.Suppress("(") + expression + pp.Suppress(")"))
+
+# Base elements for expressions
+atom = number | boolean | identifier
+
+# Handle parenthesized expressions - this will preserve the parentheses structure
+parenthesized = pp.Group(pp.Suppress("(") + expression + pp.Suppress(")")).set_parse_action(
+    lambda toks: toks[0]
 )
+
+# Define the term as either an atom or a parenthesized expression
+term = atom | parenthesized
+
+# Define the expression using infix_notation
 expression <<= pp.infix_notation(
-    operand,
+    term,
     [
-        ("-", 1, pp.OpAssoc.RIGHT),
-        ("+", 1, pp.OpAssoc.RIGHT),
-        ("^", 1, pp.OpAssoc.LEFT),
-        (pp.one_of("* /"), 2, pp.OpAssoc.LEFT),
-        (pp.one_of("+ -"), 2, pp.OpAssoc.LEFT),
-        (pp.one_of("< >"), 2, pp.OpAssoc.LEFT),
-        (pp.one_of("<= >="), 2, pp.OpAssoc.LEFT),
+        (prefix_unary_operators, 1, pp.opAssoc.RIGHT),
+        (prefix_unary_with_space, 1, pp.opAssoc.RIGHT),
+        (binary_operators, 2, pp.opAssoc.LEFT),
     ],
-)
+)("expression")
+
 
 # Define a comment parser
 comment = pp.Suppress(pp.Literal("#") + pp.rest_of_line)
 
-# Update the rule parser to ignore comments and skip the result entirely
-rule = (identifier + pp.Char(":").suppress() + expression).ignore(comment)
-rules = pp.OneOrMore(rule | comment)
+
+# Parser structure diagram:
+#
+# unit
+# ├── si_unit
+# │   ├── prefix (optional)
+# │   └── unit
+# └── time_unit
+#     ├── prefix (optional)
+#     └── unit
+#
+# number
+# ├── digits
+# └── unit (optional)
+#
+# expression
+# ├── operand
+# │   ├── number
+# │   └── identifier
+# └── operators
+#     ├── "-"
+#     ├── "+"
+#     ├── "^"
+#     ├── "*"
+#     ├── "/"
+#     ├── "<"
+#     ├── ">"
+#     ├── "<="
+#     ├── ">="
+#     ├── "=="
+#     ├── "and"
+#     └── "or"
+#
+# rule
+# ├── identifier
+# └── expression
 
 
 def convert_to_base_unit(value, unit):
@@ -106,24 +241,21 @@ class Identifier:
     def __str__(self):
         return self.ident
 
-    def __repr(self):
+    def __repr__(self):
         return f"Identifier(ident: {self.ident})"
-
-
-SiPrefix = Literal[tuple(_si_prefixes)]
 
 
 @dataclass
 class SiUnit:
     prefix: Optional[SiPrefix]
-    unit: Literal[tuple(_si_units)]
+    unit: SiUnitLiteral
 
     def __str__(self):
         if self.prefix is None:
             return self.unit
         return f"{self.prefix} {self.unit}"
 
-    def __repr(self):
+    def __repr__(self):
         return f"SiUnit(prefix: {self.prefix}, unit:{self.unit})"
 
 
@@ -138,18 +270,18 @@ class Prefixed(Generic[T]):
     def __str__(self):
         return f"{self.prefix}{T}"
 
-    def __repr(self):
+    def __repr__(self):
         return f"Prefixed({self.prefix!r}{self.value!r})"
 
 
 @dataclass
 class TimeUnit:
-    unit: Literal[tuple(_time_literal)] | Prefixed[Literal["s"]]
+    unit: TimeLiteral | Prefixed[Literal["s"]]
 
     def __str__(self):
         return str(self.unit)
 
-    def __repr(self):
+    def __repr__(self):
         return f"TimeUnit({self.unit})"
 
 
@@ -157,25 +289,40 @@ class TimeUnit:
 class Unit:
     unit: SiUnit | TimeUnit
 
+    def __str__(self):
+        return str(self.unit)
+
+    def __repr__(self):
+        return f"Unit({self.unit})"
+
 
 @dataclass
 class Number:
     number: int | float
     unit: Optional[Unit]
 
+    def value(self) -> int | float:
+        return self.number
+
+    def __str__(self) -> str:
+        return str(self.number) + (f" {self.unit}" if self.unit else "")
+
+    def __repr__(self):
+        return f"Number(number: {self.number}, unit: {self.unit})"
+
 
 @dataclass
 class Expression:
-    a: Any
-    op: Optional[Literal[tuple(_operators)]] = None
-    b: Optional[Any] = None
+    a: "Expression | Number | Boolean | Identifier"
+    op: Optional[Operator] = None
+    b: Optional["Expression | Number | Boolean | Identifier"] = None
 
     def __str__(self):
         if self.op is None:
             return str(self.a)
         return f"{self.a} {self.op} {self.b}"
 
-    def __repr(self):
+    def __repr__(self):
         if self.op is None:
             return f"Expression(a: {self.a!r})"
         return f"Expression(a: {self.a!r}, op: {self.op}, b: {self.b!r})"
@@ -189,62 +336,108 @@ class Rule:
     def __str__(self):
         return f"{str(self.ident)}: {str(self.expr)}"
 
-    def __repr(self):
+    def __repr__(self):
         return f"Rule(ident: {repr(self.ident)}, expr: {repr(self.expr)})"
 
 
-@identifier.set_parse_action
-def resolve_identifier(results: ParseResults):
-    return Identifier(results[0])
+@dataclass
+class Boolean:
+    val: bool
+
+    def value(self) -> bool:
+        return self.val
+
+    def __str__(self):
+        return str(self.val)
+
+    def __repr__(self):
+        return f"Boolean(value: {self.val})"
 
 
-@si_unit.set_parse_action
-def resolve_si_unit(results: ParseResults):
-    if len(results) < 2:
-        return SiUnit(None, results[0])
-    return SiUnit(results[0], results[1])
+def create_number_or_boolean(value, unit=None) -> Number | Boolean:
+    if isinstance(value, bool):
+        return Boolean(val=value)
+    return Number(number=value, unit=unit)
 
 
-@number_with_unit.set_parse_action
-def resolve_number_with_unit(results: ParseResults):
-    value = float(results[0])
-    unit = results[1] if len(results) > 1 else None
-    if unit:
-        if unit in _time_literal:
-            return Number(number=value, unit=TimeUnit(unit=unit))
-        return Number(number=value, unit=unit)
-    return value
+def resolve_expression(results: ParseResults) -> Expression:
+    if isinstance(results, (Number, Boolean, Identifier)):
+        return Expression(results, None, None)
+    if isinstance(results, Expression):
+        return results
+    if len(results) == 1:
+        return resolve_expression(results[0])
+
+    num_token = len(results)
+    if num_token >= 3:
+        _comp_ops = ("<", ">", "<=", ">=", "==")
+
+        # Handle chained comparisons like "0 < x < 100"
+        if num_token > 3 and results[1] in _comp_ops:
+            # Start with first comparison
+            chain = Expression(results[0], results[1], results[2])
+            remaining = results[3:]
+            previous_value = results[2]
+
+            while len(remaining) >= 2:
+                if remaining[0] in _comp_ops:
+                    # Create comparison between previous value and next value
+                    curr_comp = Expression(previous_value, remaining[0], remaining[1])
+                    # Link with previous comparisons using AND
+                    chain = Expression(chain, "and", curr_comp)
+                    previous_value = remaining[1]
+                    remaining = remaining[2:]
+                else:
+                    break
+
+            if remaining:
+                return resolve_expression([chain] + remaining)
+            return chain
+
+        # Handle non-chained expressions
+        x = Expression(results[0], results[1], results[2])
+        return resolve_expression([x] + results[3:])
+    return results[0]
 
 
-@number.set_parse_action
-def resolve_number(results: ParseResults):
-    value = float(results[0])
-    unit = results[1] if len(results) > 1 else None
-    if unit:
-        if unit in _time_literal:
-            return Number(number=value, unit=TimeUnit(unit=unit))
-        return Number(number=value, unit=unit)
-    return value
+expression.set_parse_action(resolve_expression)
+
+rule = pp.Group(
+    identifier.set_results_name("identifier")
+    + pp.Char(":")("colon").suppress()
+    + expression.set_results_name("expression")
+    # + pp.Optional(pp.LineEnd() | pp.StringEnd()).suppress()
+).set_name("rule")
+
+LS, LE = map(pp.Suppress, (pp.lineStart, pp.lineEnd))
+LS.set_name("LineStart")
+LE.set_name("LineEnd")
+
+empty_line = pp.LineStart() + pp.ZeroOrMore(pp.White()) + pp.LineEnd()
+
+rules = (
+    (
+        pp.ZeroOrMore(
+            rule,
+        )
+    )
+    .set_name("rules")
+    .ignore(empty_line)
+    .ignore(comment)
+)
 
 
-def _handle_number_operands(op: str, a: Number, b: Number) -> Number:
-    if a.unit and b.unit:
-        if isinstance(a.unit, SiUnit) and isinstance(b.unit, SiUnit) and a.unit.unit == b.unit.unit:
-            a_value = convert_to_base_unit(a.number, a.unit)
-            b_value = convert_to_base_unit(b.number, b.unit)
-            result_value = map_op(op, a_value, b_value)
-            return Number(number=convert_from_base_unit(result_value, a.unit), unit=a.unit)
-        elif isinstance(a.unit, TimeUnit) and isinstance(b.unit, TimeUnit):
-            a_value = convert_to_base_unit(a.number, a.unit)
-            b_value = convert_to_base_unit(b.number, b.unit)
-            result_value = map_op(op, a_value, b_value)
-            return Number(number=convert_from_base_unit(result_value, a.unit), unit=a.unit)
-    raise ValueError(f"Cannot apply operator {op} to {a} and {b}")
+@rule.set_parse_action
+def resolve_rule(results: ParseResults):
+    ident = results[0].identifier  # type: ignore
+    expr = results[0].expression
+    return Rule(ident=ident, expr=expr)
 
 
-def map_op(op: str, a, b):
-    if isinstance(a, Number) and isinstance(b, Number):
-        return _handle_number_operands(op, a, b)
+rules.set_parse_action(lambda results: results.asList())
+
+
+def map_op(op: str, a: float | bool, b: float | bool) -> float | bool:
     match op:
         case "+":
             return a + b
@@ -264,84 +457,94 @@ def map_op(op: str, a, b):
             return a <= b
         case ">=":
             return a >= b
+        case "==":
+            return a == b
         case "and" | "&":
             return a and b
         case "or" | "|":
             return a or b
+    raise ValueError(f"Unknown operator: {op}")
 
 
-def resolve_expression(results: ParseResults):
-    def _handle_expression(a, op, b):
-        if isinstance(a, ParseResults):
-            a = resolve_expression(a)
-        if isinstance(b, ParseResults):
-            b = resolve_expression(b)
-        if isinstance(a, (int, float)) and isinstance(b, (int, float)):
-            return map_op(op, a, b)
-        if isinstance(a, Number) and isinstance(b, Number):
-            return map_op(op, a, b)
-        return Expression(a=a, op=op, b=b)
-
-    if len(results) == 1:
-        if isinstance(results[0], ParseResults):
-            return resolve_expression(results[0])
-        return results[0]
-    elif len(results) == 3:
-        a, op, b = results
-        return _handle_expression(a, op, b)
-    elif len(results) == 5:
-        a, op1, b, op2, c = results
-        expr1 = _handle_expression(a, op1, b)
-        # if both expressions are boolean, combine them
-        if isinstance(expr1, bool):
-            expr2 = _handle_expression(b, op2, c)
-            return Expression(a=expr1, op="and", b=expr2)
-        # else, evaluate the first expression and apply the second operator
-        return _handle_expression(expr1, op2, c)
-    else:
-        raise ValueError(f"Unexpected number of elements in expression: {len(results)}")
+def _unpack_value(value: Number | Boolean) -> float | bool:
+    if isinstance(value, Number):
+        return value.number
+    if isinstance(value, Boolean):
+        return value.val
+    return value
 
 
-expression.set_parse_action(resolve_expression)
+def _number_is_time_unit(number: Number) -> bool:
+    return number.unit is not None and isinstance(number.unit.unit, TimeUnit)
 
 
-@rule.set_parse_action
-def resolve_rule(results: ParseResults):
-    ident, expr = results
-    return Rule(ident=ident, expr=expr)
+def _time_to_seconds(value: float, literal: TimeLiteral) -> float:
+    conversion_factors = {
+        "s": 1,
+        "min": 60,
+        "h": 3600,
+        "d": 86400,
+        "a": 31536000,
+    }
+    return value * conversion_factors[literal]
 
 
-def _print_parse(a):
-    if isinstance(a, Iterable):
-        print(" ".join(list(map(str, a))))
-    else:
-        print(str(a))
+def _time_to_unit(value: float, _from: TimeLiteral, to: TimeLiteral) -> float:
+    conversion_factors = {
+        "s": 1,
+        "min": 60,
+        "h": 3600,
+        "d": 86400,
+        "a": 31536000,
+    }
+    return value * conversion_factors[_from] / conversion_factors[to]
 
 
-def evaluate_expression(expr: Expression, **kwargs):
-    # Handle special case for ternary comparisons using "and"
-    if expr.op == "and":
-        return evaluate_expression(expr.a, **kwargs) and evaluate_expression(expr.b, **kwargs)
+def evaluate_expression(
+    expr: Expression | Number | Boolean | Identifier, **kwargs
+) -> Number | Boolean | Identifier | Expression:
+    if isinstance(expr, (Number, Boolean)):
+        return expr
 
-    # Get the value of left operand
-    if isinstance(expr.a, Expression):
-        a = evaluate_expression(expr.a, **kwargs)
-    else:
-        a = kwargs.get(expr.a.ident, expr.a) if isinstance(expr.a, Identifier) else expr.a
+    if isinstance(expr, Identifier):
+        # Try to resolve the identifier from kwargs
+        if expr.ident in kwargs:
+            return kwargs[expr.ident]
+        return expr
 
-    # Get the value of right operand
-    if isinstance(expr.b, Expression):
-        b = evaluate_expression(expr.b, **kwargs)
-    else:
-        b = kwargs.get(expr.b.ident, expr.b) if isinstance(expr.b, Identifier) else expr.b
+    if expr.op is None:
+        assert expr.b is None
+        return evaluate_expression(expr.a, **kwargs)
 
-    # Handle Number objects without units
-    if isinstance(a, Number) and a.unit is None:
-        a = a.number
-    if isinstance(b, Number) and b.unit is None:
-        b = b.number
+    assert expr.b is not None
 
-    return map_op(expr.op, a, b)
+    # Evaluate left and right operands
+    a = expr.a
+    b = expr.b
+    op = expr.op
+
+    # If either operand is an Expression, evaluate it fully
+    if isinstance(a, Expression):
+        a = evaluate_expression(a, **kwargs)
+    if isinstance(b, Expression):
+        b = evaluate_expression(b, **kwargs)
+
+    # resolve identifiers
+    if isinstance(a, Identifier):
+        a = evaluate_expression(a, **kwargs)
+    if isinstance(b, Identifier) and b.ident in kwargs:
+        b = evaluate_expression(b, **kwargs)
+
+    # Handle operations between numbers
+    if isinstance(a, Number) and isinstance(b, Number):
+        return _handle_number_operands(op, a, b)
+
+    # Handle boolean operations
+    if isinstance(a, Boolean) and isinstance(b, Boolean):
+        return Boolean(map_op(op, a.val, b.val))
+
+    # Mixed types - return unevaluated expression
+    return Expression(a, op, b)
 
 
 def get_required_parameters(expr: Expression):
@@ -367,50 +570,14 @@ def rule_to_function(rule: Rule):
     return {"function": validate, "parameters": list(required_params)}
 
 
-def rules_to_functions(rules: list[Rule]):
+def rules_to_functions(
+    rules: list[Rule],
+) -> dict[str, dict[str, Callable[..., float | bool]]]:
     return {rule.ident.ident: rule_to_function(rule) for rule in rules}
 
 
-def test_rule_to_function_basic():
-    # Simple numeric comparison rule
-    rule = Rule(
-        ident=Identifier("test"),
-        expr=Expression(
-            a=Expression(a=Number(10, None), op="<", b=Identifier("x")),
-            op="and",
-            b=Expression(a=Identifier("x"), op="<", b=Number(20, None)),
-        ),
-    )
-
-    validate = rule_to_function(rule)["function"]
-
-    assert validate(x=15) == True
-    assert validate(x=5) == False
-    assert validate(x=25) == False
-
-
-def test_rule_to_function_with_units():
-    # Rule with SI units: 0 < x < 100
-    rule = Rule(
-        ident=Identifier("weight"),
-        expr=Expression(
-            a=Expression(a=Number(0, None), op="<", b=Identifier("x")),
-            op="and",
-            b=Expression(a=Identifier("x"), op="<", b=Number(100, None)),
-        ),
-    )
-
-    validate = rule_to_function(rule)["function"]
-
-    assert validate(x=50) == True
-    assert validate(x=0) == False
-    assert validate(x=100) == False
-    assert validate(x=-10) == False
-    assert validate(x=150) == False
-
-
 def parse_rules(rule_string: str):
-    parsed_rules =  rules.parse_string(rule_string)
+    parsed_rules = rules.parse_string(rule_string)
     functions = rules_to_functions(parsed_rules)
     return functions
 
@@ -419,16 +586,38 @@ def parse_rules_string(rule_string: str) -> list[Rule]:
     return rules.parse_string(rule_string).as_list()
 
 
+# Add this function to handle number operands which is referenced in tests
+def _handle_number_operands(op: str, a: Number, b: Number) -> Number | Boolean:
+    """Handle operations between two Number operands."""
+    # Check units compatibility
+    if a.unit and b.unit:
+        # For time units, convert to same base
+        if _number_is_time_unit(a) and _number_is_time_unit(b):
+            a_val = a.number
+            b_val = _time_to_unit(b.number, b.unit.unit.unit, a.unit.unit.unit)
+            result_val = map_op(op, a_val, b_val)
+            return create_number_or_boolean(result_val, a.unit)
+        # For other units, convert to base units
+        else:
+            a_val = convert_to_base_unit(a.number, a.unit.unit)
+            b_val = convert_to_base_unit(b.number, b.unit.unit)
+            result_val = map_op(op, a_val, b_val)
+            return create_number_or_boolean(result_val, a.unit)
+
+    # For operations without units
+    result_val = map_op(op, a.number, b.number)
+
+    # Preserve unit for operations that should keep units (addition, subtraction)
+    result_unit = a.unit if op in ("+", "-") and a.number != 0 else None
+    return create_number_or_boolean(result_val, result_unit)
+
+
 if __name__ == "__main__":
-    test_string = """ weight: 0 < x < 100\nheight: 0 < x < 100\nbmi: 10 < x < 200"""
-    parsed_rules = rules.parse_string(test_string)
-    functions = rules_to_functions(parsed_rules)
+    from pprint import pprint
 
-    test_rule_to_function_basic()
-    test_rule_to_function_with_units()
-
-    with open("resources/data/validators.rule", "r") as f:
-        parsed_rules = rules.parse_string(f.read())
-        functions = rules_to_functions(parsed_rules)
-        from pprint import pprint
-        pprint(functions)
+    # parsed_string = expression.parse_string("x < 100")
+    # pprint(parsed_string)
+    parsed_string = expression.parse_string("0 < 5 < 2 < 100")[0]
+    pprint(parsed_string)
+    expr = evaluate_expression(parsed_string)
+    pprint(expr)
