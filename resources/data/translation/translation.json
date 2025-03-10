@@ -130,7 +130,8 @@
         "k_hemoglobin_g_dl": "Heamoglobin (g/dL)",
         "k_nt_probnp_ng_l": "nt-proBNP (ng/L)",
         "k_hs_ctn_t_ng_l": "hscTnT (ng/L)",
-        "k_hs_st2_ng_l": "hsST2 (ng/L)"
+        "k_hs_st2_ng_l": "hsST2 (ng/L)",
+        "k_rules": "Rules"
     },
     "de-de": {
         "k_no": "Nein",
