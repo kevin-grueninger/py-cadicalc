@@ -243,6 +243,9 @@ class Identifier:
     def __repr__(self):
         return f"Identifier(ident: {self.ident})"
 
+    def human_readable(self, translator: Callable[[str], str]) -> str:
+        return translator(self.ident)
+
 
 @dataclass
 class SiUnit:
@@ -267,7 +270,7 @@ class Prefixed(Generic[T]):
     value: T
 
     def __str__(self):
-        return f"{self.prefix}{T}"
+        return f"{self.prefix}{T!s}"
 
     def __repr__(self):
         return f"Prefixed({self.prefix!r}{self.value!r})"
@@ -325,6 +328,21 @@ class Expression:
         if self.op is None:
             return f"Expression(a: {self.a!r})"
         return f"Expression(a: {self.a!r}, op: {self.op}, b: {self.b!r})"
+
+    def human_readable(self, translator: Callable[[str], str] = id) -> str:  # type: ignore
+        """We need to only translate identifiers."""
+
+        if isinstance(self.a, (Identifier, Expression)):
+            a = self.a.human_readable(translator)
+        else:
+            a = str(self.a)
+        if isinstance(self.b, (Identifier, Expression)):
+            b = self.b.human_readable(translator)
+        else:
+            b = str(self.b)
+        if self.op is None:
+            return a
+        return f"{a} {self.op!s} {b}"
 
 
 @dataclass
@@ -579,6 +597,10 @@ def parse_rules(rule_string: str):
     parsed_rules = rules.parse_string(rule_string)
     functions = rules_to_functions(parsed_rules)
     return functions
+
+
+def parse_as_raw(rule_string: str):
+    return rules.parse_string(rule_string).as_list()
 
 
 def parse_rules_string(rule_string: str) -> list[Rule]:
