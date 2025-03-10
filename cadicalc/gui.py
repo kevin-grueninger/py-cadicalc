@@ -450,6 +450,14 @@ class TableModel(Bridge, QAbstractListModel):
         self.endResetModel()
         self.dataChanged.emit()
 
+    @Slot(str, result=str)  # type: ignore
+    def load_resource(self, resource_name: str) -> None:
+        """Load a resource from the resource manager."""
+        resource_data = resource.ResourceManager.instance()[resource_name]
+        if resource_data is None:
+            return
+        self.load(resource_data)
+
     def data(
         self,
         index: QModelIndex | QPersistentModelIndex,
