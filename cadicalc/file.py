@@ -435,10 +435,14 @@ class SaveFile:
 def load_rules():
     """Load the rule file."""
     with open("resources/data/validators.rule", "r") as file:
-        _rules = rules.parse_rules(file.read())
+        content = file.read()
+        _rules_raw = rules.parse_as_raw(content)
+        _rules = rules.parse_rules(content)
+
         logging.info("Loaded %d rules.", len(_rules))
         with resource.ResourceManager.instance() as rm:
-            rm.add_resource("data/rules", resource.Resource(_rules))
+            rm.add_resource("data/rules", resource.Resource(_rules_raw))
+            rm.add_resource("data/rules/validators", resource.Resource(_rules))
 
 
 def load_rule_text():
