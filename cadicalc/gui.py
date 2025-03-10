@@ -44,6 +44,9 @@ from .util import (
 _GUI_RESOURCE_ROOT = Path(sys.modules["cadicalc"].__file__).parent / ".." / "resources" / "gui"  # type: ignore
 
 
+class Bridge():
+    pass
+
 def _get_type_role(patient_key: str) -> str:
     """Retrieve the type of the value from the Parameters dataclass."""
     if "." in patient_key:
@@ -166,17 +169,16 @@ def _datetime_to_qt(date: datetime) -> QDateTime:
     )
 
 
-class ScoreBridge(QObject):
-
+class ScoreBridge(Bridge, QObject):
     def __init__(self, score: logic.Score) -> None:
         super().__init__()
         self._score: logic.Score = score
 
-    @Property(int, constant=True) # type: ignore
+    @Property(int, constant=True)  # type: ignore
     def score(self) -> int:
         return int(self._score.score)
 
-    @Property(str, constant=True) # type: ignore
+    @Property(str, constant=True)  # type: ignore
     def grade(self) -> str:
         return self._score.grade.name
 
@@ -184,7 +186,7 @@ class ScoreBridge(QObject):
         return super().__str__()
 
 
-class PatientDataModel(QAbstractListModel):
+class PatientDataModel(Bridge, QAbstractListModel):
     """Model to store patient data."""
 
     # pylint: disable=invalid-name # overriden names do not conform to snake_case
@@ -427,7 +429,7 @@ class PatientDataModel(QAbstractListModel):
                     setattr(self, attrib, _getter)
 
 
-class TableModel(QAbstractListModel):
+class TableModel(Bridge, QAbstractListModel):
     """Model Bridge to display a generic Table from a dict of values."""
 
     dataChanged = Signal()
@@ -481,7 +483,7 @@ class TableModel(QAbstractListModel):
         return roles
 
 
-class MainBridge(QObject):
+class MainBridge(Bridge, QObject):
     """The main window of the program."""
 
     @Slot()
@@ -564,7 +566,7 @@ class MainBridge(QObject):
             return rules
 
 
-class TopbarBridge(QObject):
+class TopbarBridge(Bridge, QObject):
     """The programs header containing the menu bar and status displays."""
 
     @Slot()
@@ -573,7 +575,7 @@ class TopbarBridge(QObject):
         logging.debug("Open profile")
 
 
-class ChadsVascBridge(QObject):
+class ChadsVascBridge(Bridge, QObject):
     """The bridge for the CHA₂DS₂-VASc score."""
 
     @Slot(patient.Patient)  # type: ignore
@@ -584,7 +586,7 @@ class ChadsVascBridge(QObject):
         logging.debug(f"CHA₂DS₂-VASc Score: {score}")
 
 
-class BcnBioBridge(QObject):
+class BcnBioBridge(Bridge, QObject):
     """The bridge for the BCN-BIO score."""
 
     @Slot(patient.Patient)  # type: ignore
@@ -596,7 +598,7 @@ class BcnBioBridge(QObject):
         logging.debug(f"BCN-BIO Score: {score}")
 
 
-class SmartBridge(QObject):
+class SmartBridge(Bridge, QObject):
     """The bridge for the SMART score."""
 
     @Slot(patient.Patient)  # type: ignore
@@ -608,7 +610,7 @@ class SmartBridge(QObject):
         logging.debug(f"SMART Score: {score}")
 
 
-class Smart2Bridge(QObject):
+class Smart2Bridge(Bridge, QObject):
     """The bridge for the SMART-2 score."""
 
     @Slot(patient.Patient)  # type: ignore
@@ -620,7 +622,7 @@ class Smart2Bridge(QObject):
         logging.debug(f"SMART-2 Score: {score}")
 
 
-class CreatePatientBridge(QObject):
+class CreatePatientBridge(Bridge, QObject):
     """The bridge for creating a new patient."""
 
     @Slot()  # type: ignore
@@ -654,7 +656,7 @@ class CreatePatientBridge(QObject):
         return parameter_fields
 
 
-class ValidatorBridge(QObject):
+class ValidatorBridge(Bridge, QObject):
     """The bridge for validating text input based on data type."""
 
     @Slot(str, str, result=bool)  # type: ignore
@@ -673,7 +675,7 @@ class ValidatorBridge(QObject):
         return validator(input_text)
 
 
-class LogModel(QAbstractListModel):
+class LogModel(Bridge, QAbstractListModel):
     """Model for the log view."""
 
     LogRole = Qt.ItemDataRole.UserRole + 1  # role to access the log message
@@ -709,7 +711,7 @@ class LogModel(QAbstractListModel):
         return roles
 
 
-class TranslationBridge(QObject):
+class TranslationBridge(Bridge, QObject):
     """The bridge for translating text."""
 
     @Slot(str, result=str)  # type: ignore

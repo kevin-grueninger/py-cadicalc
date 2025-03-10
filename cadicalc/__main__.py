@@ -8,7 +8,7 @@ the main application.
 import argparse
 import logging
 import sys
-from typing import TypeVar
+from typing import Any, Self, TypeVar
 
 import tomlkit
 import tomlkit.exceptions
@@ -38,21 +38,105 @@ class ListHandler(logging.Handler):
         self.log_model.layoutChanged.emit()  # Notify the model that the data has changed
 
 
-def create_gui_bridges() -> tuple:
+class App:
+    """App wraps the variables of the apps, the gui bridges and app engine."""
+
+    _instance: Self | None = None
+
+    def _register_qml_types(self, _type: type, name: str) -> None:
+        """Register QML types."""
+        qmlRegisterType(_type, "Cadicalc", 1, 0, name)  # type: ignore
+
+    def _load_resources(self) -> None:
+        """Load resources for the application."""
+        assert "patientDataModel" in self.bridges, "patientDataModel bridge must be present"
+
+        rm = resource.ResourceManager.instance()
+        rm.add_resource(
+            "data/patientDataModel", resource.Resource(self.bridges["patientDataModel"])
+        )  # patient_data_model
+
+        # Register GUI resources
+        rm.add_resource("gui/main", "resources/gui/Main.qml")
+        rm.add_resource("gui/topbar", "resources/gui/Topbar.qml")
+
+        # Register data resources
+        rm.add_later(
+            "data/text/display",
+            resource.Then(lambda: "resources/data/display.json")
+            .then(resource.later_load_file)
+            .then(ujson.loads),
+        )
+        rm.add_later(
+            "data/clinical_data",
+            resource.Then(lambda: "resources/data/clinical_data.json")
+            .then(resource.later_load_file)
+            .then(ujson.loads),
+        )
+
+        # Register Validators
+        # rm.add_resource(key="data/validators", resource={})  # type: ignore
+        file.load_rules()
+        file.load_rule_text()
+
+    def _add_bridges_to_resource_manager(self) -> None:
+        """Add bridges to the resource manager."""
+        with resource.ResourceManager.instance() as rm:
+            for name, bridge in self.bridges.items():
+                rm.add_resource(f"gui/{name}", resource.Resource(bridge))
+
+    def _register_context_properties(self, properties: dict) -> None:
+        """Register all bridge instances with QML engine."""
+
+        for name, prop in properties.items():
+            self.engine.rootContext().setContextProperty(name, prop)
+
+    def register_qml_types(self, _type: type, name: str) -> None:
+        """Register QML types."""
+        qmlRegisterType(_type, "Cadicalc", 1, 0, name)  # type: ignore
+
+    def __init__(self, bridges: dict[str, gui.Bridge]):
+        assert self._instance is None, "Only one app instance allowed"
+        self.app: QApplication = QApplication(sys.argv)
+        self.engine = QQmlApplicationEngine()
+        self.bridges: dict[str, Any] = bridges
+        self._add_bridges_to_resource_manager()
+        _log_list, log_model, _ = setup_logging_handler()
+        self.bridges |= {"logModel": log_model}
+        self._register_context_properties(properties=self.bridges)
+        self._load_resources()
+        App._instance = self
+
+    @classmethod
+    def instance(cls) -> Self | None:
+        """Return the App instance object."""
+        return cls._instance
+
+    def bridge(self, name: str) -> gui.Bridge | None:
+        """Return bridge by name."""
+        return self.bridges.get(name)
+
+    def load(self, main: str):
+        """Load the main QML file."""
+        self.engine.load(main)
+
+
+def create_gui_bridges() -> dict[str, gui.Bridge]:
     """Create and return all GUI bridge instances."""
-    return (
-        gui.MainBridge(),
-        gui.TopbarBridge(),
-        gui.PatientDataModel(),
-        gui.ChadsVascBridge(),
-        gui.BcnBioBridge(),
-        gui.SmartBridge(),
-        gui.Smart2Bridge(),
-        gui.CreatePatientBridge(),
-        gui.ValidatorBridge(),
-        gui.TranslationBridge(),
-        gui.TableModel(),
-    )
+    bridges = {
+        "mainBridge": gui.MainBridge(),
+        "topbarBridge": gui.TopbarBridge(),
+        "patientDataModel": gui.PatientDataModel(),
+        "chadsVascBridge": gui.ChadsVascBridge(),
+        "bcnBioBridge": gui.BcnBioBridge(),
+        "smartBridge": gui.SmartBridge(),
+        "smart2Bridge": gui.Smart2Bridge(),
+        "createPatientBridge": gui.CreatePatientBridge(),
+        "validatorBridge": gui.ValidatorBridge(),
+        "translate": gui.TranslationBridge(),
+        "tableModel": gui.TableModel(),
+    }
+    return bridges
 
 
 def setup_logging_handler() -> tuple[list[tuple[str, str]], gui.LogModel, ListHandler]:
@@ -66,70 +150,18 @@ def setup_logging_handler() -> tuple[list[tuple[str, str]], gui.LogModel, ListHa
     return log_list, log_model, list_handler
 
 
-def register_qml_context_properties(
-    engine: QQmlApplicationEngine, bridges: tuple, log_model: gui.LogModel
-) -> None:
-    """Register all bridge instances with QML engine."""
-    (
-        main_bridge,
-        topbar_bridge,
-        patient_data_model,
-        chads_vasc_bridge,
-        bcn_bio_bridge,
-        smart_bridge,
-        smart2_bridge,
-        create_patient_bridge,
-        validator_bridge,
-        translation_bridge,
-        table_model,
-    ) = bridges
-
-    context_properties = {
-        "logModel": log_model,
-        "mainBridge": main_bridge,
-        "topbarBridge": topbar_bridge,
-        "patientDataModel": patient_data_model,
-        "chadsVascBridge": chads_vasc_bridge,
-        "bcnBioBridge": bcn_bio_bridge,
-        "smartBridge": smart_bridge,
-        "smart2Bridge": smart2_bridge,
-        "createPatientBridge": create_patient_bridge,
-        "validatorBridge": validator_bridge,
-        "translate": translation_bridge,
-        "tableModel": table_model,
-    }
-
-    for name, bridge in context_properties.items():
-        engine.rootContext().setContextProperty(name, bridge)
-
-
-def run_cadicalc(config: Config) -> None:
+def run_cadicalc() -> None:
     """Run the cadicalc application."""
-    app = QApplication(sys.argv)
+    app = App(bridges=create_gui_bridges())
+    app.load(str(resource.ResourceManager.instance()["gui/main"]))
+    # bridges["tableModel"].load(rm["data/clinical_data"])  # type: ignore
 
-    engine = QQmlApplicationEngine()
+    app.register_qml_types(gui.ScoreBridge, "Score")
+    app.register_qml_types(graph.BarGraphItem, "BarGraph")
 
-    _, log_model, _ = setup_logging_handler()
-    logging.info("Starting cadicalc version %s", config.version)
-
-    bridges = create_gui_bridges()
-    register_qml_context_properties(engine, bridges, log_model)
-
-    # register types
-    qmlRegisterType(gui.ScoreBridge, "Cadicalc", 1, 0, "Score")  # type: ignore
-    qmlRegisterType(graph.BarGraphItem, "Cadicalc", 1, 0, "BarGraph")  # type: ignore
-
-    rm = resource.ResourceManager.instance()
-    rm.add_resource("data/patientDataModel", resource.Resource(bridges[2]))  # patient_data_model
-
-    bridges[2].load_patient(file.import_patient_data("parameters.toml"))  # type: ignore
-    engine.load(str(rm["gui/main"]))
-
-    bridges[-1].load(rm["data/clinical_data"])  # type: ignore
-
-    if not engine.rootObjects():
+    if not app.engine.rootObjects():
         sys.exit(-1)
-    sys.exit(app.exec())
+    sys.exit(app.app.exec())
 
 
 def ensure_config(
@@ -198,11 +230,10 @@ def main() -> None:
         )
 
         # Register Validators
-        # manager.add_resource(key="data/validators", resource={})  # type: ignore
         file.load_rules()
         file.load_rule_text()
-
-    run_cadicalc(config)  # type: ignore
+    logging.info("Starting cadicalc")
+    run_cadicalc()  # type: ignore
 
 
 if __name__ == "__main__":
