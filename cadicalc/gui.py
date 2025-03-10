@@ -33,6 +33,7 @@ from .medical_data import (
 )
 from .parameters import Parameters
 from .patient import Patient
+from .rules import Rule
 from .util import (
     AsDict,
     SimpleTableType,
@@ -44,8 +45,9 @@ from .util import (
 _GUI_RESOURCE_ROOT = Path(sys.modules["cadicalc"].__file__).parent / ".." / "resources" / "gui"  # type: ignore
 
 
-class Bridge():
+class Bridge:
     pass
+
 
 def _get_type_role(patient_key: str) -> str:
     """Retrieve the type of the value from the Parameters dataclass."""
@@ -568,10 +570,19 @@ class MainBridge(Bridge, QObject):
     def get_rules_text(self) -> list[str]:
         """Return the rules as text list."""
         with resource.ResourceManager.instance() as rm:
-            rules = rm["data/rules/display"]
+            rules = rm["data/rules"]
             if rules is None:
                 return []
-            return rules
+            assert isinstance(rules, list), "Rules must be a list."
+            return [
+                {
+                    "identifier": translate.translate_text(f"k_{rule.ident}"),
+                    "expression": rule.expr.human_readable(
+                        translator=lambda s: translate.translate_text(f"k_{s!s}")
+                    ),
+                }
+                for rule in rules
+            ]  # type: ignore
 
 
 class TopbarBridge(Bridge, QObject):
