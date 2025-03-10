@@ -1,4 +1,3 @@
-from contextlib import suppress
 from dataclasses import dataclass
 from typing import Callable, Generic, Literal, Optional, TypeVar
 
@@ -334,10 +333,10 @@ class Rule:
     expr: Expression
 
     def __str__(self):
-        return f"{str(self.ident)}: {str(self.expr)}"
+        return f"{self.ident!s}: {self.expr!s}"
 
     def __repr__(self):
-        return f"Rule(ident: {repr(self.ident)}, expr: {repr(self.expr)})"
+        return f"Rule(ident: {self.ident!r}, expr: {self.expr!r})"
 
 
 @dataclass

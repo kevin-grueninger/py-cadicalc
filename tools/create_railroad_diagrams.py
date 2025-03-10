@@ -5,7 +5,7 @@ import os
 from pyparsing.core import ParserElement
 from pyparsing.diagram import railroad_to_html, to_railroad
 
-from cadicalc.rules import si_unit, time_unit, unit, expression
+from cadicalc.rules import expression, si_unit, time_unit, unit
 
 docs_dir = "docs"
 os.makedirs(docs_dir, exist_ok=True)
