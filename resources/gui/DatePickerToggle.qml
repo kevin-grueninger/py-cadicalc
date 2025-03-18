@@ -2,12 +2,12 @@ import QtQuick 2.15
 import QtQuick.Controls 2.15
 import QtQuick.Layouts 2.15
 
-Item {
+Rectangle {
     id: dateContainer
 
     property bool showDatePicker: false
-    property var selectedDate: {}
-    property var selectedDateObject: {}
+    property alias selectedDate: datePicker.selectedDate
+    property alias selectedDateObject: datePicker.selectedDateObject
 
     signal datePickerToggled(bool show)
 
@@ -34,9 +34,8 @@ Item {
         }
     }
 
-    // property bool showDatePicker: false
-    // property alias selectedDate: datePicker.selectedDate
-    // property alias selectedDateObject: datePicker.selectedDateObject
+    DatePicker {
+        id: datePicker
 
         Layout.fillWidth: true
         Layout.fillHeight: true
@@ -48,8 +47,8 @@ Item {
         }
     }
 
-    // Button {
-    //     id: dateButton
+    Button {
+        id: closeButton
 
         text: translate.tr("k_close")
         anchors.top: parent.top

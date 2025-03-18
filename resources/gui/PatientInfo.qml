@@ -253,15 +253,14 @@ Rectangle {
             Repeater {
                 model: graph_data
 
-                delegate: HorizontalBarGraph {
+                delegate: RBarGraph {
                     title: modelData.param
-                    lowerValue: modelData.actualLowerValue
-                    upperValue: modelData.actualUpperValue
-                    currentValue: modelData.actualCurrentValue
-                    barColor: "green"
-                    upperBarColor: "lightgreen"
-                    errorBarLow: modelData.actualMedianValue
-                    errorBarHigh: modelData.actualMedianValue
+                    minValue: modelData.actualLowerValue
+                    maxValue: modelData.actualUpperValue
+                    value: modelData.actualCurrentValue
+                    median: modelData.actualMedianValue
+                    errorLow: modelData.actualLowerValue
+                    errorHigh: modelData.actualUpperValue
                 }
 
             }

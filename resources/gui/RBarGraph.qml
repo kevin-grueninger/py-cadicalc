@@ -14,19 +14,19 @@ Rectangle {
     property var errorHigh: 0
     property var title: ""
 
-    function draw_ticks(ctx: Context2D, x: real, y: real, width: real, height: real, ticks: int, color: string = "black") {
+    function draw_ticks(ctx, x, y, width, height, ticks, color = "black") {
         ctx.fillStyle = color;
         for (var i = 0; i < ticks; i++) {
             ctx.fillRect(x + i * width / ticks, y, width / ticks, height);
         }
     }
 
-    function draw_bar(ctx: Context2D, x: real, y: real, width: real, height: real, color: string = "green") {
+    function draw_bar(ctx, x, y, width, height, color = "green") {
         ctx.fillStyle = color;
         ctx.fillRect(x, y, width, height);
     }
 
-    function draw_error_bars(ctx: Context2D, x: real, y: real, width: real, height: real, errorLow: real, errorHigh: real, color: string = "red", lineWidth: real = 2) {
+    function draw_error_bars(ctx, x, y, width, height, errorLow, errorHigh, color = "red", lineWidth = 2) {
         //Draw the error bars, errorLow and errorHigh are offstes from x
         ctx.strokeStyle = color;
         ctx.lineWidth = lineWidth;

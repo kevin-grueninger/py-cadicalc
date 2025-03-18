@@ -1,9 +1,9 @@
-import QtQuick 2.15
-import QtQuick.Layouts 2.15
-import QtQuick.Controls 2.15
 import Cadicalc 1.0
 import QtQuick 2.15
+import QtQuick 2.15
 import QtQuick.Controls 2.15
+import QtQuick.Controls 2.15
+import QtQuick.Layouts 2.15
 import QtQuick.Layouts 2.15
 
 Rectangle {
@@ -17,23 +17,12 @@ Rectangle {
     Layout.fillWidth: true
 
     GridLayout {
-      id: grid
-      columns: 2
-      anchors.fill: parent
-      property var titles: Object.keys(cell.value)
-      property var values: {
-        var values = []
-        for (var val of Object.values(cell.value)) {
-          values.push(val["value"])
-        }
-        return values
-      }
+        id: grid
 
         property var titles: Object.keys(cell.value)
         property var values: {
             var values = [];
             for (var val of Object.values(cell.value)) {
-                console.log(val + ": " + JSON.stringify(val["value"]));
                 values.push(val["value"]);
             }
             return values;

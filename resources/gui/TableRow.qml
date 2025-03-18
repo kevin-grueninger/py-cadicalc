@@ -35,56 +35,57 @@ Rectangle {
             Layout.fillWidth: true
             Layout.fillHeight: true
             Loader {
-            id: valueLoader
+                id: valueLoader
 
-            property var value: tableRow.value
+                property var value: tableRow.value
 
-            function getValueType(value) {
-                if (typeof value === "object" && value !== null) {
-                    // case "datetime":
-                    //     return dateTimeComponent
+                function getValueType(value) {
+                    console.log("type: " + value["qt_type"])
+                    if (typeof value === "object" && value !== null) {
 
-                    switch (value["qt_type"]) {
-                    case "int":
-                    case "double":
-                    case "string":
-                        return simpleValueComponent;
-                    case "date":
-                        return dateComponent;
-                    case "Drug":
-                        return drugComponent;
-                    case "bool":
-                    case "Boolean":
-                        return booleanComponent;
-                    case "Enum":
-                        return enumComponent;
-                    case "BloodPressure":
-                        return bloodPressureComponent;
-                    case "Diuretics":
-                        return diureticsComponent;
-                    case "Statins":
-                        return statinsComponent;
-                    case "Cholesterol":
-                        return cholesterolComponent;
-                    case "HeartInsufficiency":
-                        return heartInsufficiencyComponent;
-                    case "EmbolicVascularOcclusion":
-                        return embolicVascularOcclusionComponent;
-                    case "dict":
-                        return complexTypeComponent;
-                    case "AntiplateletTherapy":
-                        return antiplateletTherapyComponent;
-                    default:
-                        return simpleValueComponent;
+                        switch (value["qt_type"]) {
+                            case "int":
+                            case "double":
+                            case "string":
+                                return simpleValueComponent;
+                            case "date":
+                                return dateComponent;
+                            case "Drug":
+                                return drugComponent;
+                            case "bool":
+                            case "Boolean":
+                                return booleanComponent;
+                            case "Enum":
+                                return enumComponent;
+                            case "BloodPressure":
+                                return bloodPressureComponent;
+                            case "Diuretics":
+                                return diureticsComponent;
+                            case "Statins":
+                                return statinsComponent;
+                            case "Cholesterol":
+                                return cholesterolComponent;
+                            case "HeartInsufficiency":
+                                return heartInsufficiencyComponent;
+                            case "EmbolicVascularOcclusion":
+                                return embolicVascularOcclusionComponent;
+                            case "dict":
+                                return complexTypeComponent;
+                            case "AntiplateletTherapy":
+                                return antiplateletTherapyComponent;
+                            default:
+                                return simpleValueComponent;
+                        }
                     }
-                }
-                return simpleValueComponent;
-            }
 
-            Layout.preferredWidth: parent.width * 0.6
-            Layout.fillHeight: true
-            Layout.fillWidth: true
-            sourceComponent: getValueType(value)
+                    return simpleValueComponent;
+                }
+
+                Layout.preferredWidth: parent.width * 0.6
+                Layout.fillHeight: true
+                Layout.fillWidth: true
+                sourceComponent: getValueType(value)
+            }
         }
     }
 

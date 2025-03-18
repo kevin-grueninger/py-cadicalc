@@ -507,6 +507,11 @@ class TableModel(Bridge, QAbstractListModel):
             case _:
                 return None
 
+    @Slot(result=bool) # type: ignore
+    def hasData(self) -> bool:
+        """Check if the model has data."""
+        return len(self._data) > 0
+
     def rowCount(
         self, parent: QModelIndex | QPersistentModelIndex | None = None
     ) -> int:

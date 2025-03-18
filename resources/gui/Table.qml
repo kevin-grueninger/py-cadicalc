@@ -77,4 +77,12 @@ Rectangle {
 
     }
 
+    
+    Component.onCompleted: {
+        
+        console.log(JSON.stringify(tableModel.data))
+        
+    }
+    
+
 }
