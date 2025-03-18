@@ -21,6 +21,7 @@ ApplicationWindow {
         Loader {
             id: patientLoader
 
+            objectName: "patientLoader"
             width: parent.width
             height: parent.height
             anchors.top: parent.top
@@ -44,6 +45,9 @@ ApplicationWindow {
                 rows: parent.width > 400 ? 1 : 5
 
                 Button {
+                    id: patientInfoButton
+
+                    objectName: "patientInfoButton"
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     text: translate.tr("k_patient_info")
@@ -53,6 +57,8 @@ ApplicationWindow {
                 }
 
                 Button {
+                    id: patientTableButton
+
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     text: translate.phrase("k_p_patient_data")
@@ -62,26 +68,34 @@ ApplicationWindow {
                 }
 
                 Button {
+                    id: graphButton
+
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     text: translate.phrase("k_p_graph")
                     onClicked: {
                         patientLoader.setSource("RadarCanvas.qml", {
-                            values: [1, 1.2, 0.8]
-                        })
+                            "values": [1, 1.2, 0.8]
+                        });
                     }
                 }
 
                 Button {
+                    id: clinicalDataButton
+
+                    objectName: "clinicalDataButton"
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     text: translate.phrase("k_p_clinical_data")
                     onClicked: {
+                        tableModel.load_resource("data/clinical_data");
                         patientLoader.source = "Table.qml";
                     }
                 }
 
                 Button {
+                    id: rulesButton
+
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     text: translate.tr("k_rules")
@@ -113,7 +127,6 @@ ApplicationWindow {
         onAccepted: {
             mainBridge.load_file(openDialog.selectedFile);
         }
-        
     }
 
     FileDialog {
@@ -209,6 +222,17 @@ ApplicationWindow {
 
         }
 
+    }
+
+    SelectLanguage {
+        id: selectLanguageButton
+        objectName: "selectLanguageButton"
+
+        anchors.right: parent.right
+        anchors.top: parent.top
+
+        width: 50
+        height: 50
     }
 
 }
