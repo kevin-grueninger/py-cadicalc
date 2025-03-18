@@ -70,7 +70,6 @@ Item {
                             return ;
 
                         var date = new Date(year, month - 1, day);
-                        console.log("Date clicked: " + date.toISOString());
                         monthGrid.onClicked(date);
                     }
                 }

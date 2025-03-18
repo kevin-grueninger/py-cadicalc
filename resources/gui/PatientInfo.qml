@@ -24,6 +24,8 @@ Rectangle {
         }
     }
 
+    Layout.fillWidth: true
+    Layout.fillHeight: true
     Component.onCompleted: {
         if (patient.is_loaded)
             loadPatientData();
@@ -38,6 +40,7 @@ Rectangle {
     Loader {
         id: patientLoader
 
+        anchors.fill: parent
         sourceComponent: emptyPatientComponent
     }
 
@@ -47,14 +50,6 @@ Rectangle {
         }
 
         target: patient
-    }
-    // Add the radar graph here
-
-    RadarCanvas {
-        id: radarGraph
-
-        Layout.fillWidth: true
-        Layout.fillHeight: true
     }
 
     Component {
@@ -68,14 +63,16 @@ Rectangle {
             property alias dob: patientDob.text
             property alias weight: patientWeight.text
 
-            width: parent.width
-            height: parent.height
+            // width: parent.width
+            // height: parent.height
+            anchors.fill: parent
 
-            Column {
+            ColumnLayout {
                 id: patientInfoColumn
 
                 spacing: 10
-            width: patientInfo.width
+                width: patientInfo.width
+                height: patientInfo.height
 
                 Text {
                     id: patientName
@@ -113,11 +110,11 @@ Rectangle {
                     // spacing: 10
                     id: scoreButtons
 
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    columns: (parent.width > 400) ? 4 : 1
+                    // anchors.left: parent.left
+                    // anchors.right: parent.right
+                    Layout.maximumHeight: 30
+                    Layout.preferredHeight: 30
+                    width: parent.width
 
                     Button {
                         text: translate.phrase("k_button_calc_chadsvasc")
@@ -128,14 +125,6 @@ Rectangle {
                         }
                     }
 
-                    // Button {
-                    //     text: translate.phrase("k_button_calc_bcnbio")
-                    //     Layout.fillWidth: true
-                    //     onClicked: {
-                    //         var scoreBridge = patient.calculate_bcnbio();
-                    //         patientInfo.score = scoreBridge;
-                    //     }
-                    // }
                     BcnBio {
                     }
 
@@ -158,7 +147,6 @@ Rectangle {
                 ColumnLayout {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    anchors.horizontalCenter: parent.horizontalCenter
                     visible: patientInfo.score != undefined
 
                     RowLayout {
@@ -189,10 +177,11 @@ Rectangle {
 
                     }
 
-                    // Add the bar graphs here
+                    // Add the graphs here
                     ScrollView {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
+
                         Loader {
                             id: barGraphLoader
 
@@ -207,7 +196,6 @@ Rectangle {
                 RowLayout {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    anchors.horizontalCenter: parent.horizontalCenter
                     visible: patientInfo.score != undefined
 
                     Button {
@@ -281,9 +269,7 @@ Rectangle {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 values: patient.get_bcn_bio_graph_data().map((data) => {
-
                     data.currentValue = data.actualCurrentValue / data.actualUpperValue;
-
                     if (data.currentValue < 0)
                         return 0;
                     else if (data.currentValue > 1)
@@ -294,10 +280,6 @@ Rectangle {
                 labels: patient.get_bcn_bio_graph_data().map((data) => {
                     return data.param;
                 })
-                Component.onCompleted: {
-                    console.log("Values: " + values);
-                    console.log("Labels: " + labels);
-                }
             }
 
             Button {

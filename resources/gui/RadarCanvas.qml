@@ -1,7 +1,4 @@
-import QtCharts 2.15
 import QtQuick 2.15
-import QtQuick.Controls 2.15
-import QtQuick.Layouts 1.15
 
 Rectangle {
     property var values: [.3, .75, .9, .2, .5, .1]

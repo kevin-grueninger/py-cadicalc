@@ -20,7 +20,6 @@ Rectangle {
       property var values: {
         var values = []
         for (var val of Object.values(cell.value)) {
-          console.log(val + ": " + JSON.stringify(val["value"]))
           values.push(val["value"])
         }
         return values

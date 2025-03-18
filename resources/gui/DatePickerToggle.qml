@@ -9,7 +9,16 @@ Item {
     property alias selectedDate: datePicker.selectedDate
     property alias selectedDateObject: datePicker.selectedDateObject
 
+    signal datePickerToggled(bool show)
+
     Layout.fillWidth: true
+    Layout.fillHeight: true
+
+    height: showDatePicker ? 250 : 50
+
+    onShowDatePickerChanged: {
+        datePickerToggled(showDatePicker)
+    }
 
     Button {
         id: dateButton
@@ -19,10 +28,9 @@ Item {
         visible: !dateContainer.showDatePicker
         onClicked: {
             dateContainer.showDatePicker = true;
-            tableRow.height = 200;
         }
         Component.onCompleted: {
-            tableRow.height = 50;
+            dateContainer.height = 50;
         }
     }
 
@@ -35,7 +43,7 @@ Item {
         selectedDate: valueLoader.value.value ? new Date(valueLoader.value.value.year, valueLoader.value.value.month - 1, valueLoader.value.value.day) : new Date()
         visible: dateContainer.showDatePicker
         Component.onCompleted: {
-            tableRow.height = 200;
+            dateContainer.height = 200;
         }
     }
 
@@ -49,7 +57,6 @@ Item {
         visible: dateContainer.showDatePicker
         onClicked: {
             dateContainer.showDatePicker = false;
-            tableRow.height = 50;
         }
     }
 
