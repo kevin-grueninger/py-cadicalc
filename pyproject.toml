@@ -12,8 +12,8 @@ description = "Calculator and GUI for Cardiovascular risk scores"
 authors = ["Kevin Grüninger"]
 
 [tool.poetry.dependencies]
-python = "3.12.8"
-pyside6 = "6.8.2.1"
+python = ">=3.12,<3.14"
+PySide6 = "6.8.2.1"
 pandas = "2.2.2"
 openpyxl = "3.1.5"
 tomlkit = "0.13.2"
@@ -48,7 +48,8 @@ py-modules = ["cadicalc"]
 [tool.pytest.ini_options]
 pythonpath = ["cadicalc"]
 addopts = "--cov=cadicalc --cov-report=lcov:.coverage-dir/lcov.info --cov-report=html:.coverage-dir/html"
-testpaths = ["tests/**.py"]
+testpaths = ["tests/**/*.py"]
+qt_api = "pyside6"
 
 [tool.coverage.run]
 branch = true
@@ -79,17 +80,24 @@ where = ["."]
 include = ["cadicalc"]
 
 [tool.pylint.MASTER]
-extension-pkg-allow-list = ["ujson", "Pyside6", "pandas", "openpyxl", "tomlkit", "pycountry_convert", "aenum", "cadicalc"]
+extension-pkg-allow-list = [
+    "ujson",
+    "Pyside6",
+    "pandas",
+    "openpyxl",
+    "tomlkit",
+    "pycountry_convert",
+    "aenum",
+    "cadicalc",
+]
 
 [tool.pylint]
 output-format = "parseable"
 disable = [
-    "import-error",          # would require to setup pylint to know about the dependencies
-    "raising-non-exception", # too many false positives
-    "wrong-import-order",    # does conflict with ruff
-    "unsubscriptable-object",# too many false positives with ResourceManager
-    "not-context-manager",   # too many false positives with ResourceManager
+    "import-error",           # would require to setup pylint to know about the dependencies
+    "raising-non-exception",  # too many false positives
+    "wrong-import-order",     # does conflict with ruff
+    "unsubscriptable-object", # too many false positives with ResourceManager
+    "not-context-manager",    # too many false positives with ResourceManager
 ]
-
-[tool.pytest]
 qt_api = "pyside6"
