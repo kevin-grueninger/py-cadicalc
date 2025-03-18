@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick 2.15
 import QtQuick.Controls 2.15
 import QtQuick.Layouts 2.15
-// import Cadicalc 1.0
+import Cadicalc 1.0
 
 
 Rectangle {
@@ -12,16 +12,14 @@ Rectangle {
     property var value: null
     property bool isValid: true
     property bool editable: true
-    property int cellHeight: 50
-
-
-    border.width: 1
-    
     anchors.fill: parent
 
     RowLayout {
         anchors.fill: parent
         spacing: 5
+        Component.onCompleted: {
+            parent.height = valueLoader.item.height;
+        }
 
         Rectangle {
             Layout.preferredWidth: parent.width * 0.4
@@ -38,75 +36,71 @@ Rectangle {
             Layout.fillHeight: true
             Loader {
             id: valueLoader
-            Layout.preferredWidth: parent.width * 0.6
-            Layout.fillHeight: true
 
-
-            
-
-            sourceComponent: getValueType(value)
+            property var value: tableRow.value
 
             function getValueType(value) {
                 if (typeof value === "object" && value !== null) {
+                    // case "datetime":
+                    //     return dateTimeComponent
+
                     switch (value["qt_type"]) {
-                        case "int":
-                        case "double":
-                        case "string":
-                            return simpleValueComponent
-                        case "date":
-                            return dateComponent
-                        // case "datetime":
-                        //     return dateTimeComponent
-                        case "Drug":
-                            return drugComponent
-                        case "bool":
-                        case "Boolean":
-                            return booleanComponent
-                        case "Enum":
-                            return enumComponent
-                        case "BloodPressure":
-                            return bloodPressureComponent
-                        case "Diuretics":
-                            return diureticsComponent
-                        case "Statins":
-                            return statinsComponent
-                        case "Cholesterol":
-                            return cholesterolComponent
-                        case "HeartInsufficiency":
-                            return heartInsufficiencyComponent
-                        case "EmbolicVascularOcclusion":
-                            return embolicVascularOcclusionComponent
-                        case "dict":
-                            return complexTypeComponent
-                        case "AntiplateletTherapy":
-                            return antiplateletTherapyComponent
-                        default:
-                            return simpleValueComponent
+                    case "int":
+                    case "double":
+                    case "string":
+                        return simpleValueComponent;
+                    case "date":
+                        return dateComponent;
+                    case "Drug":
+                        return drugComponent;
+                    case "bool":
+                    case "Boolean":
+                        return booleanComponent;
+                    case "Enum":
+                        return enumComponent;
+                    case "BloodPressure":
+                        return bloodPressureComponent;
+                    case "Diuretics":
+                        return diureticsComponent;
+                    case "Statins":
+                        return statinsComponent;
+                    case "Cholesterol":
+                        return cholesterolComponent;
+                    case "HeartInsufficiency":
+                        return heartInsufficiencyComponent;
+                    case "EmbolicVascularOcclusion":
+                        return embolicVascularOcclusionComponent;
+                    case "dict":
+                        return complexTypeComponent;
+                    case "AntiplateletTherapy":
+                        return antiplateletTherapyComponent;
+                    default:
+                        return simpleValueComponent;
                     }
                 }
-                return simpleValueComponent
+                return simpleValueComponent;
             }
 
-            property var value: tableRow.value
-        }
-        
-        Component.onCompleted : {
-            parent.height = valueLoader.item.height
-        }
+            Layout.preferredWidth: parent.width * 0.6
+            Layout.fillHeight: true
+            Layout.fillWidth: true
+            sourceComponent: getValueType(value)
         }
     }
 
     Component {
         id: simpleValueComponent
+
         TableCell {
             editable: tableRow.editable
             text: valueLoader.value["value"] ? valueLoader.value["value"].toString() : translate.tr("k_na")
             Layout.fillWidth: true
             Layout.fillHeight: true
             Component.onCompleted: {
-                tableRow.height = tableRow.cellHeight
+                tableRow.height = 50;
             }
         }
+
     }
 
     Component {
@@ -116,13 +110,15 @@ Rectangle {
             editable: tableRow.editable
             Layout.fillWidth: true
             Component.onCompleted: {
-                tableRow.height = Object.keys(valueLoader.value.dict).length * 25 // Adjust as needed
+                tableRow.height = Object.keys(valueLoader.value.dict).length * 25; // Adjust as needed
             }
-          }
+        }
+
     }
 
     Component {
         id: enumComponent
+
         EnumComponent {
             width: parent.width
             value: valueLoader.value
@@ -130,160 +126,192 @@ Rectangle {
             Layout.fillWidth: true
             Layout.fillHeight: true
             Component.onCompleted: {
-                tableRow.height = tableRow.cellHeight
+                tableRow.height = 50;
             }
         }
+
     }
 
     Component {
         id: booleanComponent
+
         Boolean {
             booleanValue: valueLoader.value
             Layout.fillWidth: true
             Component.onCompleted: {
-                tableRow.height = tableRow.cellHeight
+                tableRow.height = 50;
             }
         }
+
     }
 
     Component {
         id: drugComponent
+
         DrugCell {
             drug: valueLoader.value
             editable: tableRow.editable
             Layout.fillWidth: true
             Component.onCompleted: {
-                tableRow.height = 2 * tableRow.cellHeight
+                tableRow.height = 75;
             }
         }
+
     }
 
     Component {
         id: dateComponent
+
         DatePickerToggle {
             selectedDateObject: valueLoader.value
             Layout.fillWidth: true
-            Component.onCompleted: {
-                tableRow.height = tableRow.cellHeight
+            Layout.fillHeight: true
+
+            onDatePickerToggled: {
+                tableRow.height = showDatePicker ? 250 : 50;
             }
+
         }
+
     }
 
     Component {
         id: bloodPressureComponent
+
         BloodPressure {
             bloodPressure: valueLoader.value.dict
             Layout.fillWidth: true
             Component.onCompleted: {
-                tableRow.height = tableRow.cellHeight
+                tableRow.height = 50;
             }
         }
-    } 
+
+    }
 
     Component {
         id: diureticsComponent
+
         Diuretics {
-            
             diuretics: valueLoader.value.dict
             editable: tableRow.editable
             Layout.fillWidth: true
-            Layout.fillHeight:true
+            Layout.fillHeight: true
             Component.onCompleted: {
-                tableRow.height = 3 * tableRow.cellHeight
+                tableRow.height = 150;
             }
         }
+
     }
 
     Component {
         id: statinsComponent
+
         Statins {
             statins: valueLoader.value.dict
             Layout.fillWidth: true
             Component.onCompleted: {
-                tableRow.height = 3 * tableRow.cellHeight
+                tableRow.height = 150;
             }
         }
+
     }
 
     Component {
         id: cholesterolComponent
+
         Cholesterol {
             cholesterol: valueLoader.value.dict
             Layout.fillWidth: true
             Component.onCompleted: {
-                tableRow.height = 2 * tableRow.cellHeight
+                tableRow.height = 75;
             }
         }
+
     }
 
     Component {
         id: heartInsufficiencyComponent
-        HeartInsufficiency {  
+
+        HeartInsufficiency {
             value: valueLoader.value.dict
             Layout.fillWidth: true
             Component.onCompleted: {
-                tableRow.height = 5 * tableRow.cellHeight
+                tableRow.height = 225;
             }
         }
+
     }
 
     Component {
         id: embolicVascularOcclusionComponent
+
         EmbolicVascularOcclusion {
             embolicVascularOcclusion: valueLoader.value.dict
             Layout.fillWidth: true
             Component.onCompleted: {
-                tableRow.height = tableRow.cellHeight
+                tableRow.height = 50;
             }
         }
+
     }
 
     Component {
         id: antiplateletTherapyComponent
+
         Grid {
             columns: 2
             Layout.fillWidth: true
             Layout.fillHeight: true
             spacing: 5
+            Component.onCompleted: {
+                tableRow.height = 100;
+            }
+
             Text {
                 text: "Aspirin + Dual Antiplatelet"
                 font.bold: true
             }
+
             TextField {
                 Layout.fillWidth: true
                 text: valueLoader.value.dict.aspirin_plus_dual_antiplatelet.value
                 readOnly: !tableRow.editable
             }
+
             Text {
                 text: "Aspirin + Low Dose DOAC"
                 font.bold: true
             }
+
             TextField {
                 Layout.fillWidth: true
                 text: valueLoader.value.dict.aspirin_plus_low_dose_doac.value
                 readOnly: !tableRow.editable
             }
+
             Text {
                 text: "Aspirin"
                 font.bold: true
             }
+
             TextField {
                 Layout.fillWidth: true
                 text: valueLoader.value.dict.aspirin.value
                 readOnly: !tableRow.editable
             }
+
             Text {
                 text: "Marcumar/Falithrom"
                 font.bold: true
             }
+
             TextField {
                 Layout.fillWidth: true
                 text: valueLoader.value.dict.marcumar_falithrom.value
                 readOnly: !tableRow.editable
             }
-            Component.onCompleted: {
-                tableRow.height = 5 * tableRow.cellHeight
-            }
         }
+
     }
+
 }

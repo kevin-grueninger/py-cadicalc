@@ -41,7 +41,9 @@ from .util import (
 
 # package root dir of cadicalc
 # we ignore the type here because we know that the module is always imported from the package
-_GUI_RESOURCE_ROOT = Path(sys.modules["cadicalc"].__file__).parent / ".." / "resources" / "gui"  # type: ignore
+_GUI_RESOURCE_ROOT = (
+    Path(sys.modules["cadicalc"].__file__).parent / ".." / "resources" / "gui"
+)  # type: ignore
 
 
 class Bridge:
@@ -60,14 +62,18 @@ def _get_nested_type(patient_key: str) -> str:
     nested_type = patient_key.split(".")
     parameter_field = Parameters.__dataclass_fields__.get(nested_type[0])
     if parameter_field is None:
-        raise ValueError(f"Parameter `{nested_type[0]}` not found in nested type `{patient_key}`.")
+        raise ValueError(
+            f"Parameter `{nested_type[0]}` not found in nested type `{patient_key}`."
+        )
     param_type = parameter_field.type
     for field in nested_type[1:]:
         if get_origin(param_type) is not None:
             param_type = get_args(param_type)[0]
         param_field = param_type.__dataclass_fields__.get(field)
         if param_field is None:
-            raise ValueError(f"Parameter `{field}` not found in nested type `{nested_type}`.")
+            raise ValueError(
+                f"Parameter `{field}` not found in nested type `{nested_type}`."
+            )
         param_type = param_field.type
     return resolve_type(param_type)
 
@@ -75,7 +81,9 @@ def _get_nested_type(patient_key: str) -> str:
 def _get_direct_type(patient_key: str) -> str:
     parameter_field = Parameters.__dataclass_fields__.get(patient_key)
     if parameter_field is None:
-        raise ValueError(f"Parameter `{patient_key}` not found in Parameters dataclass.")
+        raise ValueError(
+            f"Parameter `{patient_key}` not found in Parameters dataclass."
+        )
     return resolve_type(parameter_field.type)
 
 
@@ -84,7 +92,9 @@ def _resolve_qt_type(data: Any) -> str:  # noqa: ANN401
     return data.__class__.__name__
 
 
-def _data_to_dict(data: Any, origin: str, child_type: Type | None = None) -> dict[str, Any]:  # noqa: ANN401
+def _data_to_dict(
+    data: Any, origin: str, child_type: Type | None = None
+) -> dict[str, Any]:  # noqa: ANN401
     """Convert the data to a dict."""
     if isinstance(data, (Enum, aenum.Enum)):
         if isinstance(data, Region):
@@ -93,8 +103,16 @@ def _data_to_dict(data: Any, origin: str, child_type: Type | None = None) -> dic
                 return v.replace("_", " ")
 
             variants = [_replace(v) for v in util.get_enum_values(data)]
-            return {"value": _replace(data.value), "qt_type": "Enum", "variants": variants}
-        return {"value": data.value, "qt_type": "Enum", "variants": util.get_enum_values(data)}  # type: ignore
+            return {
+                "value": _replace(data.value),
+                "qt_type": "Enum",
+                "variants": variants,
+            }
+        return {
+            "value": data.value,
+            "qt_type": "Enum",
+            "variants": util.get_enum_values(data),
+        }  # type: ignore
 
     if isinstance(data, Dob):
         return {
@@ -114,13 +132,18 @@ def _data_to_dict(data: Any, origin: str, child_type: Type | None = None) -> dic
         as_dict = {"dict": {}}
         for key, value in data.items():
             if hasattr(data.__class__, "__annotations__"):
-                if get_origin(annotation := data.__class__.__annotations__[key]) is Union:
+                if (
+                    get_origin(annotation := data.__class__.__annotations__[key])
+                    is Union
+                ):
                     child_type = get_args(annotation)[0]
                 else:
                     child_type = annotation
             else:
                 child_type = NoneType
-            as_dict["dict"][key] = _data_to_dict(value, f"dict.{type(value)}", child_type)
+            as_dict["dict"][key] = _data_to_dict(
+                value, f"dict.{type(value)}", child_type
+            )
 
         as_dict["qt_type"] = "dict"
         assert origin and isinstance(origin, str), "Origin must be a non empty string."
@@ -148,7 +171,9 @@ def _data_to_dict(data: Any, origin: str, child_type: Type | None = None) -> dic
         return data
     if isinstance(data, list):
         data = {
-            "value": [_data_to_dict(d, origin=f"list.{_resolve_qt_type(d)}") for d in data],
+            "value": [
+                _data_to_dict(d, origin=f"list.{_resolve_qt_type(d)}") for d in data
+            ],
             "qt_type": "list",
         }
         return data
@@ -231,7 +256,9 @@ class PatientDataModel(Bridge, QAbstractListModel):
                 logging.debug("Invalid role: %s", _x)
                 return None
 
-    def rowCount(self, parent: QModelIndex | QPersistentModelIndex | None = None) -> int:
+    def rowCount(
+        self, parent: QModelIndex | QPersistentModelIndex | None = None
+    ) -> int:
         """Return the number of rows in the model."""
         return len(self._keys)
 
@@ -480,7 +507,9 @@ class TableModel(Bridge, QAbstractListModel):
             case _:
                 return None
 
-    def rowCount(self, parent: QModelIndex | QPersistentModelIndex | None = None) -> int:
+    def rowCount(
+        self, parent: QModelIndex | QPersistentModelIndex | None = None
+    ) -> int:
         """Return the number of rows in the model."""
         return len(self._keys)
 
@@ -501,7 +530,7 @@ class MainBridge(Bridge, QObject):
         """Open the file dialog."""
         logging.debug("Open file dialog")
 
-    @Slot(QUrl)  # type: ignore
+    @Slot(QUrl)
     def save_file(self, url: QUrl) -> bool:  # TODO return error type instead of bool
         """Save the file or open the save dialog."""
         filename = url.toLocalFile()
@@ -522,7 +551,7 @@ class MainBridge(Bridge, QObject):
 
         return True
 
-    @Slot(QUrl)  # type: ignore
+    @Slot(QUrl)
     def load_file(self, url: QUrl) -> None:
         """Open the file dialog to load a file."""
         filename: str = url.toLocalFile()
@@ -537,11 +566,15 @@ class MainBridge(Bridge, QObject):
         if isinstance(patient, OSError):
             logging.error("Failed to load patient data: %s", patient)
             return
-        resource.ResourceManager.instance().add_resource("data/patient", resource.Resource(patient))
+        resource.ResourceManager.instance().add_resource(
+            "data/patient", resource.Resource(patient)
+        )
         patient_data_model: object | None = resource.ResourceManager.instance()[
             "data/patientDataModel"
         ]
-        if patient_data_model is not None and isinstance(patient_data_model, PatientDataModel):
+        if patient_data_model is not None and isinstance(
+            patient_data_model, PatientDataModel
+        ):
             patient_data_model.load_patient(patient)
 
     @Slot()
@@ -645,7 +678,7 @@ class Smart2Bridge(Bridge, QObject):
 class CreatePatientBridge(Bridge, QObject):
     """The bridge for creating a new patient."""
 
-    @Slot()  # type: ignore
+    @Slot()
     def create_patient(self) -> None:
         """Create a new patient."""
         logging.debug("Creating new patient")
@@ -688,7 +721,9 @@ class ValidatorBridge(Bridge, QObject):
             logging.debug("Validation failed: Text is too short.")
             return False
 
-        validator = resource.ResourceManager.instance()["data/validators"].get(data_type)  # type: ignore
+        validator = resource.ResourceManager.instance()["data/validators"].get(
+            data_type
+        )  # type: ignore
         if validator is None:
             # No validator found, skip validation
             return True
@@ -719,7 +754,9 @@ class LogModel(Bridge, QAbstractListModel):
             return self._data[index.row()][0]
         return None
 
-    def rowCount(self, parent: Optional[QModelIndex | QPersistentModelIndex] = None) -> int:
+    def rowCount(
+        self, parent: Optional[QModelIndex | QPersistentModelIndex] = None
+    ) -> int:
         """Return the number of rows in the model."""
         return len(self._data)
 

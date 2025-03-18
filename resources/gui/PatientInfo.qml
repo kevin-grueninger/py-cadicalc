@@ -24,6 +24,8 @@ Rectangle {
         }
     }
 
+    Layout.fillWidth: true
+    Layout.fillHeight: true
     Component.onCompleted: {
         if (patient.is_loaded)
             loadPatientData();
@@ -290,10 +292,6 @@ Rectangle {
                 labels: patient.get_bcn_bio_graph_data().map((data) => {
                     return data.param;
                 })
-                Component.onCompleted: {
-                    console.log("Values: " + values);
-                    console.log("Labels: " + labels);
-                }
             }
 
             ReturnButton {
