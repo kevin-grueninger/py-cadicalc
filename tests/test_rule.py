@@ -118,7 +118,7 @@ def test_expression_parsing():
 
 def test_expression_evaluation():
     def eval_expr(expr_str) -> Any | Number | Boolean | Expression:
-        return evaluate_expression(expression.parse_string(expr_str)[0])
+        return evaluate_expression(expression.parse_string(expr_str)[0])  # type: ignore
 
     # Test numeric operations
     assert eval_expr("123 + 456") == Number(number=579.0, unit=None)
@@ -172,7 +172,7 @@ def test_validation_rules() -> None:
 
 def test_unit_conversion():
     def eval_expr(expr_str) -> Any | Number | Boolean | Expression:
-        return evaluate_expression(expression.parse_string(expr_str)[0])
+        return evaluate_expression(expression.parse_string(expr_str)[0])  # type: ignore
 
     assert eval_expr("1kg > 500g") == Boolean(val=True)
     assert eval_expr("1000g == 1kg") == Boolean(val=True)

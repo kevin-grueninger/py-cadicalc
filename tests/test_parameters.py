@@ -17,7 +17,7 @@ from cadicalc.medical_data import (
     Weight,
 )
 from cadicalc.parameters import Parameters
-from cadicalc.util import Drug, MaybeUnknown
+from cadicalc.util import Drug
 
 
 def test_parameters_from_toml_valid():
@@ -99,31 +99,31 @@ def test_parameters_from_toml_valid():
     assert parameters.height == Height(180)
     assert parameters.weight == Weight(75)
     assert parameters.bmi == 23
-    assert parameters.ethnicity == MaybeUnknown(Ethnicity.Asian)
+    assert parameters.ethnicity == Ethnicity.Asian
     assert parameters.smoking_status == SmokingStatus.Never
-    assert parameters.arterial_hypertension == MaybeUnknown(None)
+    assert parameters.arterial_hypertension is None
     assert parameters.blood_pressure == BloodPressure(120, 80)
-    assert parameters.diabetis_mellitus == MaybeUnknown(None)
-    assert parameters.alcohol_consumption == MaybeUnknown(None)
+    assert parameters.diabetis_mellitus is None
+    assert parameters.alcohol_consumption is None
     assert parameters.time_since_first_event == 12
-    assert parameters.coronary_heart_disease == MaybeUnknown(None)
-    assert parameters.myokardial_infarction == MaybeUnknown(None)
-    assert parameters.heart_insufficiency == MaybeUnknown(None)
+    assert parameters.coronary_heart_disease is None
+    assert parameters.myokardial_infarction is None
+    assert parameters.heart_insufficiency is None
     assert parameters.lvef == 55
-    assert parameters.atrial_fibrillation == MaybeUnknown(None)
-    assert parameters.pavk == MaybeUnknown(None)
-    assert parameters.embolic_vascular_occlusion == MaybeUnknown(None)
-    assert parameters.stroke == MaybeUnknown(None)
-    assert parameters.tia == MaybeUnknown(None)
-    assert parameters.cerebral_hemorrhage == MaybeUnknown(None)
-    assert parameters.aortic_plaques == MaybeUnknown(None)
-    assert parameters.abdominal_aortic_aneurysm == MaybeUnknown(None)
-    assert parameters.pulmonary_embolism == MaybeUnknown(None)
-    assert parameters.previous_bleeding == MaybeUnknown(None)
-    assert parameters.chronic_kidney_insufficiency == MaybeUnknown(None)
-    assert parameters.chronic_lung_disease == MaybeUnknown(None)
-    assert parameters.chronic_liver_disease == MaybeUnknown(None)
-    assert parameters.cardiac_device_implantation == MaybeUnknown(None)
+    assert parameters.atrial_fibrillation is None
+    assert parameters.pavk is None
+    assert parameters.embolic_vascular_occlusion is None
+    assert parameters.stroke is None
+    assert parameters.tia is None
+    assert parameters.cerebral_hemorrhage is None
+    assert parameters.aortic_plaques is None
+    assert parameters.abdominal_aortic_aneurysm is None
+    assert parameters.pulmonary_embolism is None
+    assert parameters.previous_bleeding is None
+    assert parameters.chronic_kidney_insufficiency is None
+    assert parameters.chronic_lung_disease is None
+    assert parameters.chronic_liver_disease is None
+    assert parameters.cardiac_device_implantation is None
     assert parameters.antiplatelet_therapy == AntiplateletTherapy("", "", "", "")
     assert parameters.ace_inhibitor == Drug(None, None, None)
     assert parameters.angiotensin_receptor_blocker == Drug(None, None, None)
@@ -227,31 +227,31 @@ def test_parameters_as_toml():
         height=Height(180),
         weight=Weight(75),
         bmi=23,
-        ethnicity=MaybeUnknown(Ethnicity.Asian),
+        ethnicity=Ethnicity.Asian,
         smoking_status=SmokingStatus.Never,
-        arterial_hypertension=MaybeUnknown(None),
+        arterial_hypertension=None,
         blood_pressure=BloodPressure(120, 80),
-        diabetis_mellitus=MaybeUnknown(None),
-        alcohol_consumption=MaybeUnknown(None),
+        diabetis_mellitus=None,
+        alcohol_consumption=None,
         time_since_first_event=12,
-        coronary_heart_disease=MaybeUnknown(None),
-        myokardial_infarction=MaybeUnknown(None),
-        heart_insufficiency=MaybeUnknown(None),
+        coronary_heart_disease=None,
+        myokardial_infarction=None,
+        heart_insufficiency=None,
         lvef=55,
-        atrial_fibrillation=MaybeUnknown(None),
-        pavk=MaybeUnknown(None),
-        embolic_vascular_occlusion=MaybeUnknown(None),
-        stroke=MaybeUnknown(None),
-        tia=MaybeUnknown(None),
-        cerebral_hemorrhage=MaybeUnknown(None),
-        aortic_plaques=MaybeUnknown(None),
-        abdominal_aortic_aneurysm=MaybeUnknown(None),
-        pulmonary_embolism=MaybeUnknown(None),
-        previous_bleeding=MaybeUnknown(None),
-        chronic_kidney_insufficiency=MaybeUnknown(None),
-        chronic_lung_disease=MaybeUnknown(None),
-        chronic_liver_disease=MaybeUnknown(None),
-        cardiac_device_implantation=MaybeUnknown(None),
+        atrial_fibrillation=None,
+        pavk=None,
+        embolic_vascular_occlusion=None,
+        stroke=None,
+        tia=None,
+        cerebral_hemorrhage=None,
+        aortic_plaques=None,
+        abdominal_aortic_aneurysm=None,
+        pulmonary_embolism=None,
+        previous_bleeding=None,
+        chronic_kidney_insufficiency=None,
+        chronic_lung_disease=None,
+        chronic_liver_disease=None,
+        cardiac_device_implantation=None,
         antiplatelet_therapy=AntiplateletTherapy("", "", "", ""),
         ace_inhibitor=Drug(None, None, None),
         angiotensin_receptor_blocker=Drug(None, None, None),
@@ -291,29 +291,29 @@ def test_parameters_as_toml():
     assert toml_data["bmi"] == 23
     assert toml_data["ethnicity"] == "Asian"
     assert toml_data["smoking_status"] == "Never"
-    assert toml_data["arterial_hypertension"] == "Unknown"
+    assert toml_data["arterial_hypertension"] == "None"
     assert toml_data["blood_pressure"] == {"systolic": 120, "diastolic": 80}
-    assert toml_data["diabetis_mellitus"] == "Unknown"
-    assert toml_data["alcohol_consumption"] == "Unknown"
+    assert toml_data["diabetis_mellitus"] == "None"
+    assert toml_data["alcohol_consumption"] == "None"
     assert toml_data["time_since_first_event"] == 12
-    assert toml_data["coronary_heart_disease"] == "Unknown"
-    assert toml_data["myokardial_infarction"] == "Unknown"
-    assert toml_data["heart_insufficiency"] == "Unknown"
+    assert toml_data["coronary_heart_disease"] == "None"
+    assert toml_data["myokardial_infarction"] == "None"
+    assert toml_data["heart_insufficiency"] == "None"
     assert toml_data["lvef"] == 55
-    assert toml_data["atrial_fibrillation"] == "Unknown"
-    assert toml_data["pavk"] == "Unknown"
-    assert toml_data["embolic_vascular_occlusion"] == "Unknown"
-    assert toml_data["stroke"] == "Unknown"
-    assert toml_data["tia"] == "Unknown"
-    assert toml_data["cerebral_hemorrhage"] == "Unknown"
-    assert toml_data["aortic_plaques"] == "Unknown"
-    assert toml_data["abdominal_aortic_aneurysm"] == "Unknown"
-    assert toml_data["pulmonary_embolism"] == "Unknown"
-    assert toml_data["previous_bleeding"] == "Unknown"
-    assert toml_data["chronic_kidney_insufficiency"] == "Unknown"
-    assert toml_data["chronic_lung_disease"] == "Unknown"
-    assert toml_data["chronic_liver_disease"] == "Unknown"
-    assert toml_data["cardiac_device_implantation"] == "Unknown"
+    assert toml_data["atrial_fibrillation"] == "None"
+    assert toml_data["pavk"] == "None"
+    assert toml_data["embolic_vascular_occlusion"] == "None"
+    assert toml_data["stroke"] == "None"
+    assert toml_data["tia"] == "None"
+    assert toml_data["cerebral_hemorrhage"] == "None"
+    assert toml_data["aortic_plaques"] == "None"
+    assert toml_data["abdominal_aortic_aneurysm"] == "None"
+    assert toml_data["pulmonary_embolism"] == "None"
+    assert toml_data["previous_bleeding"] == "None"
+    assert toml_data["chronic_kidney_insufficiency"] == "None"
+    assert toml_data["chronic_lung_disease"] == "None"
+    assert toml_data["chronic_liver_disease"] == "None"
+    assert toml_data["cardiac_device_implantation"] == "None"
     assert toml_data["antiplatelet_therapy"] == {
         "aspirin_plus_dual_antiplatelet": "",
         "aspirin_plus_low_dose_doac": "",

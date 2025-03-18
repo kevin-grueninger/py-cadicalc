@@ -2,12 +2,20 @@ from datetime import date, timedelta
 
 import pytest
 import tomlkit
+import ujson
 from hypothesis import given
 from hypothesis import strategies as st
 
-from cadicalc import medical_data, util
+from cadicalc import medical_data, parameters, patient, util
 
 """Test module for Parameters and medical data classes."""
+
+# load the population data and provide as a fixture
+
+
+def _population_data() -> dict:
+    """Utility function to load the population data."""
+    return ujson.loads(open("resources/data/clinical_data.json").read())
 
 
 @st.composite
@@ -89,6 +97,31 @@ def diuretics_strategy(draw) -> medical_data.Diuretics:
         furosemide=draw(drug_strategy()),
         thiazide_diuretics=draw(drug_strategy()),
     )
+
+
+@st.composite
+def patient_name_strategy(draw) -> str:
+    # generate first and last name
+    first_name = draw(st.text(min_size=1, max_size=20))
+    last_name = draw(st.text(min_size=1, max_size=20))
+    return f"{first_name} {last_name}"
+
+
+# strategy for generating a random patient to pass to other in depth tests (e.g. score calculation)
+@st.composite
+def patient_strategy(draw) -> patient.Patient:
+    _parameter_names = list(parameters.Parameters.__dataclass_fields__.keys())
+    _data = _population_data()
+    value_statistics = {
+        name: draw(st.floats(min_value=_data[name]["min"], max_value=_data[name]["max"]))
+        for name in _parameter_names
+        if name in _data
+        and isinstance(_data[name], dict)
+        and "min" in _data[name]
+        and "max" in _data[name]
+    }
+    _parameters = parameters.Parameters(**value_statistics)
+    return patient.Patient(_parameters, draw(patient_name_strategy()))
 
 
 @pytest.mark.parametrize(
@@ -179,7 +212,7 @@ def test_heart_insufficiency():
     """Test HeartInsufficiency class."""
     hi = medical_data.HeartInsufficiency(
         first_diagnosis=date.today(),
-        treatment_in_hospital=util.MaybeUnknown(True),
+        treatment_in_hospital=True,
         nyha_stage=medical_data.HeartInsufficiency.NyhaStage.StageII,
     )
 
@@ -187,7 +220,7 @@ def test_heart_insufficiency():
     toml_data = hi.as_toml()
     reconstructed = medical_data.HeartInsufficiency.from_toml(toml_data)
     assert reconstructed.nyha_stage == hi.nyha_stage
-    assert reconstructed.treatment_in_hospital.data == hi.treatment_in_hospital.data
+    assert reconstructed.treatment_in_hospital == hi.treatment_in_hospital
 
 
 @given(st.integers(min_value=0, max_value=100))
@@ -195,15 +228,6 @@ def test_lvef(lvef):
     """Test lvef (left ventricular ejection fraction)."""
     assert isinstance(lvef, int)
     assert 0 <= lvef <= 100
-
-
-@given(st.one_of(st.none(), st.booleans()))
-def test_maybe_unknown_boolean_fields(value):
-    """Test MaybeUnknown boolean fields."""
-    maybe_unknown = util.MaybeUnknown(value)
-    assert isinstance(maybe_unknown, util.MaybeUnknown)
-    if value is not None:
-        assert isinstance(maybe_unknown.data, bool)
 
 
 @given(st.integers(min_value=0, max_value=1000))
@@ -293,3 +317,15 @@ def test_drug_fields(drug):
         assert reconstructed.dosage.concentration.unit == drug.dosage.concentration.unit
     if drug.producer is not None:
         assert reconstructed.producer == drug.producer
+
+
+# @given(patient_strategy())
+# def test_patient(patient):
+#     """Test Patient class."""
+#     assert isinstance(patient, patient.Patient)
+
+#     # Test toml conversion
+#     toml_data = patient.as_toml()
+#     reconstructed = patient.Patient.from_toml(toml_data)
+#     assert reconstructed.name == patient.name
+#     assert reconstructed.parameters.age == patient.parameters.age

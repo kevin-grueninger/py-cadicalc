@@ -15,7 +15,7 @@ from cadicalc.medical_data import (
     SmokingStatus,
     Statins,
 )
-from cadicalc.util import Drug, MaybeUnknown
+from cadicalc.util import Drug
 
 
 def test_blood_pressure_toml_serialization():
@@ -55,7 +55,7 @@ def test_diuretics_toml_serialization():
 def test_heart_insufficiency_toml_serialization():
     hi = HeartInsufficiency(
         first_diagnosis=date(2020, 1, 1),
-        treatment_in_hospital=MaybeUnknown(True),
+        treatment_in_hospital=True,
         nyha_stage=HeartInsufficiency.NyhaStage.StageII,
     )
     toml_data = hi.as_toml()
@@ -65,13 +65,11 @@ def test_heart_insufficiency_toml_serialization():
 
 
 def test_embolic_vascular_occlusion_toml_serialization():
-    evo = EmbolicVascularOcclusion(
-        peripheral=MaybeUnknown(True), cerebro_vascular=MaybeUnknown(False)
-    )
+    evo = EmbolicVascularOcclusion(peripheral=True, cerebro_vascular=False)
     toml_data = evo.as_toml()
     reconstructed = EmbolicVascularOcclusion.from_toml(toml_data)
-    assert reconstructed.peripheral.data == evo.peripheral.data
-    assert reconstructed.cerebro_vascular.data == evo.cerebro_vascular.data
+    assert reconstructed.peripheral == evo.peripheral
+    assert reconstructed.cerebro_vascular == evo.cerebro_vascular
 
 
 def test_cholesterol_toml_serialization():
