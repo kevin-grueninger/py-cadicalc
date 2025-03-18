@@ -27,7 +27,7 @@ class BarGraph(QWidget):
         layout.addWidget(self._btn)
         self.setLayout(layout)
 
-    @Slot(list, list) # type: ignore
+    @Slot(list, list)  # type: ignore
     def plot(self, x_data, y_data):
         """Plot the given data."""
         self.plot_widget.clear()
@@ -45,7 +45,7 @@ class BarGraphItem(QQuickPaintedItem):
         self._view = QGraphicsView(self._scene)
         # self._view.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         # self._view.setVerticalScrollBarPolicy(arg__1=Qt.ScrollBarAlwaysOff)
-        self._view.setFrameShape(QFrame.NoFrame)
+        self._view.setFrameShape(QFrame.Shape.NoFrame)
 
     def boundingRect(self) -> QRectF:
         return QRectF(0, 0, self.width(), self.height())

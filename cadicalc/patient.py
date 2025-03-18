@@ -4,7 +4,6 @@ import math
 from dataclasses import dataclass
 from datetime import date
 from enum import Enum
-from typing import Literal
 
 import tomlkit
 import tomlkit.items
@@ -53,9 +52,6 @@ class Patient:
 
     parameters: Parameters
     name: str
-    BetaSelector = Literal[  # NOSONAR # False positive, this is a static type
-        "Univariate", "Multivariate w/o Biomarkers", "Multivariate w Biomarkers"
-    ]
 
     def age(self) -> int:
         """Return the age of the patient.
@@ -64,14 +60,6 @@ class Patient:
             The age of the patient by subtracting the date of birth from the current date.
         """
         return (date.today() - self.parameters.dob.date_of_birth).days // 365
-
-    def get_beta_values(self, selector: BetaSelector, select_keys: list[str]) -> dict:
-        """Return the beta values of the patient.
-
-        Returns:
-            A dictionary of beta values.
-        """
-        raise NotImplementedError
 
     def get_smart_reach_params(
         self,

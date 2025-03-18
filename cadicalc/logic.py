@@ -106,6 +106,9 @@ def chads_vasc(params: dict) -> Score:
         params: the parameters to calculate the score for
     Returns:
         the calculated score and grade (Score)
+
+    Raises:
+        ValueError: if the score is invalid
     """
     score: int = 0
     # congestive heart failure? (1 point)
@@ -136,10 +139,10 @@ def chads_vasc(params: dict) -> Score:
             return Score(score, Score.Grade.LOW)
         case 1:
             return Score(score, Score.Grade.INTERMEDIATE)
-        case 2, 3, 4, 5:
+        case 2, 3, 4, 5, _:
             return Score(score, Score.Grade.HIGH)
         case _:
-            return Score(score, Score.Grade.HIGH)
+            raise ValueError("Invalid score")
 
 
 _bcn_bio_parameter_limits = {
@@ -154,6 +157,9 @@ _bcn_bio_parameter_limits = {
     "hf duration": (0.5, 246.948, 27),
     "no. hospitalizations": (0, 8, 0),
 }
+
+# TODO: fill _smart_parameter_limits with the correct values
+_smart_parameter_limits = {}
 
 with resource.ResourceManager.instance() as rm:
     rm.add_later(

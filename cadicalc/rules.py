@@ -36,13 +36,13 @@ si_unit = (
 ).set_results_name("si_unit")
 
 
-def resolve_si_unit(results: ParseResults):
+def resolve_si_unit(results: ParseResults) -> "SiUnit":
     prefix = results.get("prefix")
     unit = results.get("unit")
     if prefix is not None:
         assert prefix in _si_prefixes
     assert unit in _si_units
-    return SiUnit(prefix=prefix, unit=unit)
+    return SiUnit(prefix=prefix, unit=unit)  # type: ignore # type checks with Literals are iffy
 
 
 si_unit.set_parse_action(resolve_si_unit)
@@ -58,10 +58,10 @@ time_unit = (
 def resolve_time_unit(results: ParseResults):
     time: ParseResults = results
     if time.get("prefix"):
-        unit = Prefixed(prefix=time.prefix, value=time.unit)
+        unit = Prefixed(prefix=time.prefix, value=time.unit)  # type: ignore
     else:
         unit = time.unit
-    return TimeUnit(unit)
+    return TimeUnit(unit)  # type: ignore
 
 
 time_unit.set_parse_action(resolve_time_unit)
@@ -74,11 +74,11 @@ unit = pp.Group(
 
 
 def resolve_unit(results: ParseResults):
-    unit_literal = results[0].unit
+    unit_literal = results[0].unit  # type: ignore
     if unit_literal in _si_units:
         return Unit(resolve_si_unit(results[0]))  # type: ignore
     elif unit_literal in _time_literal:
-        return Unit(resolve_time_unit(results[0]))
+        return Unit(resolve_time_unit(results[0]))  # type: ignore
     raise ValueError("Unknown unit")
 
 
@@ -104,9 +104,9 @@ def _parse_bool(s: str) -> bool:
     raise ValueError(f"Invalid boolean value: {s}")
 
 
-boolean = pp.one_of("True true False false").set_parse_action(lambda s: Boolean(_parse_bool(s[0])))(
+boolean = pp.one_of("True true False false").set_parse_action(lambda s: Boolean(_parse_bool(s[0])))(  # type: ignore
     "boolean"
-)  # type: ignore
+)
 
 operand = number | boolean | identifier
 operand.set_name("operand")
@@ -331,7 +331,6 @@ class Expression:
 
     def human_readable(self, translator: Callable[[str], str] = id) -> str:  # type: ignore
         """We need to only translate identifiers."""
-
         if isinstance(self.a, (Identifier, Expression)):
             a = self.a.human_readable(translator)
         else:
@@ -383,7 +382,7 @@ def resolve_expression(results: ParseResults) -> Expression:
     if isinstance(results, Expression):
         return results
     if len(results) == 1:
-        return resolve_expression(results[0])
+        return resolve_expression(results[0])  # type: ignore
 
     num_token = len(results)
     if num_token >= 3:
@@ -392,14 +391,14 @@ def resolve_expression(results: ParseResults) -> Expression:
         # Handle chained comparisons like "0 < x < 100"
         if num_token > 3 and results[1] in _comp_ops:
             # Start with first comparison
-            chain = Expression(results[0], results[1], results[2])
+            chain = Expression(results[0], results[1], results[2])  # type: ignore
             remaining = results[3:]
             previous_value = results[2]
 
             while len(remaining) >= 2:
                 if remaining[0] in _comp_ops:
                     # Create comparison between previous value and next value
-                    curr_comp = Expression(previous_value, remaining[0], remaining[1])
+                    curr_comp = Expression(previous_value, remaining[0], remaining[1])  # type: ignore
                     # Link with previous comparisons using AND
                     chain = Expression(chain, "and", curr_comp)
                     previous_value = remaining[1]
@@ -408,13 +407,13 @@ def resolve_expression(results: ParseResults) -> Expression:
                     break
 
             if remaining:
-                return resolve_expression([chain] + remaining)
+                return resolve_expression([chain, *remaining])  # type: ignore
             return chain
 
         # Handle non-chained expressions
-        x = Expression(results[0], results[1], results[2])
-        return resolve_expression([x] + results[3:])
-    return results[0]
+        x = Expression(results[0], results[1], results[2])  # type: ignore
+        return resolve_expression([x, *results[3:]])  # type: ignore
+    return results[0]  # type: ignore
 
 
 expression.set_parse_action(resolve_expression)
@@ -447,8 +446,8 @@ rules = (
 @rule.set_parse_action
 def resolve_rule(results: ParseResults):
     ident = results[0].identifier  # type: ignore
-    expr = results[0].expression
-    return Rule(ident=ident, expr=expr)
+    expr = results[0].expression  # type: ignore
+    return Rule(ident=ident, expr=expr)  # type: ignore
 
 
 rules.set_parse_action(lambda results: results.asList())
@@ -558,7 +557,7 @@ def evaluate_expression(
 
     # Handle boolean operations
     if isinstance(a, Boolean) and isinstance(b, Boolean):
-        return Boolean(map_op(op, a.val, b.val))
+        return Boolean(map_op(op, a.val, b.val))  # type: ignore
 
     # Mixed types - return unevaluated expression
     return Expression(a, op, b)
@@ -595,7 +594,7 @@ def rules_to_functions(
 
 def parse_rules(rule_string: str):
     parsed_rules = rules.parse_string(rule_string)
-    functions = rules_to_functions(parsed_rules)
+    functions = rules_to_functions(parsed_rules)  # type: ignore
     return functions
 
 
@@ -615,7 +614,7 @@ def _handle_number_operands(op: str, a: Number, b: Number) -> Number | Boolean:
         # For time units, convert to same base
         if _number_is_time_unit(a) and _number_is_time_unit(b):
             a_val = a.number
-            b_val = _time_to_unit(b.number, b.unit.unit.unit, a.unit.unit.unit)
+            b_val = _time_to_unit(b.number, b.unit.unit.unit, a.unit.unit.unit)  # type: ignore
             result_val = map_op(op, a_val, b_val)
             return create_number_or_boolean(result_val, a.unit)
         # For other units, convert to base units
@@ -640,5 +639,5 @@ if __name__ == "__main__":
     # pprint(parsed_string)
     parsed_string = expression.parse_string("0 < 5 < 2 < 100")[0]
     pprint(parsed_string)
-    expr = evaluate_expression(parsed_string)
+    expr = evaluate_expression(parsed_string)  # type: ignore
     pprint(expr)

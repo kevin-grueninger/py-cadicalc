@@ -257,11 +257,7 @@ class Drug(AsDict):
     dosage: Optional[Dosage]
     producer: Optional[str]
 
-    def __post_init__(self):
-        if self.dosage is None:
-            self.dosage = Dosage(Concentration(None, None), 0)
-
-    def as_toml(self) -> tomlkit.items.InlineTable:
+    def as_toml(self) -> tomlkit.items.InlineTable | bool:
         """Return the drug as a string for toml serialization."""
         table = tomlkit.inline_table()
 
@@ -276,6 +272,10 @@ class Drug(AsDict):
             table["dosage"] = dosage_toml
         if self.producer is not None:
             table["producer"] = self.producer
+
+        if self.name is None and self.dosage is None and self.producer is None:
+            table.clear()
+
         return table
 
     def as_value_list(self) -> list[str]:
@@ -285,10 +285,14 @@ class Drug(AsDict):
     @staticmethod
     def from_toml(value: tomlkit.items.InlineTable | bool) -> "Drug":
         """Return the drug from a string."""
+
         if isinstance(value, bool):
             if value is False:
                 return Drug(None, None, None)
             raise ValueError("Invalid value for Drug, expected InlineTable or False, but got True")
+        elif len(value.keys()) == 0:
+            return Drug(None, None, None)
+
         dosage_value = value.get("dosage", None)
         if dosage_value is None:
             dosage = None

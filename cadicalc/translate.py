@@ -23,12 +23,18 @@ class Language(Enum):
 @dataclass
 class TranslationTable:
     _table: dict | None = None
+    language: Language = Language.English
 
-    def __getitem__(self, item: tuple[str | None, Language] | str) -> str:
+    def __post_init__(self):
+        with res.ResourceManager.instance() as rm:
+            self.language = Language(rm["config"].language)  # type: ignore
+
+    def __getitem__(self, item: tuple[str | None, Language | None] | str) -> str:
         if isinstance(item, str):
-            key, language = item, Language.English
+            key, language = item, self.language  # default to current language
         else:
             key, language = item
+            language = language or self.language  # default to current language
             if key is None:
                 raise ValueError("Key must not be None.")
         if self._table is None:
@@ -39,17 +45,23 @@ class TranslationTable:
             return key
         return translated_text
 
-    def search_key(self, key: str, language: Language = Language.English) -> dict:
+    def search_key(self, key: str, language: Language | None = None) -> dict:
+        if language is None:
+            language = self.language
         if self._table is None:
             raise RuntimeError("Translation table not loaded.")
         return self._table["keys"][key][language]
 
-    def search_error(self, error: str, language: Language = Language.English) -> dict:
+    def search_error(self, error: str, language: Language | None = None) -> dict:
+        if language is None:
+            language = self.language
         if self._table is None:
             raise RuntimeError("Translation table not loaded.")
         return self._table["errors"][error][language]
 
-    def search_phrase(self, phrase: str, language: Language = Language.English) -> str:
+    def search_phrase(self, phrase: str, language: Language | None = None) -> str:
+        if language is None:
+            language = self.language
         if self._table is None:
             raise RuntimeError("Translation table not loaded.")
         return self._table["phrases"][language.value].get(phrase, phrase)
@@ -113,7 +125,7 @@ def get_translation_table():
 
 
 @cache(maxsize=CACHE_SIZE)
-def translate_text(text: str, language: Language = Language.English) -> str:
+def translate_text(text: str, language: Language | None = None) -> str:
     with TranslationTable() as tt:
         text = tt[text, language]
 
@@ -121,14 +133,14 @@ def translate_text(text: str, language: Language = Language.English) -> str:
 
 
 @cache(maxsize=CACHE_SIZE)
-def translate_by_key(key: str, language: Language = Language.English) -> str:
+def translate_by_key(key: str, language: Language | None = None) -> str:
     with TranslationTable() as tt:
         text = tt[key, language]
     return text
 
 
 @cache(maxsize=CACHE_SIZE)
-def translate_phrase(phrase: str, language: Language = Language.English) -> str:
+def translate_phrase(phrase: str, language: Language | None = None) -> str:
     with TranslationTable() as tt:
         text = tt.search_phrase(phrase, language)
     return text

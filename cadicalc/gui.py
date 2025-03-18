@@ -33,7 +33,6 @@ from .medical_data import (
 )
 from .parameters import Parameters
 from .patient import Patient
-from .rules import Rule
 from .util import (
     AsDict,
     SimpleTableType,
@@ -458,6 +457,7 @@ class TableModel(Bridge, QAbstractListModel):
         resource_data = resource.ResourceManager.instance()[resource_name]
         if resource_data is None:
             return
+        assert isinstance(resource_data, dict), "Resource must be a dict."
         self.load(resource_data)
 
     def data(
@@ -601,7 +601,8 @@ class ChadsVascBridge(Bridge, QObject):
     def calculateScore(self, patient: "patient.Patient") -> None:
         """Calculate the CHA₂DS₂-VASc score."""
         logging.debug("Calculating CHA₂DS₂-VASc Score")
-        score = logic.chads_vasc(patient)
+
+        score = logic.chads_vasc(patient.get_chads_vasc_params())
         logging.debug(f"CHA₂DS₂-VASc Score: {score}")
 
 
@@ -733,6 +734,13 @@ class LogModel(Bridge, QAbstractListModel):
 class TranslationBridge(Bridge, QObject):
     """The bridge for translating text."""
 
+    def __init__(
+        self, /, parent: QObject | NoneType = None, *, objectName: str | NoneType = None
+    ) -> NoneType:
+        super().__init__(parent, objectName=objectName)
+        with resource.ResourceManager.instance() as rm:
+            self.language = rm["config"].language or translate.Language.English  # type: ignore
+
     @Slot(str, result=str)  # type: ignore
     def tr(self, key: str) -> str:  # type: ignore
         """Translate the text based on the key."""
@@ -747,3 +755,13 @@ class TranslationBridge(Bridge, QObject):
     def phrase(self, key: str) -> str:
         """Return the phrase."""
         return translate.translate_phrase(f"{key}")
+
+    @Slot(str)  # type: ignore
+    def setLanguage(self, language: str) -> None:
+        """Set the language of the program."""
+        self.language = translate.Language(language)
+
+    @Slot(result=str)  # type: ignore
+    def getLanguage(self) -> str:
+        """Return the language of the program."""
+        return self.language.name

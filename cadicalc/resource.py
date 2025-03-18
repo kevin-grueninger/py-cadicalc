@@ -57,7 +57,7 @@ class LaterType(ResourceType):
 class ResourceManager:
     """Singleton class for managing resources required by the cadicalc application."""
 
-    _instance:  Self | None = None
+    _instance: Self | None = None
 
     def __init__(self) -> None:
         if ResourceManager._instance is not None:
