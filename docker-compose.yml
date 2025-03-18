@@ -5,6 +5,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+    image: cadicalc:0.1
     container_name: cadicalc
     working_dir: /opt/cadicalc
 
@@ -14,5 +15,35 @@ services:
     depends_on:
       - cadicalc
     command: ["pytest", "--maxfail=1", "--disable-warnings", "-v"]
+    volumes:
+      - .:/opt/cadicalc
+
+  coverage:
+    image: cadicalc:0.1
+    container_name: cadicalc_coverage
+    depends_on:
+      - cadicalc
+    command: ["coverage", "run", "--source=.", "-m", "pytest", "--maxfail=1", "--disable-warnings", "-v"]
+    volumes:
+      - .:/opt/cadicalc
+
+  app:
+    image: cadicalc:0.1
+    container_name: cadicalc_app
+    depends_on:
+      - cadicalc
+    command: ["python", "-m", "cadicalc"]
+    volumes:
+      - .:/opt/cadicalc
+      - /tmp/.X11-unix:/tmp/.X11-unix
+    environment:
+      - DISPLAY=${DISPLAY}
+
+  debug-packages:
+    image: cadicalc:0.1
+    container_name: cadicalc_debug
+    depends_on:
+      - cadicalc
+    command: ["bash"]
     volumes:
       - .:/opt/cadicalc
