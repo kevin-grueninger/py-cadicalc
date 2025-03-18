@@ -3,137 +3,130 @@ import QtQuick 2.15
 import QtQuick.Controls 2.15
 import QtQuick.Layouts 2.15
 
-ColumnLayout {
-    // DayOfWeekRow {
-    //     locale: grid.locale
-    //     Layout.fillWidth: true
-    // }
+Rectangle {
 
-    id: datePicker
+    property var selectedDate: new Date()
 
-    property var selectedDateObject: {
-    }
-    property date selectedDate: selectedDateObject ? new Date() : new Date(year = selectedDateObject.year, month = selectedDateObject.month - 1, day = selectedDateObject.day)
-    property var selectedTime: selectedDate.getTime()
-    property alias month: grid.month
-    property alias year: grid.year
-    property alias locale: grid.locale
-    property int button_width: 20
 
-    signal accepted()
-    signal rejected()
-    signal dateChanged(date newDate)
-    signal onClicked(date clickedDate) // Add this signal
+    ColumnLayout {
+        id: columnLayout
+        anchors.fill: parent
 
-    Component.onCompleted: {
-    }
-
-    GridLayout {
-        Layout.fillWidth: true
-        columns: 3
-        columnSpacing: 5
-
-        Button {
-            Layout.alignment: Qt.AlignLeft
-            Layout.preferredWidth: button_width
-            text: "<"
-            onClicked: {
-                grid.year--;
-            }
-        }
-
-        TextField {
-            id: yearField
-
-            Layout.alignment: Qt.AlignHCenter
+        GridLayout {
+            id: buttonGrid
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.leftMargin: 0
+            anchors.rightMargin: 0
+            Layout.alignment: Qt.AlignLeft | Qt.AlignTop
+            rows: 2
+            Layout.fillHeight: false
             Layout.fillWidth: true
-            text: grid.year
-            onEditingFinished: {
-                grid.year = parseInt(yearField.text);
-            }
-        }
+            columns: 3
+            columnSpacing: 5
 
-        Button {
-            Layout.alignment: Qt.AlignLeft
-            Layout.preferredWidth: button_width
-            text: ">"
-            onClicked: {
-                grid.year++;
-            }
-        }
-
-        Button {
-            Layout.alignment: Qt.AlignLeft
-            Layout.preferredWidth: button_width
-            text: "<"
-            onClicked: {
-                if (grid.month <= 0) {
-                    grid.month = 11;
+            Button {
+                Layout.alignment: Qt.AlignLeft
+                Layout.preferredWidth: button_width
+                text: "<"
+                onClicked: {
                     grid.year--;
-                } else {
-                    grid.month--;
                 }
             }
-        }
 
-        ComboBox {
-            id: monthField
+            TextField {
+                id: yearField
 
-            Layout.alignment: Qt.AlignHCenter
-            Layout.fillWidth: true
-            model: [qsTr("January"), qsTr("February"), qsTr("March"), qsTr("April"), qsTr("May"), qsTr("June"), qsTr("July"), qsTr("August"), qsTr("September"), qsTr("October"), qsTr("November"), qsTr("December")]
-            currentIndex: grid.month
-            onCurrentIndexChanged: {
-                grid.month = monthField.currentIndex;
+                Layout.fillWidth: true
+                text: grid.year
+                onEditingFinished: {
+                    grid.year = parseInt(yearField.text);
+                }
             }
-        }
 
-        Button {
-            Layout.alignment: Qt.AlignLeft
-            Layout.preferredWidth: button_width
-            text: ">"
-            onClicked: {
-                if (grid.month >= 11) {
-                    grid.month = 0;
+            Button {
+                Layout.alignment: Qt.AlignLeft
+                Layout.preferredWidth: button_width
+                text: ">"
+                Layout.fillHeight: false
+                onClicked: {
                     grid.year++;
-                } else {
-                    grid.month++;
                 }
             }
+
+            Button {
+                Layout.alignment: Qt.AlignLeft
+                Layout.preferredWidth: button_width
+                text: "<"
+                onClicked: {
+                    if (grid.month <= 0) {
+                        grid.month = 11;
+                        grid.year--;
+                    } else {
+                        grid.month--;
+                    }
+                }
+            }
+
+            ComboBox {
+                id: monthField
+
+                Layout.alignment: Qt.AlignHCenter
+                Layout.fillWidth: true
+                model: [qsTr("January"), qsTr("February"), qsTr("March"), qsTr("April"), qsTr("May"), qsTr("June"), qsTr("July"), qsTr("August"), qsTr("September"), qsTr("October"), qsTr("November"), qsTr("December")]
+                currentIndex: grid.month
+                onCurrentIndexChanged: {
+                    grid.month = monthField.currentIndex;
+                }
+            }
+
+            Button {
+                Layout.alignment: Qt.AlignLeft
+                Layout.preferredWidth: button_width
+                text: ">"
+                onClicked: {
+                    if (grid.month >= 11) {
+                        grid.month = 0;
+                        grid.year++;
+                    } else {
+                        grid.month++;
+                    }
+                }
+            }
+
         }
 
-    }
+        MonthGrid {
+            // delegate: Text {
+            //     property MonthGrid control: grid
+            //     property bool isCurrentItem: model.date.getTime() === selectedTime
+            //     horizontalAlignment: Text.AlignHCenter
+            //     verticalAlignment: Text.AlignVCenter
+            //     opacity: model.month === control.month ? 1 : 0.5
+            //     text: day
+            //     font: control.font
+            //     Rectangle {
+            //         anchors.fill: parent
+            //         anchors.margins: -4
+            //         radius: 4
+            //         visible: isCurrentItem
+            //         color: "#fcc"
+            //         z: -2
+            //     }
+            // }
 
-    MonthGrid {
-        // delegate: Text {
-        //     property MonthGrid control: grid
-        //     property bool isCurrentItem: model.date.getTime() === selectedTime
-        //     horizontalAlignment: Text.AlignHCenter
-        //     verticalAlignment: Text.AlignVCenter
-        //     opacity: model.month === control.month ? 1 : 0.5
-        //     text: day
-        //     font: control.font
-        //     Rectangle {
-        //         anchors.fill: parent
-        //         anchors.margins: -4
-        //         radius: 4
-        //         visible: isCurrentItem
-        //         color: "#fcc"
-        //         z: -2
-        //     }
-        // }
-
-        id: grid
-
-        month: Calendar.December
-        year: 2022
-        locale: Qt.locale("de_DE")
-        Layout.fillWidth: true
-        onClicked: function(date) {
-            selectedTime = date.getTime();
-            datePicker.dateChanged(new Date(selectedTime));
-            datePicker.onClicked(date); // Emit the onClicked signal
+            id: grid
+            Layout.fillWidth: true
+            z: 1
+            Layout.fillHeight: true
+            month: Calendar.December
+            year: 2022
+            locale: Qt.locale("de_DE")
+            onClicked: function(date) {
+                selectedTime = date.getTime();
+                datePicker.dateChanged(new Date(selectedTime));
+                datePicker.onClicked(date); // Emit the onClicked signal
+            }
         }
     }
-
 }

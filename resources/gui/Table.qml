@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 // Generic table using the table model
 
 import QtQuick 2.15
@@ -7,7 +8,7 @@ import QtQuick.Layouts 2.15
 Rectangle {
     id: table
 
-    property var title: null
+    property var title: "Title"
 
     width: parent.width
     height: parent.height
@@ -20,36 +21,35 @@ Rectangle {
         height: table.title ? 50 : 0
 
         Text {
+            Layout.fillWidth: true
             text: table.title
             font.bold: true
             font.pointSize: 16
         }
 
         Rectangle {
-            width: parent.width
-            height: 30
+            Layout.fillWidth: true
             color: "transparent"
         }
 
     }
 
     ScrollView {
-        // anchors.fill: parent
+        anchors.fill: parent
         anchors.top: title.bottom
-        height: parent.height
-        width: parent.width
+
 
         Column {
-            width: parent.width
-            height: parent.height
+            anchors.fill: parent
 
             Repeater {
                 id: tableRepeater
+                anchors.fill: parent
 
                 model: tableModel
 
                 delegate: Rectangle {
-                    width: parent.width
+
                     height: tableRow.height
 
                     TableRow {
@@ -57,8 +57,8 @@ Rectangle {
 
                         width: table.width
                         height: parent.height
-                        name: model.name
-                        value: model.value
+                        name: tableRepeater.model.name
+                        value: tableRepeater.model.value
                         editable: false
                     }
 

@@ -2,7 +2,7 @@ import QtQuick 2.15
 import QtQuick.Controls 2.15
 import QtQuick.Layouts 2.15
 
-Item {
+Rectangle {
     id: monthGrid
 
     property int month: 0
@@ -12,6 +12,7 @@ Item {
     property var onClicked: function(date) {}
 
     ColumnLayout {
+        anchors.fill: parent
         GridLayout {
             id: dayGrid
 
@@ -47,6 +48,8 @@ Item {
                 }
 
                 Button {
+                    width: 20
+                    height: 20
                     text: {
                         var firstDay = new Date(year, month - 1, 1);
                         var lastDay = new Date(year, month, 0);

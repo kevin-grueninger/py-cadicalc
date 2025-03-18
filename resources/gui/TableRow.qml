@@ -1,7 +1,8 @@
+pragma ComponentBehavior: Bound
 import QtQuick 2.15
 import QtQuick.Controls 2.15
 import QtQuick.Layouts 2.15
-import Cadicalc 1.0
+// import Cadicalc 1.0
 
 
 Rectangle {
@@ -10,8 +11,11 @@ Rectangle {
     property string name: ""
     property var value: null
     property bool isValid: true
-    
     property bool editable: true
+    property int cellHeight: 50
+
+
+    border.width: 1
     
     anchors.fill: parent
 
@@ -19,18 +23,25 @@ Rectangle {
         anchors.fill: parent
         spacing: 5
 
-        TableCell {
+        Rectangle {
             Layout.preferredWidth: parent.width * 0.4
-            text: tableRow.name
-            editable: false
-            fontBold: true
+            Layout.fillHeight: true
+
+            Text {
+                text: tableRow.name
+                font.bold: true
+            }
         }
 
-        Loader {
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            Loader {
             id: valueLoader
             Layout.preferredWidth: parent.width * 0.6
             Layout.fillHeight: true
-            Layout.fillWidth: true
+
+
             
 
             sourceComponent: getValueType(value)
@@ -82,6 +93,7 @@ Rectangle {
         Component.onCompleted : {
             parent.height = valueLoader.item.height
         }
+        }
     }
 
     Component {
@@ -92,14 +104,13 @@ Rectangle {
             Layout.fillWidth: true
             Layout.fillHeight: true
             Component.onCompleted: {
-                tableRow.height = 50
+                tableRow.height = tableRow.cellHeight
             }
         }
     }
 
     Component {
         id: complexTypeComponent
-        //Text {text: "MULTILINE"}
         MultiLineCell {
             value: valueLoader.value.dict
             editable: tableRow.editable
@@ -119,7 +130,7 @@ Rectangle {
             Layout.fillWidth: true
             Layout.fillHeight: true
             Component.onCompleted: {
-                tableRow.height = 50
+                tableRow.height = tableRow.cellHeight
             }
         }
     }
@@ -130,7 +141,7 @@ Rectangle {
             booleanValue: valueLoader.value
             Layout.fillWidth: true
             Component.onCompleted: {
-                tableRow.height = 50
+                tableRow.height = tableRow.cellHeight
             }
         }
     }
@@ -142,7 +153,7 @@ Rectangle {
             editable: tableRow.editable
             Layout.fillWidth: true
             Component.onCompleted: {
-                tableRow.height = 75
+                tableRow.height = 2 * tableRow.cellHeight
             }
         }
     }
@@ -153,7 +164,7 @@ Rectangle {
             selectedDateObject: valueLoader.value
             Layout.fillWidth: true
             Component.onCompleted: {
-                tableRow.height = 50
+                tableRow.height = tableRow.cellHeight
             }
         }
     }
@@ -164,7 +175,7 @@ Rectangle {
             bloodPressure: valueLoader.value.dict
             Layout.fillWidth: true
             Component.onCompleted: {
-                tableRow.height = 50
+                tableRow.height = tableRow.cellHeight
             }
         }
     } 
@@ -178,7 +189,7 @@ Rectangle {
             Layout.fillWidth: true
             Layout.fillHeight:true
             Component.onCompleted: {
-                tableRow.height = 150
+                tableRow.height = 3 * tableRow.cellHeight
             }
         }
     }
@@ -189,7 +200,7 @@ Rectangle {
             statins: valueLoader.value.dict
             Layout.fillWidth: true
             Component.onCompleted: {
-                tableRow.height = 150
+                tableRow.height = 3 * tableRow.cellHeight
             }
         }
     }
@@ -200,7 +211,7 @@ Rectangle {
             cholesterol: valueLoader.value.dict
             Layout.fillWidth: true
             Component.onCompleted: {
-                tableRow.height = 75
+                tableRow.height = 2 * tableRow.cellHeight
             }
         }
     }
@@ -211,7 +222,7 @@ Rectangle {
             value: valueLoader.value.dict
             Layout.fillWidth: true
             Component.onCompleted: {
-                tableRow.height = 225
+                tableRow.height = 5 * tableRow.cellHeight
             }
         }
     }
@@ -222,7 +233,7 @@ Rectangle {
             embolicVascularOcclusion: valueLoader.value.dict
             Layout.fillWidth: true
             Component.onCompleted: {
-                tableRow.height = 50
+                tableRow.height = tableRow.cellHeight
             }
         }
     }
@@ -271,7 +282,7 @@ Rectangle {
                 readOnly: !tableRow.editable
             }
             Component.onCompleted: {
-                tableRow.height = 100
+                tableRow.height = 5 * tableRow.cellHeight
             }
         }
     }

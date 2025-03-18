@@ -111,4 +111,13 @@ Rectangle {
 
     }
 
+    Component {
+        id: textFieldComponent
+
+        TextField {
+            text: value !== undefined ? value.toString() : ""
+        }
+
+    }
+
 }
