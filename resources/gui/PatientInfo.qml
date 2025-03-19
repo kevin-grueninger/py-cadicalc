@@ -14,11 +14,11 @@ Rectangle {
     function loadPatientData() {
         if (patient.is_loaded) {
             patientLoader.sourceComponent = patientInfoComponent;
-            patientLoader.item.name = translate.tr("k_name") + ": " + patient.name;
-            patientLoader.item.age = translate.tr("k_age") + ": " + String(patient.get_field("age"));
-            patientLoader.item.gender = translate.tr("k_sex") + ": " + patient.get_field("sex");
-            patientLoader.item.dob = translate.tr("k_dob") + ": " + patient.dob;
-            patientLoader.item.weight = translate.tr("k_weight") + ": " + patient.get_field("weight");
+            patientLoader.item.name = patient.name;
+            patientLoader.item.age = String(patient.get_field("age"));
+            patientLoader.item.gender = patient.get_field("sex");
+            patientLoader.item.dob = patient.dob;
+            patientLoader.item.weight = patient.get_field("weight") + " kg";
         } else {
             patientLoader.sourceComponent = emptyPatientComponent;
         }
@@ -41,6 +41,7 @@ Rectangle {
         clip: true
         ScrollBar.vertical.policy: ScrollBar.AsNeeded
         ScrollBar.horizontal.policy: ScrollBar.AsNeeded
+        width: parent.width
 
         Loader {
             id: patientLoader
@@ -59,9 +60,31 @@ Rectangle {
     }
 
     Component {
+        // Displays patient info when a patient is loaded
         id: patientInfoComponent
 
         Column {
+            //     id: patientName
+            //     text: translate.tr("k_name") + ": "
+            //     font.bold: true
+            // }
+            // Text {
+            //     id: patientAge
+            //     text: translate.tr("k_age") + ": "
+            // }
+            // Text {
+            //     id: patientGender
+            //     text: translate.tr("k_gender") + ": "
+            // }
+            // Text {
+            //     id: patientDob
+            //     text: translate.tr("k_dob") + ": "
+            // }
+            // Text {
+            //     id: patientWeight
+            //     text: translate.tr("k_weight") + ": "
+            // }
+
             id: patientInfoColumn
 
             property alias info_visibility: patientInfoColumn.visible
@@ -71,46 +94,84 @@ Rectangle {
             property alias dob: patientDob.text
             property alias weight: patientWeight.text
 
+            objectName: "patientInfoColumn"
             width: patientInfo.width
-            // height: patientInfo.height
             height: 300
             spacing: 10
-            // width: parent.width
-
-            Text {
-                id: patientName
-
-                text: translate.tr("k_name") + ": "
-                font.bold: true
-            }
-
-            Text {
-                id: patientAge
-
-                text: translate.tr("k_age") + ": "
-            }
-
-            Text {
-                id: patientGender
-
-                text: translate.tr("k_gender") + ": "
-            }
-
-            Text {
-                id: patientDob
-
-                text: translate.tr("k_dob") + ": "
-            }
-
-            Text {
-                id: patientWeight
-
-                text: translate.tr("k_weight") + ": "
-            }
 
             GridLayout {
-                // width: parent.width
-                // spacing: 10
+                columns: 2
+                width: parent.width / 3
+
+                Text {
+                    id: patientNameLabel
+
+                    text: translate.tr("k_name") + ": "
+                    font.bold: true
+                }
+
+                Text {
+                    id: patientName
+
+                    text: ""
+                }
+
+                Text {
+                    id: patientAgeLabel
+
+                    text: translate.tr("k_age") + ": "
+                    font.bold: true
+                }
+
+                Text {
+                    id: patientAge
+
+                    text: ""
+                }
+
+                Text {
+                    id: patientGenderLabel
+
+                    text: translate.tr("k_gender") + ": "
+                    font.bold: true
+                }
+
+                Text {
+                    id: patientGender
+
+                    text: ""
+                }
+
+                Text {
+                    id: patientDobLabel
+
+                    text: translate.tr("k_dob") + ": "
+                    font.bold: true
+                }
+
+                Text {
+                    id: patientDob
+
+                    text: ""
+                }
+
+                Text {
+                    id: patientWeightLabel
+
+                    text: translate.tr("k_weight") + ": "
+                    font.bold: true
+                }
+
+                Text {
+                    id: patientWeight
+
+                    text: ""
+                }
+
+            }
+            // Text {
+
+            GridLayout {
                 id: scoreButtons
 
                 Layout.fillWidth: true
@@ -128,14 +189,6 @@ Rectangle {
                     }
                 }
 
-                // Button {
-                //     text: translate.phrase("k_button_calc_bcnbio")
-                //     Layout.fillWidth: true
-                //     onClicked: {
-                //         var scoreBridge = patient.calculate_bcnbio();
-                //         patientInfo.score = scoreBridge;
-                //     }
-                // }
                 BcnBio {
                 }
 
@@ -227,13 +280,56 @@ Rectangle {
         Rectangle {
             id: emptyPatientInfo
 
-            width: parent.width
-            height: parent.height
-            anchors.centerIn: parent
-            color: "red"
+            property alias hovered: dropMouseArea.containsMouse
+            property bool dragging: dropMouseArea.drag !== undefined && dropMouseArea.drag.active
 
-            Text {
-                text: translate.tr("k_no_patient")
+            height: patientInfo.height
+            width: patientInfo.width
+
+            Rectangle {
+                property double min_width: Math.max(textItem.width, dropFileText.width) + 20
+
+                anchors.centerIn: parent
+                width: Math.max(parent.width * 2 / 3, min_width)
+                height: Math.max(parent.height * 2 / 3, min_width)
+                color: "white"
+                border.width: 10
+                radius: 10
+                border.color: hovered ? "aqua" : "lightsteelblue"
+
+                Column {
+                    anchors.centerIn: parent
+
+                    Text {
+                        id: textItem
+
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: translate.tr("k_no_patient")
+                    }
+
+                    Text {
+                        id: dropFileText
+
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: translate.phrase("k_p_drop_patient_file")
+                    }
+
+                }
+
+                MouseArea {
+                    id: dropMouseArea
+
+                    anchors.fill: parent
+                    hoverEnabled: true
+                }
+
+                DropArea {
+                    anchors.fill: parent
+                    onDropped: function(drop) {
+                        mainBridge.load_file(drop.text);
+                    }
+                }
+
             }
 
         }
@@ -276,8 +372,6 @@ Rectangle {
         id: radarCanvas
 
         ColumnLayout {
-            
-
             RadarCanvas {
                 values: patient.get_bcn_bio_graph_data().map((data) => {
                     data.currentValue = data.actualCurrentValue / data.actualUpperValue;
