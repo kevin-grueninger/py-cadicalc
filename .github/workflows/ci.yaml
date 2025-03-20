@@ -30,6 +30,36 @@ jobs:
       - uses: actions/checkout@v4
       - name: Setup Project
         uses: ./.github/workflows/setup
+      - name: Install PySide6 Dependencies
+        run: |
+          sudo apt-get update && sudo apt-get install -y \
+            libdbus-1-dev \
+            libegl1-mesa-dev \
+            libgl1-mesa-glx \
+            libglib2.0-0 \
+            libglu1-mesa-dev \
+            libx11-xcb1 \
+            libxcb-cursor0 \
+            libxcb-icccm4 \
+            libxcb-image0 \
+            libxcb-keysyms1 \
+            libxcb-randr0 \
+            libxcb-render-util0 \
+            libxcb-shape0 \
+            libxcb-shm0 \
+            libxcb-sync1 \
+            libxcb-xfixes0 \
+            libxcb-xinerama0 \
+            libxcb-xkb1 \
+            libxcb1 \
+            libxext6 \
+            libxfixes3 \
+            libxi6 \
+            libxkbcommon-x11-0 \
+            libxkbcommon0 \
+            libxrender1 \
+            qt6-base-dev \
+            qt6-base-dev-tools
       - name: Run tests
         run: pytest --maxfail=1 --disable-warnings -v -m "not gui"
 
