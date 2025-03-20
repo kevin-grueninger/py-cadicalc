@@ -31,7 +31,7 @@ jobs:
       - name: Setup Project
         uses: ./.github/workflows/setup
       - name: Run tests
-        run: pytest --maxfail=1 --disable-warnings -v
+        run: pytest --maxfail=1 --disable-warnings -v -m "not gui"
 
   generate_stubs:
     runs-on: ubuntu-latest

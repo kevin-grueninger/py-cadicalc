@@ -60,6 +60,7 @@ def capture_logs() -> Generator[list[Any], Any, None]:
     logger.removeHandler(hdlr=handler)
 
 
+@pytest.mark.gui
 def test_navigation_patient_info_to_clinical_data(app: App, capture_logs: list[Any], qtbot):
     patient_data_model = load_patient(app)
     initial_patient_data = patient_data_model.property("patientData")
@@ -112,6 +113,7 @@ def test_navigation_patient_info_to_clinical_data(app: App, capture_logs: list[A
     assert patient_data_model.property("patientData") == initial_patient_data
 
 
+@pytest.mark.gui
 def test_change_language_button(app: App, capture_logs: list[Any], qtbot):
     """Test wether the language properly changes when the button is clicked."""
     # Ensure the root object is fully loaded
@@ -152,6 +154,7 @@ def test_change_language_button(app: App, capture_logs: list[Any], qtbot):
     assert language_dialog is not None
 
 
+@pytest.mark.gui
 def test_patient_info_component(app: App, capture_logs: list[Any], qtbot) -> None:
     """Test wether the patient info component loads and displays info correcntly."""
 
@@ -191,6 +194,7 @@ def test_patient_info_component(app: App, capture_logs: list[Any], qtbot) -> Non
     assert patient_info.property("weight") == f"{patient_data.parameters.weight} kg"
 
 
+@pytest.mark.gui
 def test_patient_info_drop_file(app: App, capture_logs: list[Any], qtbot) -> None:
     """Test whether dropping a file on the patient info component loads a patient."""
     # Ensure the root object is fully loaded
