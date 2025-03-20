@@ -371,7 +371,7 @@ def resolve_type(t: Union[type, UnionType]) -> str:
         if origin and args:
             resolved_args = ", ".join(resolve_type(arg) for arg in args)
             return f"{origin.__name__}[{resolved_args}]"
-    if isinstance(t, PrimitiveTypes):
+    if t in PrimitiveTypes:
         return t.__name__
     if hasattr(t, "__args__"):
         return " | ".join(resolve_type(arg) for arg in t.__args__)
