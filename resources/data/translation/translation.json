@@ -233,7 +233,12 @@
             "k_p_patient_data_view": "Patient Data View",
             "k_p_patient_data": "Patient Data",
             "k_p_graph": "Create Graph",
-            "k_p_clinical_data": "Clinical Data"
+            "k_p_clinical_data": "Clinical Data",
+            "k_p_aspirin_dual_antiplatelet": "Aspirin + Dual Antiplatelet",
+            "k_p_aspirin_low_dose_doac": "Aspirin + Low Dose DOAC",
+            "k_p_aspiring": "Aspirin",
+            "k_p_marcumar_falithrom": "Marcumar/Falithrom",
+            "k_p_drop_patient_file": "Drop Patient File here"
         }
     }
 }
