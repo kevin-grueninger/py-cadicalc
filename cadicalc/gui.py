@@ -68,9 +68,9 @@ def _data_to_dict(data: Any, origin: str, child_type: Type | None = None) -> dic
                 "variants": variants,
             }
         return {
-            "value": data.value,
+            "value": data.value,  # type: ignore
             "qt_type": "Enum",
-            "variants": util.get_enum_values(data),
+            "variants": util.get_enum_values(data),  # type: ignore
         }  # type: ignore
 
     if isinstance(data, Dob):
