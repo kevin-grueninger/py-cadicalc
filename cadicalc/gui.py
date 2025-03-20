@@ -48,37 +48,6 @@ class Bridge:
     pass
 
 
-def _get_type_role(patient_key: str) -> str:
-    """Retrieve the type of the value from the Parameters dataclass."""
-    if "." in patient_key:
-        return _get_nested_type(patient_key)
-    else:
-        return _get_direct_type(patient_key)
-
-
-def _get_nested_type(patient_key: str) -> str:
-    nested_type = patient_key.split(".")
-    parameter_field = Parameters.__dataclass_fields__.get(nested_type[0])
-    if parameter_field is None:
-        raise ValueError(f"Parameter `{nested_type[0]}` not found in nested type `{patient_key}`.")
-    param_type = parameter_field.type
-    for field in nested_type[1:]:
-        if get_origin(param_type) is not None:
-            param_type = get_args(param_type)[0]
-        param_field = param_type.__dataclass_fields__.get(field)
-        if param_field is None:
-            raise ValueError(f"Parameter `{field}` not found in nested type `{nested_type}`.")
-        param_type = param_field.type
-    return resolve_type(param_type)
-
-
-def _get_direct_type(patient_key: str) -> str:
-    parameter_field = Parameters.__dataclass_fields__.get(patient_key)
-    if parameter_field is None:
-        raise ValueError(f"Parameter `{patient_key}` not found in Parameters dataclass.")
-    return resolve_type(parameter_field.type)
-
-
 def _resolve_qt_type(data: Any) -> str:  # noqa: ANN401
     """Resovle the thame of the data's class to be referenced in the QML."""
     return data.__class__.__name__
