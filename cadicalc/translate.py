@@ -27,7 +27,15 @@ class TranslationTable:
 
     def __post_init__(self):
         with res.ResourceManager.instance() as rm:
-            self.language = Language(rm["config"].language)  # type: ignore
+            config = rm["config"]
+            assert config is not None
+            if isinstance(config.language, Language):  # type: ignore
+                self.language = config.language  # type: ignore
+
+            else:
+                self.language = Language(
+                    config.language  # type: ignore
+                )
 
     def __getitem__(self, item: tuple[str | None, Language | None] | str) -> str:
         if isinstance(item, str):
