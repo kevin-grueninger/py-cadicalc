@@ -2,7 +2,8 @@ import logging
 from typing import Any, Generator
 
 import pytest
-from PySide6.QtCore import QObject, Qt
+from PySide6.QtCore import QCoreApplication, QMimeData, QObject, Qt, QUrl
+from PySide6.QtGui import QDrag, QDropEvent
 from PySide6.QtQuick import QQuickItem, QQuickWindow
 
 import cadicalc.resource as resource
@@ -28,7 +29,7 @@ def config() -> Generator[Config, Any, None]:
 def app(config: Config) -> Generator[App, Any, None]:
     app = App.instance()
     if App.instance() is None:
-        # for now use all brdiges
+        # for now use all brdges
         app = App(bridges=create_gui_bridges())
     assert app is not None
     app.load(str(resource.ResourceManager.instance()["gui/main"]))
@@ -51,14 +52,15 @@ def capture_logs() -> Generator[list[Any], Any, None]:
     log_list = []
     handler = logging.StreamHandler()
     handler.setFormatter(logging.Formatter("[%(asctime)s][%(levelname)s] %(message)s"))
-    handler.setLevel(logging.DEBUG)
+    # handler.setLevel(logging.NOTSET)
     handler.emit = lambda record: log_list.append(handler.format(record))
-    logging.getLogger().addHandler(handler)
+    logger = logging.getLogger()
+    logger.addHandler(handler)
     yield log_list
-    logging.getLogger().removeHandler(hdlr=handler)
+    logger.removeHandler(hdlr=handler)
 
 
-def test_navigation_patient_info_to_clinical_data(app, capture_logs, qtbot):
+def test_navigation_patient_info_to_clinical_data(app: App, capture_logs: list[Any], qtbot):
     patient_data_model = load_patient(app)
     initial_patient_data = patient_data_model.property("patientData")
 
@@ -90,6 +92,8 @@ def test_navigation_patient_info_to_clinical_data(app, capture_logs, qtbot):
     button_clinical_data = root.findChild(
         QObject, "clinicalDataButton", Qt.FindChildOption.FindChildrenRecursively
     )
+    assert button_clinical_data is not None
+
     qtbot.waitUntil(lambda: button_clinical_data is not None)
     qtbot.mouseClick(
         window,
@@ -126,10 +130,6 @@ def test_change_language_button(app: App, capture_logs: list[Any], qtbot):
     assert language_rm is not None
     assert language == language_rm
 
-    # Ensure the root object is fully loaded
-    root = app.engine.rootObjects()[0]
-    qtbot.waitUntil(lambda: root is not None)
-
     # Get the window
     window = app.app.allWindows()[0]
     assert isinstance(window, QQuickWindow)
@@ -150,3 +150,130 @@ def test_change_language_button(app: App, capture_logs: list[Any], qtbot):
         QObject, "languagePopup", Qt.FindChildOption.FindChildrenRecursively
     )
     assert language_dialog is not None
+
+
+def test_patient_info_component(app: App, capture_logs: list[Any], qtbot) -> None:
+    """Test wether the patient info component loads and displays info correcntly."""
+
+    # Ensure the root object is fully loaded
+    root = app.engine.rootObjects()[0]
+    qtbot.waitUntil(lambda: root is not None)
+
+    # Assert there is no patient loaded
+    patient_data_model = app.bridge("patientDataModel")
+    assert isinstance(patient_data_model, gui.PatientDataModel)
+
+    # FIXME: At the moment we share the session with the other tests so we need to reset the patient data model manually
+    patient_data_model.reset()  #
+
+    assert patient_data_model._patient is None
+    assert len(patient_data_model._keys) == 0
+    assert patient_data_model._score is None
+
+    # Get the window
+    window = app.app.allWindows()[0]
+    assert isinstance(window, QQuickWindow)
+
+    # Load the patient # TODO figure out how to load patient data by the menu and by drag and drop
+    patient_data = import_patient_data("./parameters.toml")  # type: ignore # TODO replace with patient data generator
+    assert isinstance(patient_data, Patient)
+    patient_data_model.load_patient(patient_data)
+
+    # Get the patient info component
+    patient_info = root.findChild(
+        QObject, "patientInfoColumn", Qt.FindChildOption.FindChildrenRecursively
+    )
+    assert patient_info is not None
+    assert patient_info.property("name") == patient_data.name
+    assert int(patient_info.property("age")) == patient_data.age()
+    assert patient_info.property("gender") == patient_data.parameters.sex.value
+    assert patient_info.property("dob") == patient_data.parameters.dob.isoformat()
+    assert patient_info.property("weight") == f"{patient_data.parameters.weight} kg"
+
+
+def test_patient_info_drop_file(app: App, capture_logs: list[Any], qtbot) -> None:
+    """Test whether dropping a file on the patient info component loads a patient."""
+    # Ensure the root object is fully loaded
+
+    # TODO find out how to emit signals
+    pytest.skip("Not implemented yet")
+
+    root = app.engine.rootObjects()[0]
+    qtbot.waitUntil(lambda: root is not None)
+
+    # Reset patient data model to ensure no patient is loaded
+    patient_data_model = app.bridge("patientDataModel")
+    assert isinstance(patient_data_model, gui.PatientDataModel)
+    patient_data_model.reset()
+    assert patient_data_model._patient is None
+    assert not patient_data_model.is_loaded
+
+    # Get the window
+    window = app.app.allWindows()[0]
+    assert isinstance(window, QQuickWindow)
+
+    # Navigate to PatientInfo
+    button_patient_info = root.findChild(
+        QObject, "patientInfoButton", Qt.FindChildOption.FindChildrenRecursively
+    )
+    assert button_patient_info is not None
+
+    qtbot.mouseClick(
+        window, Qt.MouseButton.LeftButton, pos=button_patient_info.boundingRect().center().toPoint()
+    )
+
+    patient_loader = root.findChild(
+        QQuickItem, "patientLoader", Qt.FindChildOption.FindChildrenRecursively
+    )
+    assert patient_loader is not None
+    qtbot.waitUntil(lambda: patient_loader.property("source") == "PatientInfo.qml")
+
+    # Find the drop area in the patient info component
+    drop_area = root.findChild(QObject, "fileDropArea", Qt.FindChildOption.FindChildrenRecursively)
+    assert drop_area is not None
+
+    # Create file URL and simulate drop
+    file_url = QUrl.fromLocalFile("./parameters.toml")
+
+    mime_data = QMimeData()
+    mime_data.setUrls([file_url])
+
+    logging.info(f"Drop data: {mime_data}")
+
+    drag = QDrag(drop_area)
+    drag.setMimeData(mime_data)
+
+    # Simulate the drop event
+    pos = drop_area.boundingRect().center().toPoint()
+
+    logging.info(f"Drop position: {pos}")
+
+    drop_event = QDropEvent(
+        pos,
+        Qt.DropAction.CopyAction,
+        mime_data,
+        Qt.MouseButton.LeftButton,
+        Qt.KeyboardModifier.NoModifier,
+    )
+
+    logging.info(f"Drop event: {drop_event}")
+
+    QCoreApplication.sendEvent(drop_area, drop_event)
+    logging.info(f"Drop event accepted: {drop_event.isAccepted()}")
+
+    # Wait for the patient to be loaded
+    qtbot.waitUntil(lambda: patient_data_model.is_loaded)
+
+    # Verify that patient is loaded
+    assert patient_data_model._patient is not None
+
+    # Check if patient info is displayed correctly
+    patient_info = root.findChild(
+        QObject, "patientInfoColumn", Qt.FindChildOption.FindChildrenRecursively
+    )
+    assert patient_info is not None
+    assert patient_info.property("name") == patient_data_model._patient.name
+    assert int(patient_info.property("age")) == patient_data_model._patient.age()
+    assert patient_info.property("gender") == patient_data_model._patient.parameters.sex.value
+    assert patient_info.property("dob") == patient_data_model._patient.parameters.dob.isoformat()
+    assert patient_info.property("weight") == f"{patient_data_model._patient.parameters.weight} kg"
