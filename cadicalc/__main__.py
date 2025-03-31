@@ -15,7 +15,7 @@ import ujson
 
 from . import file, graph, gui, resource
 from .app import App, create_gui_bridges
-from .config import Config, read_config
+from .config import Config, locate_config, read_config
 
 
 def run_cadicalc() -> None:
@@ -33,21 +33,19 @@ def run_cadicalc() -> None:
 
 
 def ensure_config(
-    loaded_config: tomlkit.exceptions.TOMLKitError | OSError | Config,
+    config_path: str | None,
 ) -> Config:
     """Check the config file and ensure a valid Config object is returned."""
-    if isinstance(loaded_config, Config):
-        return loaded_config
-    if isinstance(loaded_config, tomlkit.exceptions.TOMLKitError):
-        logging.error("Error reading config file: %s", loaded_config)
-        sys.exit(1)
-    if isinstance(loaded_config, OSError):
-        logging.error("No config file found, creating default config")
-        config = Config()
-        file.save_config(config, None)  # use default path
-        return config
-    logging.error("Invalid config file")
-    sys.exit(1)
+    if isinstance(config_path, str):
+        try:
+            return read_config(config_path)
+        except (tomlkit.exceptions.TOMLKitError, OSError) as error:
+            logging.error("Error reading config file: %s", error)
+            # return default config
+    logging.info("No config file found, using default config.")
+    config = Config()
+    file.save_config(config, None)  # use default path
+    return config
 
 
 def main() -> None:
@@ -69,12 +67,12 @@ def main() -> None:
     parser.add_argument("--config", type=str, help="Path to the configuration file")
     args = parser.parse_args()
 
-    # create config
-    conf_file: str = args.config or "config.toml"
-    try:
-        config = read_config(conf_file)
-    except (tomlkit.exceptions.TOMLKitError, OSError) as error:
-        config = ensure_config(error)
+    # Check and load the config file
+    conf_path: str = args.config
+    if conf_path is None:
+        # try to locate config file
+        conf_path = locate_config()
+    config = ensure_config(conf_path)
 
     # setup logging level
     logger.setLevel(config.log_level.value)  # type: ignore

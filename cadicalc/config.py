@@ -1,7 +1,7 @@
 """Config module for the config file managing configuration settings."""
 
 import logging
-import tomllib as toml
+import os
 from dataclasses import dataclass
 from enum import Enum
 from typing import Any
@@ -78,14 +78,14 @@ class Config:
             Config: The Config object created from the TOML file.
 
         Raises:
-            toml.TOMLDecodeError: If the TOML file is invalid.
+            tomlkit.exceptions.ParseError: If the TOML file is invalid.
             OSError: If the file cannot be read.
         """
         content: str
         with open(filename, encoding="utf-8") as file:
             content = file.read()
         # check valid TOML
-        return Config.from_dict(toml.loads(content))
+        return Config.from_dict(tomlkit.loads(content))
 
     def to_toml(self) -> str:
         """Convert the Config object to a TOML string."""
@@ -106,7 +106,29 @@ class Config:
         return tomlkit.dumps(doc)
 
 
-def read_config(filename: str) -> Config | toml.TOMLDecodeError | OSError:
-    """Read a config file and return a Config object."""
+def read_config(filename: str) -> Config:
+    """Read a config file and return a Config object.
+
+    Args:
+        filename: str: The path to the config file.
+
+    Returns:
+        Config: The Config object created from the config file.
+
+    Raises:
+        tomlkit.exceptions.ParseError: If the TOML file is invalid.
+        OSError: If the file cannot be read.
+    """
     logging.debug("Reading config file from `%s`.", filename)
     return Config.from_toml(filename)
+
+
+def locate_config(base_path: str = ".") -> str | None:
+    """Locate the config file in the base path and upwards."""
+    # check if the config file exists in the base path
+    search_dirs = [base_path, "cadicalc/data/", "config/", "data/"]
+    for search_dir in search_dirs:
+        config_path = os.path.join(search_dir, "config.toml")
+        if os.path.isfile(config_path):
+            return config_path
+    logging.error("No config file found.")
