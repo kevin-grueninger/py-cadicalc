@@ -6,27 +6,27 @@ RowLayout {
     id: bcnBio
 
     function select_model(marker1, marker2, marker3) {
-        if (marker1.checked && !marker2.checked && !marker3.checked) {
+        if (marker1.checked && !marker2.checked && !marker3.checked)
             return 2;
-        }
-        if (!marker1.checked && marker2.checked && !marker3.checked) {
+
+        if (!marker1.checked && marker2.checked && !marker3.checked)
             return 3;
-        }
-        if (!marker1.checked && !marker2.checked && marker3.checked) {
+
+        if (!marker1.checked && !marker2.checked && marker3.checked)
             return 4;
-        }
-        if (marker1.checked && !marker2.checked && marker3.checked) {
+
+        if (marker1.checked && !marker2.checked && marker3.checked)
             return 5;
-        }
-        if (marker1.checked && marker2.checked && !marker3.checked) {
+
+        if (marker1.checked && marker2.checked && !marker3.checked)
             return 6;
-        }
-        if (!marker1.checked && marker2.checked && marker3.checked) {
+
+        if (!marker1.checked && marker2.checked && marker3.checked)
             return 7;
-        }
-        if (marker1.checked && marker2.checked && marker3.checked) {
+
+        if (marker1.checked && marker2.checked && marker3.checked)
             return 8;
-        }
+
         return 1;
     }
 
@@ -46,7 +46,7 @@ RowLayout {
         id: bcnBioButton
 
         Button {
-            text: translate.phrase("k_button_settings_bcnbio")
+            text: translate.tr("k_button_settings_bcnbio")
             onClicked: {
                 bcnLoader.sourceComponent = calcBcnBio;
             }
@@ -108,6 +108,7 @@ RowLayout {
 
                 Text {
                     id: model
+
                     font.bold: true
                     text: "Model " + select_model(marker1, marker2, marker3)
                 }
