@@ -131,7 +131,11 @@
         "k_nt_probnp_ng_l": "nt-proBNP (ng/L)",
         "k_hs_ctn_t_ng_l": "hscTnT (ng/L)",
         "k_hs_st2_ng_l": "hsST2 (ng/L)",
-        "k_rules": "Rules"
+        "k_rules": "Rules",
+        "k_radar_graph": "Radar Graph",
+        "k_bar_graph": "Bar Graph",
+        "k_button_settings_bcnbio": "Settings BCN-BIO",
+        "k_return": "Return"
     },
     "de-de": {
         "k_no": "Nein",
@@ -239,6 +243,14 @@
             "k_p_aspiring": "Aspirin",
             "k_p_marcumar_falithrom": "Marcumar/Falithrom",
             "k_p_drop_patient_file": "Drop Patient File here"
+        }
+    },
+    "tooltips": {
+        "en-gb": {
+            "k_t_weight_kg": "Weight in kg",
+            "k_t_height_cm": "Height in cm",
+            "k_t_bmi": "Body Mass Index",
+            "k_t_select_language": "Select Language"
         }
     }
 }
