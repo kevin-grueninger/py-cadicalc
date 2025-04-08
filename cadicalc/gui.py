@@ -105,10 +105,12 @@ def _data_to_dict(data: Any, origin: str, child_type: Type | None = None) -> dic
         as_dict["origin"] = origin
         return as_dict
     if isinstance(data, AsDict):
-        as_dict: dict[str, Any] = {"dict": data.as_dict()}
+        # Create a copy of the dictionary to avoid modifying the original
+        dict_copy = data.as_dict().copy()
+        as_dict: dict[str, Any] = {"dict": {}}
         qt_type = _resolve_qt_type(data)
 
-        for key, value in as_dict["dict"].items():
+        for key, value in dict_copy.items():
             if get_origin(annotation := data.__class__.__annotations__[key]) is Union:
                 child_type = get_args(annotation)[0]
             else:
@@ -121,14 +123,14 @@ def _data_to_dict(data: Any, origin: str, child_type: Type | None = None) -> dic
         as_dict["origin"] = origin
         return as_dict
     if isinstance(data, (int, float, str, bool, datetime)):
-        data = {"value": data, "qt_type": _resolve_qt_type(data)}
-        return data
+        result = {"value": data, "qt_type": _resolve_qt_type(data)}
+        return result
     if isinstance(data, list):
-        data = {
+        result = {
             "value": [_data_to_dict(d, origin=f"list.{_resolve_qt_type(d)}") for d in data],
             "qt_type": "list",
         }
-        return data
+        return result
 
     if data is None:
         # assert child_type is not None, "Child type must be set for None values."
