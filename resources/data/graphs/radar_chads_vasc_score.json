@@ -1,0 +1,19 @@
+{
+    "type": "radar",
+    "title": "CHA₂DS₂-VASc Score",
+    "range": {
+        "min": 0,
+        "max": 1,
+        "norm": "population"
+    },
+    "parameters": [
+        "congestive_heart_failure",
+        "arterial_hypertension",
+        "age",
+        "diabetis_mellitus",
+        "stroke",
+        "vascular_disease",
+        "sex"
+    ],
+    "parameter_set": "chads_vasc"
+}
