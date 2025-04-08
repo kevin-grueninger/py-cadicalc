@@ -162,28 +162,6 @@ Rectangle {
 
             }
 
-            RowLayout {
-                id: graphButtons
-
-                Layout.fillWidth: true
-
-                Button {
-                    text: translate.tr("k_bar_graph")
-                    Layout.fillWidth: true
-                    onClicked: {
-                        graphLoader.sourceComponent = horizontalBarGraph;
-                    }
-                }
-
-                Button {
-                    text: translate.tr("k_radar_graph")
-                    Layout.fillWidth: true
-                    onClicked: {
-                        graphLoader.sourceComponent = radarCanvas;
-                    }
-                }
-
-            }
 
             Rectangle {
                 // Layout.fillWidth: true
