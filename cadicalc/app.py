@@ -84,15 +84,6 @@ class App:
                         .then(ujson.loads),
                     )
 
-        # rm.add_later(
-        #     "data/graphs/radar_clinical",
-        #     resource.Then(lambda: "resources/data/graphs/radar_clinical.json")
-        #     .then(resource.later_load_file)
-        #     .then(ujson.loads),
-        # )
-
-        # Register Validators
-        # rm.add_resource(key="data/validators", resource={})  # type: ignore
         file.load_rules()
         file.load_rule_text()
 
