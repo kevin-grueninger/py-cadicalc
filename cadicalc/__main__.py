@@ -22,7 +22,10 @@ def run_cadicalc() -> None:
     """Run the cadicalc application."""
     app = App(bridges=create_gui_bridges())
     app.load(str(resource.ResourceManager.instance()["gui/main"]))
-    # bridges["tableModel"].load(rm["data/clinical_data"])  # type: ignore
+
+    # if the patient data is already loaded, load it into the patient data model
+    if (patient := resource.ResourceManager.instance()["data/patient"]) is not None:
+        app.bridge("patientDataModel").load_patient(patient)  # type: ignore
 
     app.register_qml_types(gui.ScoreBridge, "Score")
     app.register_qml_types(graph.BarGraphItem, "BarGraph")
@@ -48,15 +51,76 @@ def ensure_config(
     return config
 
 
-def main() -> None:
-    """Main entry point for cadicalc."""
-    # set up logging
-    logging.basicConfig(
-        level=logging.DEBUG,
+def parse_args() -> argparse.Namespace:
+    """Handle command line arguments."""
+    parser = argparse.ArgumentParser(
+        prog="cadicalc",
+        description="Cadicalc - Cardiovascular risk calculator and graph visualizer",
+    )
+    parser.add_argument(
+        "--config",
+        type=str,
+        help="Path to the configuration file",
+    )
+    parser.add_argument(
+        "--debug",
+        action="store_true",
+        help="Enable debug mode",
+    )
+    parser.add_argument(
+        "--log-file",
+        type=str,
+        default="cadicalc.log",
+        help="Path to the log file",
+    )
+    parser.add_argument(
+        "--log-level",
+        type=str,
+        help="Set the log level",
+        choices=[
+            "debug",
+            "DEBUG",
+            "info",
+            "INFO",
+            "warning",
+            "WARNING",
+            "error",
+            "ERROR",
+            "critical",
+            "CRITICAL",
+        ],
     )
 
+    # the last argument is the patient file
+    parser.add_argument(
+        "patient_file",
+        type=str,
+        nargs="?",
+        help="Path to the patient file",
+    )
+
+    args = parser.parse_args()
+    if args.debug:
+        logging.basicConfig(level=logging.DEBUG)
+    else:
+        logging.basicConfig(level=logging.INFO)
+
+    return args
+
+
+def main() -> None:
+    """Main entry point for cadicalc."""
+
+    args = parse_args()
+
+    # set up logging
+
+    logging.basicConfig(
+        filename=args.log_file,
+        level=args.log_level if args.log_level else logging.DEBUG,  # TODO set to INFO in production
+    )
     logger = logging.getLogger()
-    logger.setLevel(logging.DEBUG)
+
     # set logger format
     # if we are in debug mode, we want to see the filename and line number
     if logger.level == logging.DEBUG:
@@ -68,12 +132,15 @@ def main() -> None:
     for handler in logger.handlers:
         handler.setFormatter(formatter)
 
-    # parse arguments and figure out whether to read the config
-    # from a default location or from a file specified by the user
-
-    parser = argparse.ArgumentParser(description="Calculate CADIs")
-    parser.add_argument("--config", type=str, help="Path to the configuration file")
-    args = parser.parse_args()
+    if args.patient_file:
+        patient = file.import_patient_data(args.patient_file)
+        if patient is None:
+            logging.warning("Failed to load patient data.")
+            return
+        if isinstance(patient, OSError):
+            logging.error("Failed to load patient data: %s", patient)
+            return
+        resource.ResourceManager.instance().add_resource("data/patient", resource.Resource(patient))
 
     # Check and load the config file
     conf_path: str = args.config
