@@ -27,12 +27,13 @@ Rectangle {
         radius: 10 // Rounded corners
         onClicked: {
             languagePopup.open();
+            translate.languageChanged.connect(languagePopup.close);
         }
 
         Popup {
             id: languagePopup
-            objectName: "languagePopup"
 
+            objectName: "languagePopup"
             y: languageButton.height
             x: languageButton.x - 100
             width: 200

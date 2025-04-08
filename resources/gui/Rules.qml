@@ -31,13 +31,6 @@ Item {
             width: parent.width
             height: 50
 
-            // Text {
-            //     text: model.rule
-            //     anchors.verticalCenter: parent.verticalCenter
-            //     anchors.left: parent.left
-            //     anchors.leftMargin: 10
-            //     font.pixelSize: 16
-            // }
             Rectangle {
                 border.width: 1
                 border.color: "black"

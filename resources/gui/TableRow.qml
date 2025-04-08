@@ -17,9 +17,6 @@ Rectangle {
     RowLayout {
         anchors.fill: parent
         spacing: 5
-        Component.onCompleted: {
-            parent.height = valueLoader.item.height;
-        }
 
         Rectangle {
             Layout.preferredWidth: parent.width * 0.4
@@ -36,13 +33,17 @@ Rectangle {
             Layout.fillHeight: true
             Loader {
                 id: valueLoader
-
+                Layout.preferredWidth: parent.width * 0.6
+                Layout.fillWidth: true
+                Layout.fillHeight: true
                 property var value: tableRow.value
 
                 function getValueType(value) {
-                    console.log("type: " + value["qt_type"])
                     if (typeof value === "object" && value !== null) {
-
+                        var _type = value["qt_type"]
+                        if (_type === undefined)  {
+                            return simpleValueComponent;
+                        }
                         switch (value["qt_type"]) {
                             case "int":
                             case "double":
@@ -81,9 +82,6 @@ Rectangle {
                     return simpleValueComponent;
                 }
 
-                Layout.preferredWidth: parent.width * 0.6
-                Layout.fillHeight: true
-                Layout.fillWidth: true
                 sourceComponent: getValueType(value)
             }
         }
@@ -111,7 +109,7 @@ Rectangle {
             editable: tableRow.editable
             Layout.fillWidth: true
             Component.onCompleted: {
-                tableRow.height = Object.keys(valueLoader.value.dict).length * 25; // Adjust as needed
+                tableRow.height = Object.keys(valueLoader.value.dict).length * 25;
             }
         }
 
@@ -269,7 +267,7 @@ Rectangle {
             }
 
             Text {
-                text: "Aspirin + Dual Antiplatelet"
+                text: translate.phrase("k_p_aspirin_dual_antiplatelet")
                 font.bold: true
             }
 
@@ -280,7 +278,7 @@ Rectangle {
             }
 
             Text {
-                text: "Aspirin + Low Dose DOAC"
+                text: translate.phrase("k_p_aspirin_low_dose_doac")
                 font.bold: true
             }
 
@@ -291,7 +289,7 @@ Rectangle {
             }
 
             Text {
-                text: "Aspirin"
+                text: translate.phrase("k_p_aspiring")
                 font.bold: true
             }
 
@@ -302,7 +300,7 @@ Rectangle {
             }
 
             Text {
-                text: "Marcumar/Falithrom"
+                text: translate.phrase("k_p_marcumar_falithrom")
                 font.bold: true
             }
 
