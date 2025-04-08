@@ -52,90 +52,125 @@ def _resolve_qt_type(data: Any) -> str:  # noqa: ANN401
     return data.__class__.__name__
 
 
-def _data_to_dict(data: Any, origin: str, child_type: Type | None = None) -> dict[str, Any]:  # noqa: ANN401
-    """Convert the data to a dict."""
-    if isinstance(data, (Enum, aenum.Enum)):
-        if isinstance(data, Region):
+def _handle_enum(data: Union[Enum, aenum.Enum]) -> dict[str, Any]:  # type: ignore # trust me
+    """Handle Enum and aenum.Enum types."""
+    if isinstance(data, Region):
 
-            def _replace(v: str) -> str:
-                return v.replace("_", " ")
+        def _replace(v: str) -> str:
+            return v.replace("_", " ")
 
-            variants = [_replace(v) for v in util.get_enum_values(data)]
-            return {
-                "value": _replace(data.value),
-                "qt_type": "Enum",
-                "variants": variants,
-            }
+        variants = [_replace(v) for v in util.get_enum_values(data)]
         return {
-            "value": data.value,  # type: ignore
+            "value": _replace(data.value),
             "qt_type": "Enum",
-            "variants": util.get_enum_values(data),  # type: ignore
-        }  # type: ignore
+            "variants": variants,
+        }
 
+    return {
+        "value": data.value,
+        "qt_type": "Enum",
+        "variants": util.get_enum_values(data),
+    }
+
+
+def _handle_date(data: Union[date, Dob]) -> dict[str, Any]:
+    """Handle date and Dob types."""
     if isinstance(data, Dob):
-        return {
-            "value": {
-                "day": data.date_of_birth.day,
-                "month": data.date_of_birth.month,
-                "year": data.date_of_birth.year,
-            },
-            "qt_type": "date",
-        }
-    if isinstance(data, date):
-        return {
-            "value": {"day": data.day, "month": data.month, "year": data.year},
-            "qt_type": "date",
-        }
-    if isinstance(data, dict):
-        as_dict = {"dict": {}}
-        for key, value in data.items():
-            if hasattr(data.__class__, "__annotations__"):
-                if get_origin(annotation := data.__class__.__annotations__[key]) is Union:
-                    child_type = get_args(annotation)[0]
-                else:
-                    child_type = annotation
-            else:
-                child_type = NoneType
-            as_dict["dict"][key] = _data_to_dict(value, f"dict.{type(value)}", child_type)
+        date_value = data.date_of_birth
+    else:
+        date_value = data
 
-        as_dict["qt_type"] = "dict"
-        assert origin and isinstance(origin, str), "Origin must be a non empty string."
-        # origin/label of the data to find validators, etc.
-        as_dict["origin"] = origin
-        return as_dict
-    if isinstance(data, AsDict):
-        # Create a copy of the dictionary to avoid modifying the original
-        dict_copy = data.as_dict().copy()
-        as_dict: dict[str, Any] = {"dict": {}}
-        qt_type = _resolve_qt_type(data)
+    return {
+        "value": {"day": date_value.day, "month": date_value.month, "year": date_value.year},
+        "qt_type": "date",
+    }
 
-        for key, value in dict_copy.items():
-            if get_origin(annotation := data.__class__.__annotations__[key]) is Union:
+
+def _handle_dict(data: dict, origin: str) -> dict[str, Any]:
+    """Handle dictionary types."""
+    as_dict: dict[str, Any] = {"dict": {}}
+
+    for key, value in data.items():
+        child_type = NoneType
+        if hasattr(data.__class__, "__annotations__"):
+            annotation = data.__class__.__annotations__.get(key)
+            if annotation and get_origin(annotation) is Union:
                 child_type = get_args(annotation)[0]
-            else:
+            elif annotation:
                 child_type = annotation
-            as_dict["dict"][key] = _data_to_dict(value, f"{origin}.{key}", child_type)
 
-        as_dict["qt_type"] = qt_type
-        assert origin and isinstance(origin, str), "Origin must be a non empty string."
-        # origin/label of the data to find validators, etc.
-        as_dict["origin"] = origin
-        return as_dict
-    if isinstance(data, (int, float, str, bool, datetime)):
-        result = {"value": data, "qt_type": _resolve_qt_type(data)}
-        return result
-    if isinstance(data, list):
-        result = {
-            "value": [_data_to_dict(d, origin=f"list.{_resolve_qt_type(d)}") for d in data],
-            "qt_type": "list",
-        }
-        return result
+        as_dict["dict"][key] = _data_to_dict(value, f"dict.{type(value)}", child_type)
 
+    as_dict["qt_type"] = "dict"
+    assert origin and isinstance(origin, str), "Origin must be a non empty string."
+    as_dict["origin"] = origin
+    return as_dict
+
+
+def _handle_as_dict(data: AsDict, origin: str) -> dict[str, Any]:
+    """Handle AsDict types."""
+    dict_copy = data.as_dict().copy()
+    as_dict: dict[str, Any] = {"dict": {}}
+    qt_type = _resolve_qt_type(data)
+
+    for key, value in dict_copy.items():
+        annotation = data.__class__.__annotations__[key]
+        child_type = get_args(annotation)[0] if get_origin(annotation) is Union else annotation
+        as_dict["dict"][key] = _data_to_dict(value, f"{origin}.{key}", child_type)
+
+    as_dict["qt_type"] = qt_type
+    assert origin and isinstance(origin, str), "Origin must be a non empty string."
+    as_dict["origin"] = origin
+    return as_dict
+
+
+def _data_to_dict(data: Any, origin: str, child_type: Type | None = None) -> dict[str, Any]:  # noqa: ANN401
+    """Convert the data to a dict.
+
+    This function converts various data types to a dictionary format suitable for Qt.
+
+    Args:
+        data: The data to convert
+        origin: The origin/label of the data to find validators
+        child_type: The type of the data if data is None
+
+    Returns:
+        A dictionary representation of the data
+    """
+    # Handle None values first
     if data is None:
-        # assert child_type is not None, "Child type must be set for None values."
         if child_type is not None:
             return {"value": None, "qt_type": resolve_type(child_type)}
         return {"value": None, "qt_type": "NoneType"}
+
+    # Handle enums
+    if isinstance(data, (Enum, aenum.Enum)):
+        return _handle_enum(data)
+
+    # Handle date types
+    if isinstance(data, (date, Dob)):
+        return _handle_date(data)
+
+    # Handle dictionaries
+    if isinstance(data, dict):
+        return _handle_dict(data, origin)
+
+    # Handle AsDict objects
+    if isinstance(data, AsDict):
+        return _handle_as_dict(data, origin)
+
+    # Handle primitive types
+    if isinstance(data, (int, float, str, bool, datetime)):
+        return {"value": data, "qt_type": _resolve_qt_type(data)}
+
+    # Handle lists
+    if isinstance(data, list):
+        return {
+            "value": [_data_to_dict(d, origin=f"list.{_resolve_qt_type(d)}") for d in data],
+            "qt_type": "list",
+        }
+
+    # If we get here, we don't know how to handle this type
     err = f"Invalid data type for table: {type(data)}"
     logging.error(err)
     raise ValueError(err)
