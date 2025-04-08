@@ -56,14 +56,29 @@ ApplicationWindow {
                     }
                 }
 
+                // Either load the patient info button or the create patient button
+                // depending whether a patient is loaded or not
                 Button {
                     id: patientTableButton
 
+                    visible: patientDataModel.is_loaded
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     text: translate.phrase("k_p_patient_data")
                     onClicked: {
                         patientLoader.source = "PatientTable.qml";
+                    }
+                }
+
+                Button {
+                    id: createPatientButton
+
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    visible: !patientDataModel.is_loaded
+                    text: translate.tr("k_create_patient")
+                    onClicked: {
+                        patientLoader.source = "CreatePatient.qml";
                     }
                 }
 
@@ -74,9 +89,7 @@ ApplicationWindow {
                     Layout.fillHeight: true
                     text: translate.phrase("k_p_graph")
                     onClicked: {
-                        patientLoader.setSource("RadarCanvas.qml", {
-                            "values": [1, 1.2, 0.8]
-                        });
+                        patientLoader.source = "Graph.qml";
                     }
                 }
 
@@ -138,6 +151,16 @@ ApplicationWindow {
             mainBridge.save_file(saveDialog.selectedFile);
         }
         fileMode: FileDialog.SaveFile
+    }
+
+    SelectLanguage {
+        id: selectLanguageButton
+
+        objectName: "selectLanguageButton"
+        anchors.right: parent.right
+        anchors.top: parent.top
+        width: 50
+        height: 50
     }
 
     menuBar: MenuBar {
@@ -222,17 +245,6 @@ ApplicationWindow {
 
         }
 
-    }
-
-    SelectLanguage {
-        id: selectLanguageButton
-        objectName: "selectLanguageButton"
-
-        anchors.right: parent.right
-        anchors.top: parent.top
-
-        width: 50
-        height: 50
     }
 
 }
