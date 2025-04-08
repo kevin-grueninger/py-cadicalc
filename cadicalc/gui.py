@@ -733,6 +733,8 @@ class LogModel(Bridge, QAbstractListModel):
 class TranslationBridge(Bridge, QObject):
     """The bridge for translating text."""
 
+    languageChanged = Signal()
+
     def __init__(
         self, /, parent: QObject | NoneType = None, *, objectName: str | NoneType = None
     ) -> NoneType:
@@ -754,6 +756,11 @@ class TranslationBridge(Bridge, QObject):
     def phrase(self, key: str) -> str:
         """Return the phrase."""
         return translate.translate_phrase(f"{key}")
+
+    @Slot(str, result=str)  # type: ignore
+    def tooltip(self, key: str) -> str:
+        """Return the tooltip."""
+        return translate.translate_tooltip(f"{key}")
 
     @Slot(str)  # type: ignore
     def setLanguage(self, language: str) -> None:
