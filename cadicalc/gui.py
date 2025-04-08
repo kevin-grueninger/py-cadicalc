@@ -31,7 +31,6 @@ from . import file, logic, parameters, patient, resource, translate, util
 from .medical_data import (
     Dob,
 )
-from .parameters import Parameters
 from .patient import Patient
 from .util import (
     AsDict,
@@ -383,6 +382,48 @@ class PatientDataModel(Bridge, QAbstractListModel):
                 )
         return graph_data
 
+    @Slot(list, result=dict)  # type: ignore
+    def get_graph_data(self, keys: list[str]) -> list[dict]:
+        """Map the keys to the graph data."""
+        if self._patient is None:
+            raise ValueError("No patient data loaded.")
+
+        with resource.ResourceManager.instance() as rm:
+            clinical_data: dict = rm["data/clinical_data"]  # type: ignore
+            if clinical_data is None:
+                raise ValueError("No clinical data loaded.")
+        limits = {}
+        for key in keys:
+            if (k := util.parameter_to_key_map(key, "clinical_data")) is None:
+                limits[key] = {}
+            else:
+                limits[key] = clinical_data[k]
+
+        graph_data = []
+        for key, lim in limits.items():
+            if key == "age":
+                value = self._patient.age()
+            else:
+                value = getattr(self._patient.parameters, key)
+            if value is not None:
+                lower = lim.get("lower")
+                upper = lim.get("upper")
+                median = lim.get("median")
+                graph_data.append(
+                    {
+                        "param": key,
+                        "lowerValue": 0,
+                        "upperValue": 1,
+                        "currentValue": value,
+                        "medianValue": median,
+                        "actualLowerValue": lower,
+                        "actualUpperValue": upper,
+                        "actualCurrentValue": value,
+                        "actualMedianValue": median,
+                    }
+                )
+        return graph_data
+
     def reset(self) -> None:
         """Reset the model."""
         self.beginResetModel()
@@ -584,6 +625,33 @@ class MainBridge(Bridge, QObject):
                 }
                 for rule in rules
             ]  # type: ignore
+
+    @Slot(result="QVariantList")  # type: ignore
+    def get_bcn_bio_keys(self) -> list[str]:
+        return util.get_bcn_bio_keys()
+
+    @Slot(result="QVariantList")  # type: ignore
+    def get_hazard_ratio_keys(self) -> list[str]:
+        return util.get_hazard_ratio_keys()
+
+    @Slot(result="QVariantList")  # type: ignore
+    def get_clinical_data_keys(self) -> list[str]:
+        return util.get_clinical_data_keys()
+
+    @Slot(result="QVariantList")  # type: ignore
+    def get_chads_vasc_keys(self) -> list[str]:
+        return util.get_chads_vasc_keys()
+
+    @Slot(result="QVariantList")  # type: ignore
+    def get_smart_keys(self) -> list[str]:
+        return util.get_smart_keys()
+
+    @Slot(result="QVariantList")  # type: ignore
+    def get_patient_keys(self) -> list[str]:
+        keys = list(parameters.Parameters.__dataclass_fields__.keys())
+        keys.remove("dob")
+        keys.append("age")
+        return keys
 
 
 class TopbarBridge(Bridge, QObject):
