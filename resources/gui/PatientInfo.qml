@@ -7,32 +7,21 @@ import QtQuick.Layouts 2.15
 Rectangle {
     id: patientInfo
 
-    property var patient: patientDataModel
     property alias loaderItem: patientLoader.item
-    property var score: patient.score
+    property var score: patientDataModel.score
+    property var graph_source: null
 
     function loadPatientData() {
-        if (patient.is_loaded) {
+        if (patientDataModel.is_loaded)
             patientLoader.sourceComponent = patientInfoComponent;
-            patientLoader.item.name = patient.name;
-            patientLoader.item.age = String(patient.get_field("age"));
-            patientLoader.item.gender = patient.get_field("sex");
-            patientLoader.item.dob = patient.dob;
-            patientLoader.item.weight = patient.get_field("weight") + " kg";
-        } else {
+        else
             patientLoader.sourceComponent = emptyPatientComponent;
-        }
     }
 
     Layout.fillWidth: true
     Layout.fillHeight: true
     Component.onCompleted: {
-        if (patient.is_loaded)
-            loadPatientData();
-
-    }
-    onVisibleChanged: {
-        if (visible && patient.is_loaded)
+        if (patientDataModel.is_loaded)
             loadPatientData();
 
     }
@@ -46,6 +35,7 @@ Rectangle {
         Loader {
             id: patientLoader
 
+            objectName: "patientLoader"
             sourceComponent: emptyPatientComponent
         }
 
@@ -56,135 +46,45 @@ Rectangle {
             loadPatientData();
         }
 
-        target: patient
+        target: patientDataModel
     }
 
     Component {
         // Displays patient info when a patient is loaded
         id: patientInfoComponent
 
-        Column {
-            //     id: patientName
-            //     text: translate.tr("k_name") + ": "
-            //     font.bold: true
-            // }
-            // Text {
-            //     id: patientAge
-            //     text: translate.tr("k_age") + ": "
-            // }
-            // Text {
-            //     id: patientGender
-            //     text: translate.tr("k_gender") + ": "
-            // }
-            // Text {
-            //     id: patientDob
-            //     text: translate.tr("k_dob") + ": "
-            // }
-            // Text {
-            //     id: patientWeight
-            //     text: translate.tr("k_weight") + ": "
-            // }
-
+        ColumnLayout {
             id: patientInfoColumn
-
-            property alias info_visibility: patientInfoColumn.visible
-            property alias name: patientName.text
-            property alias age: patientAge.text
-            property alias gender: patientGender.text
-            property alias dob: patientDob.text
-            property alias weight: patientWeight.text
 
             objectName: "patientInfoColumn"
             width: patientInfo.width
             height: 300
             spacing: 10
 
-            GridLayout {
-                columns: 2
+            PatientGeneralInfo {
+                patient: {
+                    "name": patientDataModel.name,
+                    "age": String(patientDataModel.get_field("age")),
+                    "gender": patientDataModel.get_field("sex"),
+                    "dob": patientDataModel.dob,
+                    "weight": patientDataModel.get_field("weight") + " kg"
+                }
                 width: parent.width / 3
-
-                Text {
-                    id: patientNameLabel
-
-                    text: translate.tr("k_name") + ": "
-                    font.bold: true
-                }
-
-                Text {
-                    id: patientName
-
-                    text: ""
-                }
-
-                Text {
-                    id: patientAgeLabel
-
-                    text: translate.tr("k_age") + ": "
-                    font.bold: true
-                }
-
-                Text {
-                    id: patientAge
-
-                    text: ""
-                }
-
-                Text {
-                    id: patientGenderLabel
-
-                    text: translate.tr("k_gender") + ": "
-                    font.bold: true
-                }
-
-                Text {
-                    id: patientGender
-
-                    text: ""
-                }
-
-                Text {
-                    id: patientDobLabel
-
-                    text: translate.tr("k_dob") + ": "
-                    font.bold: true
-                }
-
-                Text {
-                    id: patientDob
-
-                    text: ""
-                }
-
-                Text {
-                    id: patientWeightLabel
-
-                    text: translate.tr("k_weight") + ": "
-                    font.bold: true
-                }
-
-                Text {
-                    id: patientWeight
-
-                    text: ""
-                }
-
             }
-            // Text {
 
             GridLayout {
                 id: scoreButtons
 
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                anchors.left: parent.left
-                anchors.right: parent.right
+                Layout.alignment: Qt.AlignHCenter
                 columns: (parent.width > 400) ? 4 : 1
 
                 Button {
                     text: translate.phrase("k_button_calc_chadsvasc")
                     Layout.fillWidth: true
                     onClicked: {
-                        var scoreBridge = patient.calculate_chadsvasc();
+                        var scoreBridge = patientDataModel.calculate_chadsvasc();
                         patientInfo.score = scoreBridge;
                     }
                 }
@@ -196,7 +96,7 @@ Rectangle {
                     text: translate.phrase("k_button_calc_smart")
                     Layout.fillWidth: true
                     onClicked: {
-                        var scoreBridge = patient.calculate_smart();
+                        var scoreBridge = patientDataModel.calculate_smart();
                         patientInfo.score = scoreBridge;
                     }
                 }
@@ -213,7 +113,7 @@ Rectangle {
 
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                anchors.horizontalCenter: parent.horizontalCenter
+                Layout.alignment: Qt.AlignHCenter
                 visible: patientInfo.score != undefined
 
                 RowLayout {
@@ -244,28 +144,64 @@ Rectangle {
 
                 }
 
-                Loader {
-                    id: graphLoader
-
-                    width: parent.width
-                    height: implicitHeight
-                    sourceComponent: graphSelector
-                }
-
             }
 
             RowLayout {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                anchors.horizontalCenter: parent.horizontalCenter
+                Layout.alignment: Qt.AlignHCenter
                 visible: patientInfo.score != undefined
 
                 Button {
                     text: translate.phrase("k_p_clear_score")
                     Layout.fillWidth: true
                     onClicked: {
-                        patient.clear_score();
+                        patientDataModel.clear_score();
                     }
+                }
+
+            }
+
+            RowLayout {
+                id: graphButtons
+
+                Layout.fillWidth: true
+
+                Button {
+                    text: translate.tr("k_bar_graph")
+                    Layout.fillWidth: true
+                    onClicked: {
+                        graphLoader.sourceComponent = horizontalBarGraph;
+                    }
+                }
+
+                Button {
+                    text: translate.tr("k_radar_graph")
+                    Layout.fillWidth: true
+                    onClicked: {
+                        graphLoader.sourceComponent = radarCanvas;
+                    }
+                }
+
+            }
+
+            Rectangle {
+                // Layout.fillWidth: true
+                // Layout.fillHeight: true
+                // anchors.horizontalCenter: parent.horizontalCenter
+
+                id: graphContainer
+
+                // anchors.top: graphButtons.bottom
+                width: Math.min(parent.width, parent.height)
+                height: Math.min(parent.width, parent.height)
+
+                Loader {
+                    id: graphLoader
+
+                    anchors.fill: parent
+                    objectName: "graphLoader"
+                    sourceComponent: undefined
                 }
 
             }
@@ -324,8 +260,10 @@ Rectangle {
                 }
 
                 DropArea {
+                    objectName: "fileDropArea"
                     anchors.fill: parent
                     onDropped: function(drop) {
+                        console.log("Dropped: " + drop.text + " " + JSON.stringify(drop));
                         mainBridge.load_file(drop.text);
                     }
                 }
@@ -339,24 +277,32 @@ Rectangle {
     Component {
         id: horizontalBarGraph
 
-        ColumnLayout {
+        Column {
             id: barGraphContainer
 
-            property var graph_data: patient.get_bcn_bio_graph_data()
+            property var graph_data: patientDataModel.get_bcn_bio_graph_data()
 
+            anchors.fill: parent
             spacing: 10
 
             Repeater {
                 model: graph_data
 
-                delegate: RBarGraph {
-                    title: modelData.param
-                    minValue: modelData.actualLowerValue
-                    maxValue: modelData.actualUpperValue
-                    value: modelData.actualCurrentValue
-                    median: modelData.actualMedianValue
-                    errorLow: modelData.actualLowerValue
-                    errorHigh: modelData.actualUpperValue
+                delegate: Rectangle {
+                    width: parent.width
+                    height: 100
+
+                    RBarGraph {
+                        // errorLow: modelData.actualLowerValue
+                        // errorHigh: modelData.actualUpperValue
+
+                        title: modelData.param
+                        minValue: modelData.actualLowerValue
+                        maxValue: modelData.actualUpperValue
+                        value: modelData.actualCurrentValue
+                        median: modelData.actualMedianValue
+                    }
+
                 }
 
             }
@@ -371,9 +317,9 @@ Rectangle {
     Component {
         id: radarCanvas
 
-        ColumnLayout {
+        Column {
             RadarCanvas {
-                values: patient.get_bcn_bio_graph_data().map((data) => {
+                values: patientDataModel.get_bcn_bio_graph_data().map((data) => {
                     data.currentValue = data.actualCurrentValue / data.actualUpperValue;
                     if (data.currentValue < 0)
                         return 0;
@@ -382,7 +328,16 @@ Rectangle {
                     else
                         return data.currentValue;
                 })
-                labels: patient.get_bcn_bio_graph_data().map((data) => {
+                medians: patientDataModel.get_bcn_bio_graph_data().map((data) => {
+                    data.medianValue = data.actualMedianValue / data.actualUpperValue;
+                    if (data.medianValue < 0)
+                        return 0;
+                    else if (data.medianValue > 1)
+                        return 1;
+                    else
+                        return data.medianValue;
+                })
+                labels: patientDataModel.get_bcn_bio_graph_data().map((data) => {
                     return data.param;
                 })
             }
@@ -394,7 +349,7 @@ Rectangle {
 
     }
 
-    Component {
+    component GraphSelector: Rectangle {
         id: graphSelector
 
         ColumnLayout {
@@ -427,7 +382,7 @@ Rectangle {
     }
 
     component ReturnButton: Button {
-        text: translate.phrase("k_return")
+        text: translate.tr("k_return")
         Layout.fillWidth: true
         onClicked: {
             patientLoader.sourceComponent = patientInfoComponent;
