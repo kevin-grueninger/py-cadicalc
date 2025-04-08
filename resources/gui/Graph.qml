@@ -1,20 +1,130 @@
 import Cadicalc 1.0
-import QtQuick 2.0
+import QtQuick 2.15
+import QtQuick.Controls 2.15
+import QtQuick.Layouts 2.15
 
 Rectangle {
-    property Component currentView: horizontalBarGraph
-    property var bcnBioGraphData: []
+    id: graphContainer
 
-    width: 800
-    height: 600
-    color: "lightgrey"
+    property var selected_parameters: []
 
-    Loader {
-        id: mainLoader
+    function getParameterData(keys) {
+        return patientDataModel.get_graph_data(keys);
+    }
 
+    RowLayout {
+        id: graphButtons
+
+        Layout.fillWidth: true
+
+        Button {
+            text: translate.tr("k_bar_graph")
+            Layout.fillWidth: true
+            onClicked: {
+                graphLoader.sourceComponent = horizontalBarGraph;
+            }
+        }
+
+        Button {
+            text: translate.tr("k_radar_graph")
+            Layout.fillWidth: true
+            onClicked: {
+                graphLoader.sourceComponent = radarCanvas;
+            }
+        }
+
+        Button {
+            text: translate.tr("k_gauge_graph")
+            Layout.fillWidth: true
+            onClicked: {
+                graphLoader.sourceComponent = gaugeCanvas;
+            }
+        }
+
+        Button {
+            text: translate.tr("k_select_parameters")
+            Layout.fillWidth: true
+            onClicked: {
+                selectParametersPopup.open();
+            }
+
+            Popup {
+                id: selectParametersPopup
+
+                modal: true
+                closePolicy: Popup.CloseOnPressOutside | Popup.CloseOnEscape
+                width: 400
+                height: 400
+
+                contentItem: ListView {
+                    id: selectParametersListView
+
+                    model: mainBridge.get_patient_keys()
+                    spacing: 5
+                    clip: true
+                    implicitHeight: contentHeight
+
+                    delegate: ItemDelegate {
+
+                        contentItem: CheckBox {
+                            id: checkBox
+
+                            text: modelData
+                            checked: selected_parameters.indexOf(modelData) !== -1
+                            onCheckedChanged: {
+                                console.log("Checkbox clicked: " + modelData + " checked: " + checked);
+                                if (checked) {
+                                    selected_parameters.push(modelData);
+                                } else {
+                                    var index = selected_parameters.indexOf(modelData);
+                                    if (index !== -1)
+                                        selected_parameters.splice(index, 1);
+
+                                }
+                            }
+                        }
+
+                    }
+
+                }
+
+            }
+
+        }
+
+    }
+
+    ListView {
+        model: graphContainer.selected_parameters
+        spacing: 5
+        clip: true
+        implicitHeight: contentHeight
+        width: parent.width / 4 - 10
+
+        delegate: ItemDelegate {
+
+            contentItem: Text {
+                text: modelData
+                font.pixelSize: 12
+                color: "black"
+            }
+
+        }
+
+    }
+
+    ScrollView {
         width: parent.width
-        height: parent.height
-        sourceComponent: currentView
+        height: parent.height - graphButtons.height - 10
+        anchors.top: graphButtons.bottom
+
+        Loader {
+            id: graphLoader
+
+            anchors.fill: parent
+            sourceComponent: undefined
+        }
+
     }
 
     Component {
@@ -23,19 +133,27 @@ Rectangle {
         Column {
             id: barGraphContainer
 
+            anchors.fill: parent
             spacing: 10
 
             Repeater {
-                model: bcnBioGraphData
+                model: getParameterData(graphContainer.selected_parameters)
 
-                delegate: HorizontalBarGraph {
-                    lowerValue: modelData.lowerValue
-                    upperValue: modelData.upperValue
-                    currentValue: modelData.currentValue
-                    barColor: "green"
-                    upperBarColor: "lightgreen"
-                    errorBarLow: modelData.medianValue
-                    errorBarHigh: modelData.medianValue
+                delegate: Rectangle {
+                    width: parent.width
+                    height: 100
+
+                    RBarGraph {
+                        // errorLow: modelData.actualLowerValue
+                        // errorHigh: modelData.actualUpperValue
+
+                        title: modelData.param
+                        minValue: modelData.actualLowerValue
+                        maxValue: modelData.actualUpperValue
+                        value: modelData.actualCurrentValue
+                        median: modelData.actualMedianValue
+                    }
+
                 }
 
             }
@@ -43,12 +161,76 @@ Rectangle {
         }
 
     }
-    
-    Connections {
-        target: patientDataModel
-        function onPatientLoaded() {
-            root.bcnBioGraphData = patientDataModel.get_bcn_bio_graph_data();
+
+    Component {
+        id: radarCanvas
+
+        Column {
+            width: parent.width
+            height: parent.height
+
+            RadarCanvas {
+                width: parent.width
+                height: parent.height
+                values: getParameterData(graphContainer.selected_parameters).map((data) => {
+                    data.currentValue = data.actualCurrentValue / data.actualUpperValue;
+                    if (data.currentValue < 0)
+                        return 0;
+                    else if (data.currentValue > 1)
+                        return 1;
+                    else
+                        return data.currentValue;
+                })
+                medians: getParameterData(graphContainer.selected_parameters).map((data) => {
+                    data.medianValue = data.actualMedianValue / data.actualUpperValue;
+                    if (data.medianValue < 0)
+                        return 0;
+                    else if (data.medianValue > 1)
+                        return 1;
+                    else
+                        return data.medianValue;
+                })
+                labels: getParameterData(graphContainer.selected_parameters).map((data) => {
+                    return data.param;
+                })
+            }
+
         }
+
+    }
+
+    Component {
+        id: gaugeCanvas
+
+        GridLayout {
+            width: parent.width
+            height: parent.height
+            columns: 4
+            rowSpacing: 10
+            columnSpacing: 10
+            Component.onCompleted: {
+                console.log("Selected parameters: " + JSON.stringify(getParameterData(graphContainer.selected_parameters)));
+            }
+
+            Repeater {
+                model: getParameterData(graphContainer.selected_parameters)
+
+                delegate: GaugeGraph {
+                    width: parent.width / 4 - 10
+                    height: parent.height / 2 - 10
+                    title: modelData.param
+                    minValue: modelData.actualLowerValue
+                    maxValue: modelData.actualUpperValue
+                    value: modelData.actualCurrentValue
+                    median: modelData.actualMedianValue
+                    errorLow: modelData.actualLowerValue
+                    errorHigh: modelData.actualUpperValue
+                }
+
+            }
+
+        }
+
     }
 
 }
