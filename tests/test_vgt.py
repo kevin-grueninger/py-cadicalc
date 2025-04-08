@@ -157,7 +157,6 @@ def test_change_language_button(app: App, capture_logs: list[Any], qtbot):
 @pytest.mark.gui
 def test_patient_info_component(app: App, capture_logs: list[Any], qtbot) -> None:
     """Test wether the patient info component loads and displays info correcntly."""
-
     # Ensure the root object is fully loaded
     root = app.engine.rootObjects()[0]
     qtbot.waitUntil(lambda: root is not None)

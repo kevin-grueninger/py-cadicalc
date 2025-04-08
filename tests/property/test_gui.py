@@ -1,13 +1,12 @@
 """Property based tests for GUI functions."""
 
+from dataclasses import dataclass
 from datetime import date
 from enum import Enum
 from typing import Any, Optional, Type
 
-from click import option
 import hypothesis.strategies as st
 from hypothesis import assume, given
-from dataclasses import dataclass
 
 from cadicalc import gui, util
 from cadicalc.country import Region
