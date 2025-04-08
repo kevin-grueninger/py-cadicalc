@@ -6,7 +6,18 @@ from dataclasses import Field, dataclass, field
 from datetime import date, datetime
 from enum import Enum
 from types import NoneType, UnionType
-from typing import Any, Generic, Literal, Optional, Self, TypeVar, Union, get_args, get_origin
+from typing import (
+    Any,
+    Generic,
+    Iterable,
+    Literal,
+    Optional,
+    Self,
+    TypeVar,
+    Union,
+    get_args,
+    get_origin,
+)
 
 import aenum
 import tomlkit
@@ -285,7 +296,6 @@ class Drug(AsDict):
     @staticmethod
     def from_toml(value: tomlkit.items.InlineTable | bool) -> "Drug":
         """Return the drug from a string."""
-
         if isinstance(value, bool):
             if value is False:
                 return Drug(None, None, None)
@@ -401,3 +411,399 @@ def get_optional_type(field_type: Union[type, UnionType]) -> Union[type, None]:
         if len(args) == 2 and type(None) in args:
             return args[0] if args[1] is type(None) else args[1]
     return None
+
+
+# Key mapping dictionaries for different data sources
+HAZARD_RATIO_KEY_MAP = {
+    "age": "age",
+    "female_gender": "female",
+    "bmi": "bmi",
+    "nyha_stage": "nyha",
+    "lvev": "lvef",
+    "lvev_45": "lvef",
+    "ischemic_etiology": "coronary_heart_disease",
+    "systolic_blood_pressure": "blood_pressure",
+    "heart_rate": None,  # Not available in parameters
+    "diabetis_mellitus": "diabetis_mellitus",
+    "atrial_fibrillation": "atrial_fibrillation",
+    "hypertension": "arterial_hypertension",
+    "sodium": "sodium",
+    "copd": "chronic_lung_disease",
+    "egfr": "egfr",
+    "hemoglobin": "hemoglobin",
+    "iron_deficiency": None,  # Not available in parameters
+    "acei_arb": "ace_inhibitor",  # or angiotensin_receptor_blocker
+    "beta_blocker": "beta_blocker",
+    "statins": "statins",
+    "loop_diuretics_dose_1": "diuretics",
+    "loop_diuretics_dose_2": "diuretics",
+    "spironolactone": "mineralocorticoid_receptor_antagonist",
+    "crt": "cardiac_device_implantation",
+    "icd": "cardiac_device_implantation",
+    "cystatin_c": "cystatin_c",
+    "hs_ctnt": "troponin_t_hs_ctnt",
+    "st2": "st2",
+    "nt_pro_bnp": "nt_probnp",
+}
+
+BCN_BIO_KEY_MAP = {
+    "age": "age",
+    "female": "female",
+    "nyha": "nyha",
+    "ejection fraction": "lvef",
+    "furosemide": "diuretics",
+    "statins": "statins",
+    "sodium": "sodium",
+    "egfr": "egfr",
+    "hemoglobin": "hemoglobin",
+    "acei/arb": "ace_inhibitor",  # or angiotensin_receptor_blocker
+    "betablocker": "beta_blocker",
+    "log hf duration": "time_since_first_event",
+    "diabetes mellitus": "diabetis_mellitus",
+    "hospitalization prev year": None,  # Derived from other data
+    "mra": "mineralocorticoid_receptor_antagonist",
+    "icd": "cardiac_device_implantation",
+    "crt": "cardiac_device_implantation",
+    "arni": "sacubitril_valsartan",
+    "log ntprobnp": "nt_probnp",
+    "log hsctnt": "troponin_t_hs_ctnt",
+    "st2 div 10": "st2",
+    "sglt2i": "sglt_inhibitor",
+}
+
+CLINICAL_DATA_KEY_MAP = {
+    "age_years": "age",
+    "female": "female",
+    "lvef": "lvef",
+    "egfr_ml_min": "egfr",
+    "bmi": "bmi",
+    "nyha_functional_class": "nyha",
+    "hypertension": "arterial_hypertension",
+    "diabetes_mellitus": "diabetis_mellitus",
+    "atrial_fibrillation": "atrial_fibrillation",
+    "sodium_mmol_l": "sodium",
+    "hemoglobin_g_dl": "hemoglobin",
+    "nt_probnp_ng_l": "nt_probnp",
+    "hs_ctn_t_ng_l": "troponin_t_hs_ctnt",
+    "hs_st2_ng_l": "st2",
+}
+
+
+def parameter_to_key_map(
+    key: str, key_map: Literal["hazard_ratios", "bcn_bio", "clinical_data"]
+) -> str | None:
+    """Convert a parameter key to a resource key, for this we need to invert the keymaps."""
+
+    def _invert(x: dict[str, str]) -> dict[str, str]:
+        return {v: k for k, v in x.items()}
+
+    match key_map:
+        case "hazard_ratios":
+            return _invert(HAZARD_RATIO_KEY_MAP).get(key)
+        case "bcn_bio":
+            return _invert(BCN_BIO_KEY_MAP).get(key)
+        case "clinical_data":
+            return _invert(CLINICAL_DATA_KEY_MAP).get(key)
+        case _:
+            raise ValueError(f"Unknown key map: {key_map}")
+
+
+def translate_resource_key(
+    key: str, source: Literal["hazard_ratios", "bcn_bio", "clinical_data"]
+) -> str | None:
+    """Translate a key from a resource file to the parameter name.
+
+    Args:
+        key: The key to translate
+        source: The source file type ('hazard_ratios', 'bcn_bio', or 'clinical_data')
+
+    Returns:
+        The translated key name or None if no mapping exists
+    """
+    key_map = {
+        "hazard_ratios": HAZARD_RATIO_KEY_MAP,
+        "bcn_bio": BCN_BIO_KEY_MAP,
+        "clinical_data": CLINICAL_DATA_KEY_MAP,
+    }
+    return key_map.get(source, {}).get(key)
+
+
+def extract_parameters_for_score(
+    params: dict, score_type: Literal["chads_vasc", "bcn_bio", "smart"]
+) -> dict:
+    """Extract and convert parameters needed for a specific score calculation.
+
+    Args:
+        params: Dictionary containing patient parameters
+        score_type: Type of score ('chads_vasc', 'bcn_bio', or 'smart')
+
+    Returns:
+        Dictionary containing only the needed parameters with converted values
+    """
+    from .medical_data import Sex
+
+    if score_type == "chads_vasc":
+        return {
+            "congestive_heart_failure": params.get("heart_insufficiency", False),
+            "arterial_hypertension": params.get("arterial_hypertension", False),
+            "age": params.get("age", 0),
+            "diabetis_mellitus": params.get("diabetis_mellitus", False),
+            "stroke": params.get("stroke", False),
+            "vascular_disease": any(
+                [
+                    params.get("coronary_heart_disease", False),
+                    params.get("myokardial_infarction", False),
+                    params.get("pavk", False),
+                ]
+            ),
+            "sex": params.get("sex"),
+        }
+    elif score_type == "bcn_bio":
+        return {
+            "age": params.get("age", 0),
+            "female": params.get("sex") == Sex.Female,
+            "nyha": params.get("heart_insufficiency", {}).get("nyha_stage", 1),
+            "lvef": params.get("lvef", 0),
+            "furosemide/torasemide": bool(params.get("diuretics")),
+            "statin treatment": bool(params.get("statins")),
+            "sodium": params.get("sodium", 0),
+            "egfr": params.get("egfr", 0),
+            "hemoglobin": params.get("hemoglobin", 0),
+            "acei/arb": bool(
+                params.get("ace_inhibitor") or params.get("angiotensin_receptor_blocker")
+            ),
+            "beta blocker treatment": bool(params.get("beta_blocker")),
+            "hf duration": params.get("time_since_first_event", 0),
+            "diabetes mellitus": params.get("diabetis_mellitus", False),
+            "no. hospitalizations": 0,  # Default value as not directly available
+            "mra": bool(params.get("mineralocorticoid_receptor_antagonist")),
+            "icd": bool(params.get("cardiac_device_implantation")),
+            "crt": bool(params.get("cardiac_device_implantation")),
+            "arni": bool(params.get("sacubitril_valsartan")),
+            "sglt2i": bool(params.get("sglt_inhibitor")),
+            "ntprobnp": params.get("nt_probnp", 0),
+            "hs-ctnt": params.get("troponin_t_hs_ctnt", 0),
+            "st2": params.get("st2", 0),
+        }
+    elif score_type == "smart":
+        return {
+            "age": params.get("age", 0),
+            "male": params.get("sex") == Sex.Male,
+            "smoking": params.get("smoking_status", False),
+            "diabetes mellitus": params.get("diabetis_mellitus", False),
+            "systolic bp": params.get("blood_pressure", {}).get("systolic", 0),
+            "coronary heart disease": params.get("coronary_heart_disease", False),
+            "cerebrovascular disease": bool(params.get("stroke") or params.get("tia")),
+            "peripheral arterial disease": params.get("pavk", False),
+            "abdominal aortic aneurysm": params.get("abdominal_aortic_aneurysm", False),
+            "hf duration": params.get("time_since_first_event", 0),
+            "hdl cholesterol": params.get("cholesterol", {}).get("hdl", 0),
+            "total cholesterol": params.get("cholesterol", {}).get("total", 0),
+            "egfr": params.get("egfr", 0),
+            "hs-crp": params.get("hs_crp", 1),  # Default to 1 to avoid division by zero
+            "antithrombotic": bool(params.get("antiplatelet_therapy")),
+        }
+    else:
+        raise ValueError(f"Unknown score type: {score_type}")
+
+
+def parse_radar_graph_config(graph_config: dict, parameter_data: dict) -> list[dict]:
+    """Parse radar graph configuration and return normalized data.
+
+    Args:
+        graph_config: Graph configuration from JSON
+        parameter_data: Data containing the parameter values
+
+    Returns:
+        List of dictionaries containing the graph data for each parameter
+    """
+    result = []
+    range_config = graph_config.get("range", {})
+    min_val = range_config.get("min", 0)
+    max_val = range_config.get("max", 1)
+
+    for param in graph_config.get("parameters", []):
+        value = parameter_data.get(param)
+        if value is not None:
+            # Normalize value between min and max
+            norm_value = (value - min_val) / (max_val - min_val)
+            # Clamp between 0 and 1
+            norm_value = max(0, min(1, norm_value))
+
+            # Using a fixed median for now as it's not provided in the config
+            median = (min_val + max_val) / 2
+            norm_median = 0.5  # (median - min_val) / (max_val - min_val)
+
+            result.append(
+                {
+                    "param": param,
+                    "lowerValue": 0,
+                    "upperValue": 1,
+                    "currentValue": norm_value,
+                    "medianValue": norm_median,
+                    "actualLowerValue": min_val,
+                    "actualUpperValue": max_val,
+                    "actualCurrentValue": value,
+                    "actualMedianValue": median,
+                }
+            )
+
+    return result
+
+
+class Matrix:
+    """Matrix in row-major order."""
+
+    _data: list[float]
+    _rows: int
+    _cols: int
+
+    def __init__(self, data: list[float], rows: int, cols: int):
+        assert len(data) == rows * cols
+        self._data = data
+        self._rows = rows
+        self._cols = cols
+
+    @staticmethod
+    def from_dims(rows: int, cols: int) -> "Matrix":
+        """Create a matrix with zeros of the given dimensions."""
+        return Matrix([0] * (rows * cols), rows, cols)
+
+    def __getitem__(self, key: tuple[int | slice, int | slice]) -> list[float] | float:
+        row, col = key
+        if isinstance(row, slice) or isinstance(col, slice):
+            rows = range(*row.indices(self._rows)) if isinstance(row, slice) else [row]
+            cols = range(*col.indices(self._cols)) if isinstance(col, slice) else [col]
+            return [self._data[r * self._cols + c] for r in rows for c in cols]
+        if not (0 <= row < self._rows) or not (0 <= col < self._cols):
+            raise IndexError("Matrix index out of range")
+        return self._data[row * self._cols + col]
+
+    def __setitem__(self, key: tuple[int | slice, int | slice], value: float | list[float] | range):
+        row, col = key
+        if isinstance(value, range):
+            value = list(value)
+        if isinstance(row, slice) or isinstance(col, slice):
+            rows = range(*row.indices(self._rows)) if isinstance(row, slice) else [row]
+            cols = range(*col.indices(self._cols)) if isinstance(col, slice) else [col]
+            if isinstance(value, list):
+                assert len(value) == len(rows) * len(cols)
+                for idx, (r, c) in enumerate((r, c) for r in rows for c in cols):
+                    self._data[r * self._cols + c] = value[idx]
+            else:
+                for r in rows:
+                    for c in cols:
+                        self._data[r * self._cols + c] = value
+        else:
+            rows = [row]
+            cols = [col]
+            if isinstance(value, list):
+                for idx, (r, c) in enumerate((r, c) for r in rows for c in cols):
+                    self._data[r * self._cols + c] = value[idx]
+            else:
+                self._data[row * self._cols + col] = value
+
+    def rows(self) -> int:
+        """Return the number of rows in the matrix."""
+        return self._rows
+
+    def cols(self) -> int:
+        """Return the number of columns in the matrix."""
+        return self._cols
+
+    def row(self, index: int) -> list[float]:
+        """Return the indexed row of the matrix."""
+        return self._data[index * self._cols : (index + 1) * self._cols]
+
+    def col(self, index: int) -> list[float]:
+        """Return the indexed column of the matrix."""
+        return [self._data[i * self._cols + index] for i in range(self._rows)]
+
+    def __str__(self) -> str:
+        return "\n".join(str(self.row(i)) for i in range(self._rows))
+
+
+def _word_distance(a: str, b: str) -> int:
+    """Calculate the damerau-levenstein distance between two words."""
+    D = Matrix.from_dims(len(a) + 1, len(b) + 1)
+    D[0, 0] = 0
+    D[0, 1:] = range(1, len(b) + 1)
+    D[1:, 0] = range(1, len(a) + 1)
+
+    for i in range(1, len(a) + 1):
+        for j in range(1, len(b) + 1):
+            cost = 0 if a[i - 1] == b[j - 1] else 1
+            D[i, j] = min(
+                D[i - 1, j] + 1,  # type: ignore
+                D[i, j - 1] + 1,  # type: ignore
+                D[i - 1, j - 1] + cost,  # type: ignore
+            )
+            if i > 1 and j > 1 and a[i - 1] == b[j - 2] and a[i - 2] == b[j - 1]:
+                D[i, j] = min(D[i, j], D[i - 2, j - 2] + cost)  # type: ignore
+    return D[len(a) - 1, len(b) - 1]  # type: ignore
+
+
+def fuzzy_match(
+    input: str, db: Iterable[str], threshold: float = 0.6, best_n: int = 1
+) -> str | list[str] | None:
+    """Fuzzy match a string against a list of strings.
+
+    Args:
+        input: The string to match
+        db: The list of strings to match against
+        threshold: The similarity threshold for a match
+        best_n: Return the best n matches, return single value if n=1
+
+    Returns:
+        The matched string or None if no match is found
+    """
+    if best_n > 1:
+        best_matches = []
+    best_match = None
+    best_score = float("inf")
+    for item in db:
+        score = _word_distance(input, item)
+        if score < best_score:
+            best_match = item
+            best_score = score
+        if best_n > 1:
+            best_matches.append((item, score))  # type: ignore
+    if best_n > 1:
+        return sorted(best_matches, key=lambda x: x[1])[:best_n]  # type: ignore
+    return best_match if best_score <= threshold else None
+
+
+def get_bcn_bio_keys() -> list[str]:
+    """Return the keys for the BCN-BIO score."""
+    return list(BCN_BIO_KEY_MAP.keys())
+
+
+def get_hazard_ratio_keys() -> list[str]:
+    """Return the keys for the Hazard Ratios."""
+    return list(HAZARD_RATIO_KEY_MAP.keys())
+
+
+def get_clinical_data_keys() -> list[str]:
+    """Return the keys for the clinical data."""
+    return list(CLINICAL_DATA_KEY_MAP.keys())
+
+
+def get_chads_vasc_keys() -> list[str]:
+    """Return the keys for the CHADS-VASC score."""
+    return [
+        "congestive_heart_failure",
+        "arterial_hypertension",
+        "age",
+        "diabetis_mellitus",
+        "stroke",
+        "vascular_disease",
+        "age",
+        "sex",
+    ]
+
+
+def get_smart_keys() -> list[str]:
+    """Return the keys for the SMART score."""
+    return [
+        # TODO: Add the keys for the SMART score
+    ]
