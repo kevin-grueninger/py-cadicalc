@@ -111,11 +111,13 @@ class Patient:
             "sglt2i": (dosage := self.parameters.sglt_inhibitor.dosage) is not None
             and dosage.amount > 0,
             "hf duration": self.parameters.time_since_first_event,
-            "ntprobnp": math.log(self.parameters.nt_probnp),
+            "ntprobnp": math.log(self.parameters.nt_probnp)
+            if self.parameters.nt_probnp > 0
+            else None,
             "hs-ctnt": None,
             "st2": self.parameters.st2,
-            "arni": (dosgae := self.parameters.angiotensin_receptor_blocker.dosage) is not None
-            and dosgae.amount > 0,
+            "arni": (dosage := self.parameters.angiotensin_receptor_blocker.dosage) is not None
+            and dosage.amount > 0,
         }
 
     def get_smart_params(self) -> dict:
@@ -139,7 +141,7 @@ class Patient:
             "egfr": self.parameters.egfr,
             "hs-crp": self.parameters.hs_crp,
             "antithrombotic": any(
-                len(x) > 0 for x in self.parameters.antiplatelet_therapy.as_value_list()
+                self.parameters.antiplatelet_therapy.as_value_list()
             ),  # TODO antiplatelet?
         }
 
@@ -154,6 +156,30 @@ class Patient:
             "vascular_disease": self.parameters.embolic_vascular_occlusion is not None,
             "sex": self.parameters.sex,
         }
+
+    def translate_parameter(self, parameter: str) -> int | float | str | bool:
+        """For the given single parameter, return the fitting parameter data.
+
+        Args:
+            parameter: The parameter to translate.
+
+        Returns:
+            The parameter value.
+
+        Raises:
+            ValueError: If the parameter is not found.
+        """
+        parameter_mapping = {
+            **self.parameters.__dataclass_fields__,
+            **self.get_chads_vasc_params(),
+            **self.get_bcn_bio_params(),
+            **self.get_smart_params(),
+            **self.get_smart_reach_params(),
+        }
+        if parameter not in parameter_mapping:
+            raise ValueError(f"Parameter {parameter} not found in translate_parameter method.")
+        param = parameter_mapping[parameter]
+        return param
 
     def as_toml(self) -> tomlkit.TOMLDocument:
         """Return the patient as a string for toml serialization."""
