@@ -33,84 +33,80 @@ RowLayout {
     Layout.fillWidth: true
     Layout.fillHeight: true
 
-    Loader {
-        id: bcnLoader
+    Button {
+        id: bcnBioButton
 
+        text: translate.phrase("k_button_calc_bcnbio")
         Layout.fillWidth: true
         Layout.fillHeight: true
         Layout.alignment: Qt.AlignTop
-        sourceComponent: bcnBioButton
-    }
-
-    Component {
-        id: bcnBioButton
-
-        Button {
-            text: translate.tr("k_button_settings_bcnbio")
-            onClicked: {
-                bcnLoader.sourceComponent = calcBcnBio;
-            }
+        onClicked: {
+            bcnBioPopup.open();
         }
 
-    }
+        Popup {
+            id: bcnBioPopup
 
-    Component {
-        id: calcBcnBio
-
-        ColumnLayout {
             property bool selected: false
 
-            Row {
-                Button {
-                    text: translate.phrase("k_button_calc_bcnbio")
-                    onClicked: {
-                        var scoreBridge = patient.calculate_bcnbio(select_model(marker1, marker2, marker3));
-                        patientInfo.score = scoreBridge;
-                    }
-                }
-
-                Button {
-                    text: translate.phrase("k_button_close")
-                    onClicked: {
-                        bcnLoader.sourceComponent = bcnBioButton;
-                    }
-                }
-
+            width: 200
+            height: 100
+            modal: true
+            focus: true
+            x: bcnBioButton.x
+            y: bcnBioButton.y + bcnBioButton.height
+            closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
+            onClosed: {
+                var scoreBridge = patientDataModel.calculate_bcnbio(select_model(marker1, marker2, marker3));
+                patientInfo.score = scoreBridge;
+                bcnBioPopup.close();
             }
 
-            RowLayout {
-                CheckBox {
-                    id: marker1
+            ColumnLayout {
+                anchors.fill: parent
 
-                    text: "NT-proBNP"
-                    onClicked: {
-                        model.text = "Model " + select_model(marker1, marker2, marker3);
+                RowLayout {
+                    Layout.alignment: Qt.AlignHCenter
+
+                    CheckBox {
+                        id: marker1
+
+                        text: "NT-proBNP"
+                        onClicked: {
+                            model.text = "Model " + select_model(marker1, marker2, marker3);
+                        }
                     }
+
+                    CheckBox {
+                        id: marker2
+
+                        text: "hs-cTnT"
+                        onClicked: {
+                            model.text = "Model " + select_model(marker1, marker2, marker3);
+                        }
+                    }
+
+                    CheckBox {
+                        id: marker3
+
+                        text: "ST2"
+                        onClicked: {
+                            model.text = "Model " + select_model(marker1, marker2, marker3);
+                        }
+                    }
+
                 }
 
-                CheckBox {
-                    id: marker2
+                RowLayout {
+                    Layout.alignment: Qt.AlignHCenter
 
-                    text: "hs-cTnT"
-                    onClicked: {
-                        model.text = "Model " + select_model(marker1, marker2, marker3);
+                    Text {
+                        id: model
+
+                        font.bold: true
+                        text: "Model " + select_model(marker1, marker2, marker3)
                     }
-                }
 
-                CheckBox {
-                    id: marker3
-
-                    text: "ST2"
-                    onClicked: {
-                        model.text = "Model " + select_model(marker1, marker2, marker3);
-                    }
-                }
-
-                Text {
-                    id: model
-
-                    font.bold: true
-                    text: "Model " + select_model(marker1, marker2, marker3)
                 }
 
             }
