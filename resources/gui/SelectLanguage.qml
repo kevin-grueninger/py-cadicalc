@@ -7,7 +7,6 @@ Rectangle {
     id: selectLanguageButton
 
     property var languages: ["de-de", "en-gb"]
-    property var language_flags: ["\ud83c\udde9\ud83c\uddea", "\ud83c\uddec\ud83c\uddea"]
 
     function getCurrentIndex() {
         for (var i = 0; i < languages.length; i++) {
@@ -84,6 +83,14 @@ Rectangle {
         source: "../images/" + languages[languageButton.currentIndex] + ".svg"
         anchors.fill: parent
         fillMode: Image.PreserveAspectFit
+    }
+
+    ToolTip {
+        id: languageTooltip
+
+        text: translate.tooltip("k_t_select_language")
+        visible: languageButton.hovered
+        parent: languageButton
     }
 
 }
