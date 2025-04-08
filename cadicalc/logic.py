@@ -139,7 +139,7 @@ def chads_vasc(params: dict) -> Score:
             return Score(score, Score.Grade.LOW)
         case 1:
             return Score(score, Score.Grade.INTERMEDIATE)
-        case 2, 3, 4, 5, _:
+        case _ if 2 <= score <= 9:
             return Score(score, Score.Grade.HIGH)
         case _:
             raise ValueError("Invalid score")
