@@ -248,13 +248,13 @@ class PatientDataModel(Bridge, QAbstractListModel):
         """Qml prop for the patient's name."""
         return self.patient_props.name()  # type: ignore
 
-    @Property(str)  # type: ignore
+    @Property(str, notify=dataChanged)  # type: ignore
     def dob(self) -> str:
         """Qml prop for the patient's name."""
         _date: date = self.patient_props.dob()  # type: ignore
         return str(_date)
 
-    @Property(bool)  # type: ignore
+    @Property(bool, notify=patientLoaded)  # type: ignore
     def is_loaded(self) -> bool:
         """Return whether the model has patient data."""
         return self._patient is not None
