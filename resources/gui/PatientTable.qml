@@ -42,9 +42,7 @@ Rectangle {
         Column {
             width: parent.width
             height: parent.height
-            
-            
-        anchors.horizontalCenter: parent.horizontalCenter
+            anchors.horizontalCenter: parent.horizontalCenter
             
             
 
