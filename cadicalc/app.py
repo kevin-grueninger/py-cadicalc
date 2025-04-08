@@ -1,4 +1,5 @@
 import logging
+import os
 import sys
 from typing import Any, Self
 
@@ -30,8 +31,6 @@ def setup_logging_handler() -> tuple[list[tuple[str, str]], gui.LogModel, ListHa
     log_list: list[tuple[str, str]] = []
     log_model = gui.LogModel(log_list)
     list_handler = ListHandler(log_list, log_model)
-    formatter = logging.Formatter("[%(asctime)s][%(levelname)s] %(message)s")
-    list_handler.setFormatter(formatter)
     logging.getLogger().addHandler(list_handler)
     return log_list, log_model, list_handler
 
@@ -71,6 +70,26 @@ class App:
             .then(resource.later_load_file)
             .then(ujson.loads),
         )
+
+        # TODO remove this later
+        # load the graph data
+        for graph_file in os.walk("resources/data/graphs"):
+            for graph in graph_file[2]:
+                if graph.endswith(".json"):
+                    name = graph.split(".")[0]
+                    rm.add_later(
+                        f"data/graphs/{name}",
+                        resource.Then(lambda: f"resources/data/graphs/{graph}")
+                        .then(resource.later_load_file)
+                        .then(ujson.loads),
+                    )
+
+        # rm.add_later(
+        #     "data/graphs/radar_clinical",
+        #     resource.Then(lambda: "resources/data/graphs/radar_clinical.json")
+        #     .then(resource.later_load_file)
+        #     .then(ujson.loads),
+        # )
 
         # Register Validators
         # rm.add_resource(key="data/validators", resource={})  # type: ignore
