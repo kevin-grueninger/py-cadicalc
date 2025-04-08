@@ -51,12 +51,20 @@ def ensure_config(
 def main() -> None:
     """Main entry point for cadicalc."""
     # set up logging
-    logging.basicConfig(level=logging.DEBUG)
+    logging.basicConfig(
+        level=logging.DEBUG,
+    )
 
     logger = logging.getLogger()
     logger.setLevel(logging.DEBUG)
     # set logger format
-    formatter = logging.Formatter("[%(asctime)s][%(levelname)s] %(message)s")
+    # if we are in debug mode, we want to see the filename and line number
+    if logger.level == logging.DEBUG:
+        formatter = logging.Formatter(
+            "[%(asctime)s][%(levelname)s][%(filename)s:%(lineno)d] %(message)s"
+        )
+    else:  # otherwise, we just want the message
+        formatter = logging.Formatter("[%(asctime)s][%(levelname)s] %(message)s")
     for handler in logger.handlers:
         handler.setFormatter(formatter)
 
