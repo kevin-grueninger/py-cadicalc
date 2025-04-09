@@ -47,8 +47,6 @@ Rectangle {
                     model: patientDataModel
 
                     Text {
-                        // font.pointSize: 14
-
                         id: nameText
 
                         Layout.column: 0

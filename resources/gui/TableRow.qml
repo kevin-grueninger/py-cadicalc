@@ -238,60 +238,13 @@ Rectangle {
     Component {
         id: antiplateletTherapyComponent
 
-        Grid {
-            columns: 2
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            spacing: 5
+        AntiplateletTherapy {
+            dict: valueLoader.value.dict
+            editable: tableRow.editable
             Component.onCompleted: {
                 tableRow.height = 100;
             }
-
-            Text {
-                text: translate.phrase("k_p_aspirin_dual_antiplatelet")
-                font.bold: true
-            }
-
-            TextField {
-                Layout.fillWidth: true
-                text: valueLoader.value.dict.aspirin_plus_dual_antiplatelet.value
-                readOnly: !tableRow.editable
-            }
-
-            Text {
-                text: translate.phrase("k_p_aspirin_low_dose_doac")
-                font.bold: true
-            }
-
-            TextField {
-                Layout.fillWidth: true
-                text: valueLoader.value.dict.aspirin_plus_low_dose_doac.value
-                readOnly: !tableRow.editable
-            }
-
-            Text {
-                text: translate.phrase("k_p_aspiring")
-                font.bold: true
-            }
-
-            TextField {
-                Layout.fillWidth: true
-                text: valueLoader.value.dict.aspirin.value
-                readOnly: !tableRow.editable
-            }
-
-            Text {
-                text: translate.phrase("k_p_marcumar_falithrom")
-                font.bold: true
-            }
-
-            TextField {
-                Layout.fillWidth: true
-                text: valueLoader.value.dict.marcumar_falithrom.value
-                readOnly: !tableRow.editable
-            }
         }
-
     }
 }
 
