@@ -12,81 +12,62 @@ Rectangle {
     property var value: null
     property bool isValid: true
     property bool editable: true
-    anchors.fill: parent
 
-    RowLayout {
-        anchors.fill: parent
-        spacing: 5
+    width: parent.width
+    height: 50
+    Loader {
+        id: valueLoader
+        Layout.preferredWidth: parent.width * 0.6
+        Layout.fillWidth: true
+        Layout.fillHeight: true
+        property var value: tableRow.value
 
-        Rectangle {
-            Layout.preferredWidth: parent.width * 0.4
-            Layout.fillHeight: true
-
-            Text {
-                text: tableRow.name
-                font.bold: true
-            }
-        }
-
-        Rectangle {
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            Loader {
-                id: valueLoader
-                Layout.preferredWidth: parent.width * 0.6
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                property var value: tableRow.value
-
-                function getValueType(value) {
-                    if (typeof value === "object" && value !== null) {
-                        var _type = value["qt_type"]
-                        if (_type === undefined)  {
-                            return simpleValueComponent;
-                        }
-                        switch (value["qt_type"]) {
-                            case "int":
-                            case "double":
-                            case "string":
-                                return simpleValueComponent;
-                            case "date":
-                                return dateComponent;
-                            case "Drug":
-                                return drugComponent;
-                            case "bool":
-                            case "Boolean":
-                                return booleanComponent;
-                            case "Enum":
-                                return enumComponent;
-                            case "BloodPressure":
-                                return bloodPressureComponent;
-                            case "Diuretics":
-                                return diureticsComponent;
-                            case "Statins":
-                                return statinsComponent;
-                            case "Cholesterol":
-                                return cholesterolComponent;
-                            case "HeartInsufficiency":
-                                return heartInsufficiencyComponent;
-                            case "EmbolicVascularOcclusion":
-                                return embolicVascularOcclusionComponent;
-                            case "dict":
-                                return complexTypeComponent;
-                            case "AntiplateletTherapy":
-                                return antiplateletTherapyComponent;
-                            default:
-                                return simpleValueComponent;
-                        }
-                    }
-
+        function getValueType(value) {
+            if (typeof value === "object" && value !== null) {
+                var _type = value["qt_type"]
+                if (_type === undefined)  {
                     return simpleValueComponent;
                 }
-
-                sourceComponent: getValueType(value)
+                switch (value["qt_type"]) {
+                    case "int":
+                    case "double":
+                    case "string":
+                        return simpleValueComponent;
+                    case "date":
+                        return dateComponent;
+                    case "Drug":
+                        return drugComponent;
+                    case "bool":
+                    case "Boolean":
+                        return booleanComponent;
+                    case "Enum":
+                        return enumComponent;
+                    case "BloodPressure":
+                        return bloodPressureComponent;
+                    case "Diuretics":
+                        return diureticsComponent;
+                    case "Statins":
+                        return statinsComponent;
+                    case "Cholesterol":
+                        return cholesterolComponent;
+                    case "HeartInsufficiency":
+                        return heartInsufficiencyComponent;
+                    case "EmbolicVascularOcclusion":
+                        return embolicVascularOcclusionComponent;
+                    case "dict":
+                        return complexTypeComponent;
+                    case "AntiplateletTherapy":
+                        return antiplateletTherapyComponent;
+                    default:
+                        return simpleValueComponent;
+                }
             }
-        }
-    }
 
+            return simpleValueComponent;
+        }
+
+        sourceComponent: getValueType(value)
+    }
     Component {
         id: simpleValueComponent
 
@@ -312,5 +293,5 @@ Rectangle {
         }
 
     }
-
 }
+
