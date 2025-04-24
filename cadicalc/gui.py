@@ -28,6 +28,7 @@ from PySide6.QtCore import (
 from cadicalc.country import Region
 
 from . import file, logic, parameters, patient, resource, translate, util
+from .country import Region
 from .medical_data import (
     Dob,
 )
@@ -48,7 +49,7 @@ class Bridge:
 
 
 def _resolve_qt_type(data: Any) -> str:  # noqa: ANN401
-    """Resovle the thame of the data's class to be referenced in the QML."""
+    """Resolve the name of the data's class to be referenced in the QML."""
     return data.__class__.__name__
 
 
@@ -140,7 +141,7 @@ def _data_to_dict(data: Any, origin: str, child_type: Type | None = None) -> dic
     # Handle None values first
     if data is None:
         if child_type is not None:
-            return {"value": None, "qt_type": resolve_type(child_type)}
+            return {"value": None, origin: origin, "qt_type": resolve_type(child_type)}
         return {"value": None, "qt_type": "NoneType"}
 
     # Handle enums
@@ -161,7 +162,7 @@ def _data_to_dict(data: Any, origin: str, child_type: Type | None = None) -> dic
 
     # Handle primitive types
     if isinstance(data, (int, float, str, bool, datetime)):
-        return {"value": data, "qt_type": _resolve_qt_type(data)}
+        return {"value": data, "qt_type": _resolve_qt_type(data), "origin": origin}
 
     # Handle lists
     if isinstance(data, list):
@@ -467,6 +468,7 @@ class PatientDataModel(Bridge, QAbstractListModel):
         self._score = None
         self.patient_props = None
         self.endResetModel()
+
         self.dataChanged.emit()
         self.patientLoaded.emit()
 
@@ -841,7 +843,7 @@ class TranslationBridge(Bridge, QObject):
     languageChanged = Signal()
 
     def __init__(
-        self, /, parent: QObject | NoneType = None, *, objectName: str | NoneType = None
+        self, /, parent: QObject | NoneType = None, *, objectName: Optional[str] = None
     ) -> NoneType:
         super().__init__(parent, objectName=objectName)
         with resource.ResourceManager.instance() as rm:
