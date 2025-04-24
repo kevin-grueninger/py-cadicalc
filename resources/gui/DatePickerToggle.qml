@@ -5,14 +5,12 @@ import QtQuick.Layouts 2.15
 Rectangle {
     id: dateContainer
 
-    property bool showDatePicker: false
     property alias selectedDate: datePicker.selectedDate
     property alias selectedDateObject: datePicker.selectedDateObject
 
     signal datePickerToggled(bool show)
 
-    Layout.fillWidth: true
-    Layout.fillHeight: true
+    signal valueChanged(var value)
 
     width: parent.width
     height: parent.height

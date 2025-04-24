@@ -50,6 +50,7 @@ ColumnLayout {
             text: grid.year
             onEditingFinished: {
                 grid.year = parseInt(yearField.text);
+                dateChanged(new Date(grid.year, grid.month, 1));
             }
         }
 

@@ -14,6 +14,7 @@ Rectangle {
     border.width: 5
     width: 640
 
+    signal valueChanged(var value)
 
     Pane {
         id: pane

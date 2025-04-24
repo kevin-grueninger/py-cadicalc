@@ -7,6 +7,8 @@ import QtQuick.Layouts 2.15
 Rectangle {
     id: table
 
+    signal tableChanged(var value)
+
     width: parent.width
     height: parent.height
     anchors.horizontalCenter: parent.horizontalCenter
@@ -68,6 +70,15 @@ Rectangle {
                         Layout.preferredWidth: table.width * 0.7
                         name: model.name
                         value: model.value
+                        Component.onCompleted: {
+                            tableRow.tableRowChanged.connect(function(value) {
+                                var field_name = model.name.substring(2, model.name.length);
+                                var result = patientDataModel.setField(field_name, value);
+                                if (!result.isValid) {
+                                    tableRow.validationError(result);
+                                }
+                            });
+                        }
                     }
 
                 }

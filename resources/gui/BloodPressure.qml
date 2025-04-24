@@ -6,11 +6,23 @@ GridLayout {
     property var bloodPressure: {
     }
 
+    signal valueChanged(var value)
+
     rows: 1
     columns: 4
     Layout.fillWidth: true
     Layout.fillHeight: true
     columnSpacing: 15
+    Component.onCompleted: {
+        systolicField.textChanged.connect(function() {
+            bloodPressure.dict.systolic.value = parseInt(systolicField.text);
+            valueChanged(bloodPressure);
+        });
+        diastolicField.textChanged.connect(function() {
+            bloodPressure.dict.diastolic.value = parseInt(diastolicField.text);
+            valueChanged(bloodPressure);
+        });
+    }
 
     TText {
         key: "k_systolic"

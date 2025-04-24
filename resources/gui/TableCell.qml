@@ -8,6 +8,8 @@ Rectangle {
     property bool editable: false
     property bool fontBold: false
 
+    signal valueChanged(string value)
+
     border.color: "#000000"
     border.width: 1
 
@@ -48,6 +50,14 @@ Rectangle {
             color: color
             font.bold: cell.fontBold
             verticalAlignment: Text.AlignVCenter
+            Component.onCompleted: {
+                textInput.textChanged.connect(function() {
+                    cell.text = textInput.text;
+                    cell.valueChanged(
+                        textInput.text
+                    );
+                });
+            }
         }
 
     }

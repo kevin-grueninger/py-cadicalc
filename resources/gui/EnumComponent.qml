@@ -8,7 +8,8 @@ ComboBox {
 
     property var enumValue
 
-    signal valueChanged(var value
+    signal valueChanged(var value)
+
     function sortModel(model) {
         if (model && model.length > 0)
             model.sort(function(a, b) {

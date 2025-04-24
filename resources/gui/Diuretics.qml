@@ -8,8 +8,8 @@ Rectangle {
     property var diuretics
     property bool editable
 
-    Rectangle {
-        id: rectangle
+    signal valueChanged(var value)
+
     color: "#ffffff"
     anchors.fill: parent
 
@@ -23,8 +23,11 @@ Rectangle {
             Boolean {
                 booleanValue: diuretics.loop_diuretics
                 editable: editable
-                onCheckedChanged: {
-                    diuretics.loop_diuretics = checked;
+                Component.onCompleted: {
+                    onValueChanged.connect(function() {
+                        diuretics.loop_diuretics = booleanValue;
+                        rectangle.valueChanged(diuretics); // Emit the parent's valueChanged signal
+                    });
                 }
             }
 
@@ -40,11 +43,10 @@ Rectangle {
             editable: editable
             rows: 1
             columns: 6
-            DrugCell {
-                drug: diuretics.torasemide
-                editable: editable
-                rows: 1
-                columns: 6
+            Component.onCompleted: {
+                onValueChanged.connect(function() {
+                    rectangle.valueChanged(diuretics); // Emit the parent's valueChanged signal
+                });
             }
         }
 
@@ -75,6 +77,10 @@ Rectangle {
             editable: editable
             rows: 1
             columns: 6
+            Component.onCompleted: {
+                onValueChanged.connect(function() {
+                    rectangle.valueChanged(diuretics); // Emit the parent's valueChanged signal
+                });
             }
         }
 

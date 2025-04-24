@@ -3,20 +3,19 @@ import QtQuick.Controls 2.15
 
 ComboBox {
     id: booleanComboBox
+
     property bool booleanValue: false
 
-    model: ListModel {
-        ListElement { text: "Yes" }
-        ListElement { text: "No" }
-    }
+    signal valueChanged(bool value)
 
     // width: parent ? parent.width : 200
     // height: parent ? parent.height : 50
     onCurrentIndexChanged: {
         booleanValue = (currentIndex === 0);
         value["value"] = booleanValue;
+        // console.log("booleanComboBox: " + booleanValue);
+        valueChanged(booleanValue);
     }
-
     Component.onCompleted: {
         currentIndex = value.value;
 

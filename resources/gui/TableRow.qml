@@ -17,6 +17,9 @@ Rectangle {
     Layout.fillWidth: true
     Layout.fillHeight: true
 
+    signal tableRowChanged(var value)
+    signal validationError(var errorReport)
+
     Loader {
         id: valueLoader
         
@@ -80,10 +83,63 @@ Rectangle {
         TableCell {
             editable: tableRow.editable
             text: valueLoader.value["value"] ? valueLoader.value["value"].toString() : translate.tr("k_na")
-            Layout.fillWidth: true
-            Layout.fillHeight: true
+            // Validation feedback: red border if invalid
+            border.color: tableRow.isValid ? "#cccccc" : "#ff0000"
+            border.width: 1
+
+            // Error popup below the cell if invalid
+            Popup {
+                id: validationPopup
+                x: 0
+                y: parent.height
+                width: parent.width
+                visible: !tableRow.isValid && tableRow.errorMessage && tableRow.errorMessage.length > 0
+                modal: false
+                focus: false
+                background: Rectangle {
+                    color: "#fff0f0"
+                    border.color: "#ff0000"
+                    border.width: 1
+                    radius: 4
+                }
+                contentItem: Text {
+                    text: tableRow.errorMessage
+                    color: "#ff0000"
+                    wrapMode: Text.Wrap
+                    font.pixelSize: 12
+                    padding: 6
+                }
+
+                onVisibleChanged: {
+                    if (visible) {
+                        console.log("Validation error: " + tableRow.errorMessage);
+                    }
+                }
+            }
+
+
             Component.onCompleted: {
                 tableRow.height = 50;
+                valueChanged.connect(function(value) {
+                    console.log("Value changed to: " + value);
+                    valueLoader.value["value"] = value;
+                    tableRowChanged(
+                        valueLoader.value
+                    );
+
+                });
+
+                validationError.connect(function(errorReport) {
+                    console.log("Validation result: " + JSON.stringify(errorReport));
+                    tableRow.isValid = false;
+                    tableRow.errorMessage = errorReport.errorMessage
+                    validationPopup.visible = true;
+                });
+            }
+        }
+
+    }
+
     Component {
         id: stringComponent
         Rectangle {
@@ -103,6 +159,9 @@ Rectangle {
                     console.log("Text changed to: " + textInput.text);
                     if (textInput.text !== textInput.validatedText) {
                         textInput.validatedText = textInput.text;
+                        tableRowChanged(valueLoader.value["value"]);
+                    }
+                }
                 onActiveFocusChanged: {
                     if (activeFocus) {
                     } else {
@@ -110,6 +169,23 @@ Rectangle {
                             textInput.text = "Test";
                             // Notify any listeners that the value has changed
                             valueLoader.value["value"] = textInput.text;
+                            tableRowChanged(valueLoader.value["value"]);
+
+                        }
+                            
+                    }
+                }
+
+                Component.onCompleted: {
+                    valueLoader.value["value"] = textInput.text;
+                    tableRow.height = 50;
+
+                    valueChanged.connect(function() {
+                        tableRowChanged(valueLoader.value["value"]);
+                    });
+                }
+            }
+        }
     }
 
     Component {
@@ -117,9 +193,12 @@ Rectangle {
         MultiLineCell {
             value: valueLoader.value.dict
             editable: tableRow.editable
-            Layout.fillWidth: true
+            
             Component.onCompleted: {
                 tableRow.height = Object.keys(valueLoader.value.dict).length * 25;
+                valueChanged.connect(function() {
+                    tableRowChanged(value);
+                });
             }
         }
 
@@ -134,6 +213,9 @@ Rectangle {
 
             Component.onCompleted: {
                 tableRow.height = 50;
+                valueChanged.connect(function() {
+                    tableRowChanged(enumValue);
+                });
             }
         }
 
@@ -151,9 +233,12 @@ Rectangle {
             Component.onCompleted: {
                 tableRow.height = 50;
 
+                valueChanged.connect(function() {
+                    valueLoader.value["value"] = booleanValue;
+                    tableRowChanged(valueLoader.value);
+                });
             }
         }
-
     }
 
     Component {
@@ -166,6 +251,9 @@ Rectangle {
             Component.onCompleted: {
                 tableRow.height = 100;
 
+                valueChanged.connect(function() {
+                    tableRowChanged(drug);
+                });
             }
         }
 
@@ -183,6 +271,9 @@ Rectangle {
             Component.onCompleted: {
                 tableRow.height = 50;
 
+                valueChanged.connect(function() {
+                    tableRowChanged(selectedDateObject);
+                });
             }
 
         }
@@ -197,7 +288,12 @@ Rectangle {
             Layout.fillWidth: true
             Component.onCompleted: {
                 tableRow.height = 50;
+
+                valueChanged.connect(function() {
+                    tableRowChanged(bloodPressure);
+                });
             }
+
         }
 
     }
@@ -212,6 +308,9 @@ Rectangle {
             Layout.fillHeight: true
             Component.onCompleted: {
                 tableRow.height = 250;
+                valueChanged.connect(function() {
+                    tableRowChanged(diuretics);
+                });
             }
         }
 
@@ -225,6 +324,10 @@ Rectangle {
             Layout.fillWidth: true
             Component.onCompleted: {
                 tableRow.height = 150;
+
+                valueChanged.connect(function() {
+                    tableRowChanged(statins);
+                });
             }
         }
 
@@ -238,6 +341,10 @@ Rectangle {
             Layout.fillWidth: true
             Component.onCompleted: {
                 tableRow.height = 75;
+                valueChanged.connect(function() {
+                    cholesterol.hdl.value = hdl.text;
+                    tableRowChanged(cholesterol);
+                });
             }
         }
 
@@ -251,8 +358,13 @@ Rectangle {
             Layout.fillWidth: true
             Component.onCompleted: {
                 tableRow.height = 100;
+
+                valueChanged.connect(function() {
+                    tableRowChanged(value);
+                });
             }
         }
+
 
     }
 
@@ -264,6 +376,8 @@ Rectangle {
             Layout.fillWidth: true
             Component.onCompleted: {
                 tableRow.height = 50;
+
+                tableRowChanged(embolicVascularOcclusion);
             }
         }
 
@@ -277,8 +391,14 @@ Rectangle {
             editable: tableRow.editable
             Component.onCompleted: {
                 tableRow.height = 100;
+
+                valueChanged.connect(function() {
+                    tableRowChanged(dict);
+                });
             }
         }
     }
+
+    
 }
 

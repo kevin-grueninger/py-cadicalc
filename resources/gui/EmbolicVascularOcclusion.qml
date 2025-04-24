@@ -6,7 +6,12 @@ Item {
     id: evoComponent
 
     property var embolicVascularOcclusion
+
+    // Add signal to notify when any value changes
+    signal valueChanged(var value)
+
     Layout.fillWidth: true
+
     ColumnLayout {
         Layout.fillWidth: true
 
@@ -21,9 +26,14 @@ Item {
             Boolean {
                 booleanValue: embolicVascularOcclusion.peripheral.data
                 Layout.fillWidth: true
+                onValueChanged: {
+                    embolicVascularOcclusion.peripheral.data = booleanValue;
+                    evoComponent.valueChanged(embolicVascularOcclusion.cerebro_vascular.data);
+                }
             }
+
         }
-        
+
         RowLayout {
             Layout.fillWidth: true
 
@@ -35,8 +45,14 @@ Item {
             Boolean {
                 booleanValue: embolicVascularOcclusion.cerebro_vascular.data
                 Layout.fillWidth: true
+                onValueChanged: {
+                    embolicVascularOcclusion.cerebro_vascular.data = booleanValue;
+                    evoComponent.valueChanged(embolicVascularOcclusion.cerebro_vascular.data);
+                }
             }
+
         }
+
     }
 
 }

@@ -8,11 +8,23 @@ Item {
     property alias ldl: ldl.text
     property alias total: total.text
 
-    signal onValueChanged()
+    signal valueChanged(var value)
 
     Layout.fillWidth: true
     Component.onCompleted: {
         tableRow.height = 50;
+        hdl.onTextChanged.connect(function() {
+            cholesterol.hdl.value = hdl.text;
+            valueChanged(cholesterol);
+        });
+        ldl.onTextChanged.connect(function() {
+            cholesterol.ldl.value = ldl.text;
+            valueChanged(cholesterol);
+        });
+        total.onTextChanged.connect(function() {
+            cholesterol.total.value = total.text;
+            valueChanged(cholesterol);
+        });
     }
 
     ColumnLayout {
