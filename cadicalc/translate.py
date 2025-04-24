@@ -161,7 +161,6 @@ def get_translation_table():
     return translation_table
 
 
-@cache(maxsize=CACHE_SIZE)
 def translate_text(text: str, language: Language | None = None, category: str | None = None) -> str:
     with TranslationTable.instance() as tt:
         text = tt[text, language]
@@ -169,20 +168,17 @@ def translate_text(text: str, language: Language | None = None, category: str | 
     return text
 
 
-@cache(maxsize=CACHE_SIZE)
 def translate_by_key(key: str, language: Language | None = None) -> str:
     with TranslationTable.instance() as tt:
         text = tt[key, language]
     return text
 
 
-@cache(maxsize=CACHE_SIZE)
 def translate_phrase(phrase: str, language: Language | None = None) -> str:
     with TranslationTable.instance() as tt:
         return tt.search_phrase(phrase, language)
 
 
-@cache(maxsize=CACHE_SIZE)
 def translate_tooltip(key: str, language: Language | None = None) -> str:
     with TranslationTable.instance() as tt:
         return tt.search_key(key, language, category="tooltips")
