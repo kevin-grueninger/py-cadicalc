@@ -39,7 +39,7 @@ from .util import (
 
 # package root dir of cadicalc
 # we ignore the type here because we know that the module is always imported from the package
-_GUI_RESOURCE_ROOT = Path(sys.modules["cadicalc"].__file__).parent / ".." / "resources" / "gui"  # type: ignore
+_GUI_RESOURCE_ROOT = Path(sys.modules["cadicalc"].__file__).parent.parent / "resources" / "gui"  # type: ignore
 
 
 class Bridge:
