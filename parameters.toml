@@ -4,8 +4,8 @@ sex = "Male"
 region = "Western Europe"
 ethnicity = "European"
 smoking_status = "Former"
-arterial_hypertension = "Unknown"
-diabetis_mellitus = "Unknown"
+arterial_hypertension = false
+diabetis_mellitus = false
 alcohol_consumption = false
 time_since_first_event = 0
 coronary_heart_disease = false
@@ -51,8 +51,8 @@ weight = 80
 bmi = 200
 
 [blood_pressure]
-systolic = 0
-diastolic = 0
+systolic = 120
+diastolic = 80
 
 [heart_insufficiency]
 first_diagnosis = 2020-10-02
