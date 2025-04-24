@@ -184,6 +184,9 @@ class Parameters:
             field_name = field.name
             field_type = field.type
             value = toml_data.get(field_name)
+            if field_type.__name__ == "Optional":
+                if value == "Unknown":
+                    value = None
             Parameters._parse_field_toml(field_name, field_type, value, parameters)
 
         plist = Parameters.__dataclass_fields__.keys()
