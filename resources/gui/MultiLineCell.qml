@@ -68,7 +68,7 @@ Rectangle {
                             });
                         case "Enum":
                             return Qt.createComponent("EnumComponent.qml", cell, {
-                                "value": cell.value[cellRow.modelData],
+                                "enumValue": cell.value[cellRow.modelData],
                                 "editable": cell.editable
                             });
                         case "BloodPressure":

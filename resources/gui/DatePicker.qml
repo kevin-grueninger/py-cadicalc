@@ -113,24 +113,6 @@ ColumnLayout {
     }
 
     MonthGrid {
-        // delegate: Text {
-        //     property MonthGrid control: grid
-        //     property bool isCurrentItem: model.date.getTime() === selectedTime
-        //     horizontalAlignment: Text.AlignHCenter
-        //     verticalAlignment: Text.AlignVCenter
-        //     opacity: model.month === control.month ? 1 : 0.5
-        //     text: day
-        //     font: control.font
-        //     Rectangle {
-        //         anchors.fill: parent
-        //         anchors.margins: -4
-        //         radius: 4
-        //         visible: isCurrentItem
-        //         color: "#fcc"
-        //         z: -2
-        //     }
-        // }
-
         id: grid
 
         month: Calendar.December

@@ -10,6 +10,8 @@ ComboBox {
         ListElement { text: "No" }
     }
 
+    // width: parent ? parent.width : 200
+    // height: parent ? parent.height : 50
     onCurrentIndexChanged: {
         booleanValue = (currentIndex === 0);
         value["value"] = booleanValue;

@@ -14,50 +14,78 @@ Rectangle {
     Layout.fillWidth: true
     Layout.fillHeight: true
 
-    height: showDatePicker ? 250 : 50
-
-    onShowDatePickerChanged: {
-        datePickerToggled(showDatePicker)
-    }
+    width: parent.width
+    height: parent.height
+    
 
     Button {
         id: dateButton
 
-        Layout.fillWidth: true
-        text: selectedDate ? selectedDate.toLocaleDateString() : translate.tr("k_select_date")
-        visible: !dateContainer.showDatePicker
+        anchors.fill: parent
+        text: selectedDate ? selectedDate.toLocaleDateString(translate.getLocale()) : translate.tr("k_select_date")
         onClicked: {
-            dateContainer.showDatePicker = true;
+            datePickerPopup.open();
+            datePickerToggled(true);
         }
-        Component.onCompleted: {
-            dateContainer.height = 50;
+
+        Popup {
+            id: datePickerPopup
+
+            width: 250
+            height: 250
+            x: 0
+            y: dateContainer.height
+            modal: true
+            focus: true
+            closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
+            onOpened: {
+                datePickerToggled(true);
+            }
+            onClosed: {
+                datePickerToggled(false);
+            }
+
+            contentItem: Rectangle {
+                width: implicitWidth
+                height: implicitHeight
+                color: "white"
+                border.color: "black"
+                border.width: 1
+
+                DatePicker {
+                    id: datePicker
+
+                    // anchors.fill: parent
+                    anchors.margins: 10
+                    selectedDateObject: valueLoader.value.value
+                    selectedDate: valueLoader.value.value ? new Date(valueLoader.value.value.year, valueLoader.value.value.month - 1, valueLoader.value.value.day) : new Date()
+                    onDateChanged: {
+                        datePickerPopup.close();
+                    }
+                }
+
+                Button {
+                    id: closeButton
+
+                    anchors.top: parent.top
+                    anchors.right: parent.right
+                    anchors.rightMargin: 10
+                    width: implicitWidth
+                    onClicked: {
+                        datePickerPopup.close();
+                    }
+
+                    TText {
+                        anchors.fill: parent
+                        key: "k_close"
+                    }
+
+                }
+
+            }
+
         }
-    }
 
-    DatePicker {
-        id: datePicker
-
-        Layout.fillWidth: true
-        Layout.fillHeight: true
-        selectedDateObject: valueLoader.value.value
-        selectedDate: valueLoader.value.value ? new Date(valueLoader.value.value.year, valueLoader.value.value.month - 1, valueLoader.value.value.day) : new Date()
-        visible: dateContainer.showDatePicker
-        Component.onCompleted: {
-            dateContainer.height = 200;
-        }
-    }
-
-    Button {
-        id: closeButton
-
-        text: translate.tr("k_close")
-        anchors.top: parent.top
-        anchors.right: parent.right
-        anchors.rightMargin: 10
-        visible: dateContainer.showDatePicker
-        onClicked: {
-            dateContainer.showDatePicker = false;
-        }
     }
 
 }

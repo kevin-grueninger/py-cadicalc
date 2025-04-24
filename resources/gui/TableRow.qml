@@ -12,14 +12,17 @@ Rectangle {
     property var value: null
     property bool isValid: true
     property bool editable: true
+    property string errorMessage: ""
 
-    width: parent.width
-    height: 50
+    Layout.fillWidth: true
+    Layout.fillHeight: true
+
     Loader {
         id: valueLoader
-        Layout.preferredWidth: parent.width * 0.6
-        Layout.fillWidth: true
-        Layout.fillHeight: true
+        
+        width: parent.width
+        height: parent.height
+
         property var value: tableRow.value
 
         function getValueType(value) {
@@ -31,8 +34,10 @@ Rectangle {
                 switch (value["qt_type"]) {
                     case "int":
                     case "double":
-                    case "string":
                         return simpleValueComponent;
+                    case "string":
+                    case "str":
+                        return stringComponent;
                     case "date":
                         return dateComponent;
                     case "Drug":
@@ -67,6 +72,7 @@ Rectangle {
         }
 
         sourceComponent: getValueType(value)
+
     }
     Component {
         id: simpleValueComponent
@@ -78,9 +84,32 @@ Rectangle {
             Layout.fillHeight: true
             Component.onCompleted: {
                 tableRow.height = 50;
-            }
-        }
-
+    Component {
+        id: stringComponent
+        Rectangle {
+            anchors.fill: parent
+            anchors.verticalCenter: parent.verticalCenter
+            border.color: "#000000"
+            border.width: 1
+            TextInput {
+                anchors.fill: parent
+                anchors.verticalCenter: parent.verticalCenter
+                property string validatedText: ""
+                id: textInput
+                text: valueLoader.value["value"] ? valueLoader.value["value"].toString() : translate.tr("k_na")
+                selectByMouse: true // Make text selectable
+                verticalAlignment: Text.AlignVCenter
+                onTextChanged: {
+                    console.log("Text changed to: " + textInput.text);
+                    if (textInput.text !== textInput.validatedText) {
+                        textInput.validatedText = textInput.text;
+                onActiveFocusChanged: {
+                    if (activeFocus) {
+                    } else {
+                        if (textInput.text !== textInput.validatedText) {
+                            textInput.text = "Test";
+                            // Notify any listeners that the value has changed
+                            valueLoader.value["value"] = textInput.text;
     }
 
     Component {
@@ -100,15 +129,15 @@ Rectangle {
         id: enumComponent
 
         EnumComponent {
-            width: parent.width
-            value: valueLoader.value
-            editable: tableRow.editable
-            Layout.fillWidth: true
-            Layout.fillHeight: true
+            anchors.fill: parent
+            enumValue: valueLoader.value
+
             Component.onCompleted: {
                 tableRow.height = 50;
             }
         }
+
+
 
     }
 
@@ -118,8 +147,10 @@ Rectangle {
         Boolean {
             booleanValue: valueLoader.value
             Layout.fillWidth: true
+            
             Component.onCompleted: {
                 tableRow.height = 50;
+
             }
         }
 
@@ -133,7 +164,8 @@ Rectangle {
             editable: tableRow.editable
             Layout.fillWidth: true
             Component.onCompleted: {
-                tableRow.height = 75;
+                tableRow.height = 100;
+
             }
         }
 
@@ -144,11 +176,13 @@ Rectangle {
 
         DatePickerToggle {
             selectedDateObject: valueLoader.value
+            width: parent.width
             Layout.fillWidth: true
             Layout.fillHeight: true
 
-            onDatePickerToggled: {
-                tableRow.height = showDatePicker ? 250 : 50;
+            Component.onCompleted: {
+                tableRow.height = 50;
+
             }
 
         }
@@ -159,7 +193,7 @@ Rectangle {
         id: bloodPressureComponent
 
         BloodPressure {
-            bloodPressure: valueLoader.value.dict
+            bloodPressure: valueLoader.value
             Layout.fillWidth: true
             Component.onCompleted: {
                 tableRow.height = 50;
@@ -177,7 +211,7 @@ Rectangle {
             Layout.fillWidth: true
             Layout.fillHeight: true
             Component.onCompleted: {
-                tableRow.height = 150;
+                tableRow.height = 250;
             }
         }
 
@@ -216,7 +250,7 @@ Rectangle {
             value: valueLoader.value.dict
             Layout.fillWidth: true
             Component.onCompleted: {
-                tableRow.height = 225;
+                tableRow.height = 100;
             }
         }
 

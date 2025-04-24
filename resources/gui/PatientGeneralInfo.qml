@@ -5,10 +5,15 @@ import QtQuick.Controls 2.15
 import QtQuick.Layouts 2.15
 
 GridLayout {
-    property var patient: ({})
+    property var patient: ({
+    })
 
+    Layout.alignment: Qt.AlignLeft
     columns: 2
     columnSpacing: 10
+    rowSpacing: 10
+    Layout.fillHeight: true
+    width: implicitWidth
 
     TText {
         id: patientNameLabel
@@ -25,6 +30,8 @@ GridLayout {
 
         horizontalAlignment: Text.AlignLeft
         text: patient.name
+        Layout.preferredHeight: implicitHeight
+        Layout.alignment: Qt.AlignLeft
     }
 
     TText {
@@ -42,6 +49,8 @@ GridLayout {
 
         horizontalAlignment: Text.AlignLeft
         text: patient.age
+        Layout.preferredHeight: implicitHeight
+        Layout.alignment: Qt.AlignLeft
     }
 
     TText {
@@ -58,6 +67,8 @@ GridLayout {
 
         horizontalAlignment: Text.AlignLeft
         text: patient.gender
+        Layout.preferredHeight: implicitHeight
+        Layout.alignment: Qt.AlignLeft
     }
 
     TText {
@@ -75,6 +86,8 @@ GridLayout {
 
         horizontalAlignment: Text.AlignLeft
         text: patient.dob
+        Layout.preferredHeight: implicitHeight
+        Layout.alignment: Qt.AlignLeft
     }
 
     TText {
@@ -92,6 +105,8 @@ GridLayout {
 
         horizontalAlignment: Text.AlignLeft
         text: patient.weight
+        Layout.preferredHeight: implicitHeight
+        Layout.alignment: Qt.AlignLeft
     }
 
 }

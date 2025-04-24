@@ -11,8 +11,6 @@ Rectangle {
     height: parent.height
     anchors.horizontalCenter: parent.horizontalCenter
 
-
-
     ScrollView {
         id: scrollView
 
@@ -41,6 +39,7 @@ Rectangle {
 
             GridLayout {
                 Layout.fillWidth: true
+                Layout.fillHeight: true
                 columns: 2
 
                 Repeater {
@@ -51,7 +50,7 @@ Rectangle {
 
                         Layout.column: 0
                         Layout.row: model.index
-                        Layout.preferredWidth: table.width * 0.4
+                        Layout.preferredWidth: table.width * 0.3
                         key: model.name
                         font.bold: true
                     }
@@ -66,7 +65,7 @@ Rectangle {
 
                         Layout.column: 1
                         Layout.row: model.index
-                        Layout.preferredWidth: table.width * 0.6
+                        Layout.preferredWidth: table.width * 0.7
                         name: model.name
                         value: model.value
                     }

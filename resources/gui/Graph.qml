@@ -12,13 +12,17 @@ Rectangle {
         return patientDataModel.get_graph_data(keys);
     }
 
-    RowLayout {
+    GridLayout {
         id: graphButtons
 
+        width: parent.width
+        height: 50
+        columns: width > 400 ? Math.max(1, Math.ceil(graphButtons.children.length)) : 1
+        rowSpacing: 5
+        columnSpacing: 5
         Layout.fillWidth: true
 
         Button {
-            text: translate.tr("k_bar_graph")
             Layout.fillWidth: true
             onClicked: {
                 graphLoader.sourceComponent = horizontalBarGraph;
@@ -45,7 +49,6 @@ Rectangle {
         }
 
         Button {
-            text: translate.tr("k_gauge_graph")
             Layout.fillWidth: true
             onClicked: {
                 graphLoader.sourceComponent = gaugeCanvas;
@@ -59,7 +62,6 @@ Rectangle {
         }
 
         Button {
-            text: translate.tr("k_select_parameters")
             Layout.fillWidth: true
             onClicked: {
                 selectParametersPopup.open();
@@ -128,14 +130,16 @@ Rectangle {
 
     }
 
-    ListView {
-        model: graphContainer.selected_parameters
-        spacing: 5
-        clip: true
-        implicitHeight: contentHeight
+    GridLayout {
+        id: selectedParametersGrid
+
+        columns: width > 400 ? 1 : 2
+        rowSpacing: 5
+        columnSpacing: 5
         width: parent.width / 4 - 10
 
-        delegate: ItemDelegate {
+        Repeater {
+            model: graphContainer.selected_parameters
 
             delegate: TText {
                 key: modelData

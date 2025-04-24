@@ -8,7 +8,7 @@ Rectangle {
     id: patientInfo
 
     property alias loaderItem: patientLoader.item
-    property var score: patientDataModel.score
+    property var score: undefined
     property var graph_source: null
 
     function loadPatientData() {
@@ -53,55 +53,75 @@ Rectangle {
         // Displays patient info when a patient is loaded
         id: patientInfoComponent
 
-        ColumnLayout {
+        Column {
             id: patientInfoColumn
 
+            spacing: 10
             objectName: "patientInfoColumn"
             width: patientInfo.width
-            height: 300
-            spacing: 10
+            height: implicitHeight
 
             PatientGeneralInfo {
+                id: patientGeneralInfo
+
                 patient: {
-                    "name": patientDataModel.name,
-                    "age": String(patientDataModel.get_field("age")),
-                    "gender": patientDataModel.get_field("sex"),
-                    "dob": patientDataModel.dob,
-                    "weight": patientDataModel.get_field("weight") + " kg"
+                    if (patientDataModel.is_loaded)
+                        return {
+                        "name": patientDataModel.name,
+                        "age": String(patientDataModel.get_field("age")),
+                        "gender": patientDataModel.get_field("sex"),
+                        "dob": patientDataModel.dob,
+                        "weight": patientDataModel.get_field("weight") + " kg"
+                    };
+                    else
+                        return {
+                        "name": translate.tr("k_na"),
+                        "age": translate.tr("k_na"),
+                        "gender": translate.tr("k_na"),
+                        "dob": translate.tr("k_na"),
+                        "weight": translate.tr("k_na")
+                    };
                 }
-                width: parent.width / 3
             }
 
             GridLayout {
                 id: scoreButtons
 
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                Layout.alignment: Qt.AlignHCenter
+                width: parent.width
+                height: implicitHeight
                 columns: (parent.width > 400) ? 4 : 1
 
                 Button {
-                    text: translate.phrase("k_button_calc_chadsvasc")
                     Layout.fillWidth: true
+                    height: scoreButtons.columns > 1 ? 30 : 200
+                    clip: true
                     onClicked: {
                         var scoreBridge = patientDataModel.calculate_chadsvasc();
                         patientInfo.score = scoreBridge;
+                        patientDataModel.scoreChanged();
+                    }
 
                     TText {
                         anchors.centerIn: parent
                         key: "k_button_calc_chadsvasc"
                     }
+
                 }
 
                 BcnBio {
+                    height: scoreButtons.columns > 1 ? 30 : 200
+                    Layout.fillWidth: true
                 }
 
                 Button {
-                    text: translate.phrase("k_button_calc_smart")
+                    height: scoreButtons.columns > 1 ? 30 : 200
+                    clip: true
                     Layout.fillWidth: true
                     onClicked: {
                         var scoreBridge = patientDataModel.calculate_smart();
                         patientInfo.score = scoreBridge;
+                        patientDataModel.scoreChanged();
+                    }
 
                     TText {
                         anchors.centerIn: parent
@@ -111,7 +131,8 @@ Rectangle {
                 }
 
                 Button {
-                    text: translate.phrase("k_button_calc_smart2")
+                    height: scoreButtons.columns > 1 ? 30 : 200
+                    clip: true
                     Layout.fillWidth: true
 
                     TText {
@@ -124,34 +145,53 @@ Rectangle {
             }
             // divider
 
-                }
-
+            Rectangle {
+                width: parent.width
+                height: 1
+                color: "lightgray"
+                visible: patientInfo.score != undefined
             }
 
             ColumnLayout {
                 id: scoreLayout
 
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                Layout.alignment: Qt.AlignHCenter
+                width: parent.width
+                height: implicitHeight
                 visible: patientInfo.score != undefined
 
                 RowLayout {
-                    Text {
-                        text: translate.tr("k_score") + ": "
+                    Layout.alignment: Qt.AlignHCenter
+
+                    TText {
                         key: "k_score"
                         font.bold: true
                     }
 
                     Text {
-                        id: score
+                        id: scoreText
 
-                        text: patientInfo.score ? String(patientInfo.score.score) : ""
+                        text: ""
+
+                        Connections {
+                            // if (patientInfo.score !== undefined)
+                            //     score.text = String(patientInfo.score.score);
+
+                            function onScoreChanged() {
+                                if (patientInfo.score !== undefined)
+                                    scoreText.text = patientInfo.score.score;
+
+                            }
+
+                            target: patientDataModel
+                        }
+
                     }
 
                 }
 
                 RowLayout {
+                    Layout.alignment: Qt.AlignHCenter
+
                     TText {
                         key: "k_grade"
                         font.bold: true
@@ -160,7 +200,18 @@ Rectangle {
                     Text {
                         id: grade
 
-                        text: patientInfo.score ? String(patientInfo.score.grade) : ""
+                        text: ""
+
+                        Connections {
+                            function onScoreChanged() {
+                                if (patientInfo.score !== undefined)
+                                    grade.text = translate.tr("k_grade_" + patientInfo.score.grade.toLowerCase());
+
+                            }
+
+                            target: patientDataModel
+                        }
+
                     }
 
                 }
@@ -168,13 +219,11 @@ Rectangle {
             }
 
             RowLayout {
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                Layout.alignment: Qt.AlignHCenter
+                width: parent.width
+                height: implicitHeight
                 visible: patientInfo.score != undefined
 
                 Button {
-                    text: translate.phrase("k_p_clear_score")
                     Layout.fillWidth: true
                     onClicked: {
                         patientDataModel.clear_score();
@@ -255,121 +304,6 @@ Rectangle {
 
         }
 
-    }
-
-    Component {
-        id: horizontalBarGraph
-
-        Column {
-            id: barGraphContainer
-
-            property var graph_data: patientDataModel.get_bcn_bio_graph_data()
-
-            anchors.fill: parent
-            spacing: 10
-
-            Repeater {
-                model: graph_data
-
-                delegate: Rectangle {
-                    width: parent.width
-                    height: 100
-
-                    RBarGraph {
-                        // errorLow: modelData.actualLowerValue
-                        // errorHigh: modelData.actualUpperValue
-
-                        title: modelData.param
-                        minValue: modelData.actualLowerValue
-                        maxValue: modelData.actualUpperValue
-                        value: modelData.actualCurrentValue
-                        median: modelData.actualMedianValue
-                    }
-
-                }
-
-            }
-
-            ReturnButton {
-            }
-
-        }
-
-    }
-
-    Component {
-        id: radarCanvas
-
-        Column {
-            RadarCanvas {
-                values: patientDataModel.get_bcn_bio_graph_data().map((data) => {
-                    data.currentValue = data.actualCurrentValue / data.actualUpperValue;
-                    if (data.currentValue < 0)
-                        return 0;
-                    else if (data.currentValue > 1)
-                        return 1;
-                    else
-                        return data.currentValue;
-                })
-                medians: patientDataModel.get_bcn_bio_graph_data().map((data) => {
-                    data.medianValue = data.actualMedianValue / data.actualUpperValue;
-                    if (data.medianValue < 0)
-                        return 0;
-                    else if (data.medianValue > 1)
-                        return 1;
-                    else
-                        return data.medianValue;
-                })
-                labels: patientDataModel.get_bcn_bio_graph_data().map((data) => {
-                    return data.param;
-                })
-            }
-
-            ReturnButton {
-            }
-
-        }
-
-    }
-
-    component GraphSelector: Rectangle {
-        id: graphSelector
-
-        ColumnLayout {
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-
-            RowLayout {
-                Layout.fillWidth: true
-
-                Button {
-                    Layout.fillWidth: true
-                    text: translate.phrase("k_bar_graph")
-                    onClicked: {
-                        patientLoader.sourceComponent = horizontalBarGraph;
-                    }
-                }
-
-                Button {
-                    Layout.fillWidth: true
-                    text: translate.phrase("k_radar_graph")
-                    onClicked: {
-                        patientLoader.sourceComponent = radarCanvas;
-                    }
-                }
-
-            }
-
-        }
-
-    }
-
-    component ReturnButton: Button {
-        text: translate.tr("k_return")
-        Layout.fillWidth: true
-        onClicked: {
-            patientLoader.sourceComponent = patientInfoComponent;
-        }
     }
 
 }

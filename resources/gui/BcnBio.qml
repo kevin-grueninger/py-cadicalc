@@ -30,16 +30,12 @@ RowLayout {
         return 1;
     }
 
-    Layout.fillWidth: true
-    Layout.fillHeight: true
-
     Button {
         id: bcnBioButton
 
-        text: translate.phrase("k_button_calc_bcnbio")
         Layout.fillWidth: true
-        Layout.fillHeight: true
         Layout.alignment: Qt.AlignTop
+        clip: true
         onClicked: {
             bcnBioPopup.open();
         }

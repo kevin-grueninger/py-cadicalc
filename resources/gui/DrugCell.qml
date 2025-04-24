@@ -7,17 +7,17 @@ Rectangle {
 
     property var drug
     property bool editable: false
+    property int columns: parent.height < 300 ? 2 : 6
+    property int rows: parent.height < 300 ? 1 : 3
 
     border.color: "#000000"
     border.width: 5
-    
-    property int columns:  parent.height < 300 ? 2 : 6
-    property int rows: parent.height < 300 ? 1 : 3
     width: 640
 
 
     Pane {
         id: pane
+
         anchors.fill: parent
 
         GridLayout {

@@ -6,8 +6,14 @@ Item {
     property var statins
 
     Layout.fillWidth: true
+    implicitHeight: columnLayout.implicitHeight
+
     ColumnLayout {
+        id: columnLayout
+
+        width: parent.width
         Layout.fillWidth: true
+
         RowLayout {
             Layout.fillWidth: true
 

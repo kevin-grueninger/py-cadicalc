@@ -15,15 +15,17 @@ ApplicationWindow {
     Rectangle {
         id: mainContent
 
-        width: parent.width
-        height: parent.height - 100
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
+        height: Math.max(parent.height - logConsole.height, 100)
 
         Loader {
             id: patientLoader
 
             objectName: "patientLoader"
-            width: parent.width
-            height: parent.height
+            anchors.left: parent.left
+            anchors.right: parent.right
             anchors.top: parent.top
             anchors.bottom: buttonBar.top
             source: "PatientInfo.qml"
@@ -50,7 +52,6 @@ ApplicationWindow {
                     objectName: "patientInfoButton"
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    text: translate.tr("k_patient_info")
                     onClicked: {
                         patientLoader.source = "PatientInfo.qml";
                     }
@@ -70,7 +71,6 @@ ApplicationWindow {
                     visible: patientDataModel.is_loaded
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    text: translate.phrase("k_p_patient_data")
                     onClicked: {
                         patientLoader.source = "PatientTable.qml";
                     }
@@ -88,7 +88,6 @@ ApplicationWindow {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     visible: !patientDataModel.is_loaded
-                    text: translate.tr("k_create_patient")
                     onClicked: {
                         patientLoader.source = "CreatePatient.qml";
                     }
@@ -105,7 +104,6 @@ ApplicationWindow {
 
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    text: translate.phrase("k_p_graph")
                     onClicked: {
                         patientLoader.source = "Graph.qml";
                     }
@@ -123,7 +121,6 @@ ApplicationWindow {
                     objectName: "clinicalDataButton"
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    text: translate.phrase("k_p_clinical_data")
                     onClicked: {
                         tableModel.load_resource("data/clinical_data");
                         patientLoader.source = "Table.qml";
@@ -141,7 +138,6 @@ ApplicationWindow {
 
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    text: translate.tr("k_rules")
                     onClicked: {
                         patientLoader.source = "Rules.qml";
                     }
@@ -160,11 +156,13 @@ ApplicationWindow {
     }
 
     LogConsole {
+        // visible: false
+
         id: logConsole
 
         anchors.bottom: parent.bottom
-        anchors.top: mainContent.bottom
-        anchors.topMargin: 10
+        // anchors.topMargin: 10
+        height: 0
         width: mainWindow.width
     }
 
@@ -229,7 +227,6 @@ ApplicationWindow {
             }
 
             MenuItem {
-                text: translate.tr("k_save")
                 onTriggered: {
                     saveDialog.open();
                 }
@@ -266,7 +263,6 @@ ApplicationWindow {
             }
 
             MenuItem {
-                text: translate.tr("k_close_file")
                 onTriggered: {
                     mainBridge.close_file();
                 }
