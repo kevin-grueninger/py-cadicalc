@@ -5,6 +5,7 @@ Item {
     id: rulesPage
 
     function loadRules() {
+        rulesModel.clear();
         var rules = mainBridge.get_rules_text();
         for (var i = 0; i < rules.length; i++) {
             rulesModel.append({
