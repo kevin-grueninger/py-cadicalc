@@ -1,5 +1,6 @@
 """The GUI components of the program."""
 
+import inspect
 import logging
 import sys
 from datetime import date, datetime
@@ -36,6 +37,7 @@ from .util import (
     SimpleTableType,
     resolve_type,
 )
+from .validators import validate_field
 
 # package root dir of cadicalc
 # we ignore the type here because we know that the module is always imported from the package
@@ -43,6 +45,8 @@ _GUI_RESOURCE_ROOT = Path(sys.modules["cadicalc"].__file__).parent.parent / "res
 
 
 class Bridge:
+    """Base class for all bridges."""
+
     pass
 
 
@@ -182,7 +186,108 @@ def _datetime_to_qt(date: datetime) -> QDateTime:
     )
 
 
+def _dict_to_data(data: dict[str, Any], expected_type: Type) -> Any:
+    """
+    Inverse of _data_to_dict: reconstructs a Python object from the dict
+    representation coming from QML/console, using expected_type
+    to guide recursive reconstruction of compound types.
+    """
+    qt_type = data.get("qt_type")
+    # Handle None
+    if qt_type == "NoneType":
+        return None
+
+    # ‘value’ may be missing for composite types (dict/AsDict), so only bail
+    # out if it's missing on non‑dict types.
+    value = data.get("value")
+    if value is None:
+        if issubclass(expected_type, (dict, AsDict)) and "dict" in data:
+            value = data["dict"]
+            qt_type = "dict"
+        else:
+            return None
+
+    # Primitive types
+    if qt_type in ("int", "float", "str", "bool"):
+        if expected_type in (int, float, bool, str):
+            return expected_type(value)
+        elif hasattr(expected_type, "__supertype__") and expected_type.__supertype__ in (  # type: ignore
+            int,
+            float,
+            bool,
+            str,
+        ):  # type: ignore
+            return expected_type(expected_type.__supertype__(value))  # type: ignore
+        return value
+
+    # datetime
+    if qt_type == "QDateTime":
+        return datetime.fromisoformat(value)
+
+    # date / Dob
+    if qt_type == "date":
+        d = value
+        dt = date(d["year"], d["month"], d["day"])
+        if expected_type is Dob:
+            return Dob(dt)
+        return dt
+
+    # Enum
+    if qt_type == "Enum" and expected_type:
+        origin = get_origin(expected_type)
+        enum_cls = None
+        if origin is Union:
+            for arg in get_args(expected_type):
+                if inspect.isclass(arg) and issubclass(arg, Enum):
+                    enum_cls = arg
+                    break
+        elif inspect.isclass(expected_type) and issubclass(expected_type, Enum):
+            enum_cls = expected_type
+        if enum_cls:
+            raw = value.replace(" ", "_")
+            return enum_cls(raw)
+
+    # dict / AsDict
+    if qt_type == "dict":
+        out: dict[str, Any] = {}
+        for k, v in data["dict"].items():
+            # determine the expected type for this field
+            child_type: Type | None = None
+            if expected_type and hasattr(expected_type, "__annotations__"):
+                ann = expected_type.__annotations__.get(k)
+                if ann:
+                    if get_origin(ann) is Union:
+                        # Optional[T]
+                        child_type = get_args(ann)[0]
+                    else:
+                        child_type = ann
+            out[k] = _dict_to_data(v, child_type)
+
+        # if this is an AsDict subclass, reconstruct it
+        if expected_type and inspect.isclass(expected_type) and issubclass(expected_type, AsDict):
+            return expected_type(**out)
+        return out
+
+    # list
+    if qt_type == "list":
+        items: list[Any] = []
+        elem_type: Type | None = None
+        if expected_type:
+            origin = get_origin(expected_type)
+            if origin is list:
+                elem_type = get_args(expected_type)[0]
+        for item in value:
+            items.append(_dict_to_data(item, elem_type))
+        return items
+
+    # fallback
+    logging.warning("Unrecognized qt_type %s, returning raw value", qt_type)
+    return value
+
+
 class ScoreBridge(Bridge, QObject):
+    """Bridge to expose the scores to QML."""
+
     def __init__(self, score: logic.Score) -> None:
         super().__init__()
         self._score: logic.Score = score
@@ -205,6 +310,7 @@ class PatientDataModel(Bridge, QAbstractListModel):
     # pylint: disable=invalid-name # overriden names do not conform to snake_case
     patientLoaded = Signal()
     dataChanged = Signal()
+    scoreChanged = Signal()
     NameRole = Qt.ItemDataRole.UserRole + 1  # role to access the row name
     ValueRole = Qt.ItemDataRole.UserRole + 2  # role to access the row value
     TypeRole: int = Qt.ItemDataRole.UserRole + 3  # role to access the row type
@@ -228,12 +334,18 @@ class PatientDataModel(Bridge, QAbstractListModel):
         key = self._keys[index.row()]
         match role:
             case self.NameRole:
-                return translate.translate_by_key(f"k_{key}")
+                return f"k_{key}"
             case self.ValueRole:
                 if self._patient is None:
                     return None
                 patient_parameter = self._patient.parameters.__dict__[key]
-                table_data = _data_to_dict(patient_parameter, key)
+                origin_type = parameters.Parameters.__dataclass_fields__[key].type.__name__
+                child_type = None
+                if get_origin(parameters.Parameters.__dataclass_fields__[key].type) is Union:
+                    child_type = util.get_optional_type(
+                        parameters.Parameters.__dataclass_fields__[key].type
+                    )
+                table_data = _data_to_dict(patient_parameter, origin_type, child_type)
                 return table_data
             case self.TypeRole:
                 if self._patient is None:
@@ -278,10 +390,39 @@ class PatientDataModel(Bridge, QAbstractListModel):
             field_value = field_value.value  # type: ignore
         return str(field_value)
 
+    @Slot(str, dict, result=dict)  # type: ignore
+    def setField(self, field: str, value: dict) -> dict:
+        """Set the value of the given field, with validation."""
+        if self._patient is None:
+            return {"isValid": False, "errorMessage": "No patient data loaded."}
+        if not hasattr(self.patient_props, field):
+            return {"isValid": False, "errorMessage": f"Attribute `{field}` not found."}
+        try:
+            field_value = _dict_to_data(
+                value, expected_type=parameters.Parameters.__dataclass_fields__[field].type
+            )  # type: ignore
+        except Exception as e:
+            logging.warning(f"Failed to convert value for field `{field}`: {e}")
+            return {"isValid": False, "errorMessage": str(e)}
+        old_value = self.patient_props.__getattribute__(field)()
+        # --- Modular validation using rule-based validators ---
+        is_valid = validate_field(field, field_value)
+        if not is_valid:
+            return {"isValid": False, "errorMessage": f"Validation failed for field '{field}'."}
+        try:
+            self._patient.parameters.__setattr__(field, field_value)  # type: ignore
+        except Exception as e:
+            logging.warning(f"Failed to set value for field '{field}': {e}")
+            return {"isValid": False, "errorMessage": str(e)}
+        logging.info("Set parameter `%s` from `%s` to `%s`", field, old_value, field_value)
+        self.dataChanged.emit()
+        return {"isValid": True, "errorMessage": ""}
+
     @Property(str, notify=dataChanged)  # type: ignore
-    def name(self) -> str:
+    def name(self) -> str | None:
         """Qml prop for the patient's name."""
-        return self.patient_props.name()  # type: ignore
+        if self._patient is not None:
+            return self.patient_props.name()  # type: ignore
 
     @Property(str, notify=dataChanged)  # type: ignore
     def dob(self) -> str:
@@ -757,11 +898,8 @@ class CreatePatientBridge(Bridge, QObject):
     @Slot(result="QStringList")  # type: ignore
     def get_patient_fields(self) -> list:
         """Get the field names of the patient attributes."""
-        patient_info = resource.ResourceManager.instance()["data/text/display"][  # type: ignore
-            "patient_info"
-        ]
         return [
-            patient_info[field]
+            f"k_{field}"
             for field in patient.Patient.__dataclass_fields__.keys()
             if field != "parameters"  # TODO add get parameter names function in patient
         ]
@@ -769,12 +907,8 @@ class CreatePatientBridge(Bridge, QObject):
     @Slot(result="QStringList")  # type: ignore
     def get_medical_fields(self) -> list:
         """Get the field names of the parameter attributes."""
-        medical_data_display = resource.ResourceManager.instance()["data/text/display"][  # type: ignore
-            "medical_data"
-        ]
         parameter_fields = [
-            medical_data_display[field]  # type: ignore
-            for field in parameters.Parameters.__dataclass_fields__.keys()
+            f"k_{field}" for field in parameters.Parameters.__dataclass_fields__.keys()
         ]
 
         return parameter_fields
