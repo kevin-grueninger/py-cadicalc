@@ -17,6 +17,8 @@ import ujson as json
 from cadicalc import rules
 
 from . import config, patient, resource, util
+from .rules import Boolean, Number
+from .validators import register_validator
 
 
 def to_toml_item(value: util.TomlConvertibleType) -> util.TomlType:
@@ -433,7 +435,8 @@ class SaveFile:
 
 
 def load_rules():
-    """Load the rule file."""
+    """Load the rule file and register rule-based validators."""
+
     with open("resources/data/validators.rule", "r") as file:
         content = file.read()
         _rules_raw = rules.parse_as_raw(content)
@@ -443,6 +446,34 @@ def load_rules():
         with resource.ResourceManager.instance() as rm:
             rm.add_resource("data/rules", resource.Resource(_rules_raw))
             rm.add_resource("data/rules/validators", resource.Resource(_rules))
+
+        # Register each rule as a validator
+        # _rules is a dict: field_name -> {function, parameters}
+        for field, rule_dict in _rules.items():
+            param_names = rule_dict["parameters"]
+
+            def make_validator(func, param_names):
+                def validator(value):
+                    v = value
+                    if not isinstance(v, (Number, Boolean)):
+                        try:
+                            v = Number(number=v, unit=None)
+                        except Exception:
+                            return False
+                    # Use the correct parameter name expected by the rule
+                    if len(param_names) == 1:
+                        kwargs = {param_names[0]: v}
+                    else:
+                        # If more than one parameter, only set the first; extend as needed
+                        kwargs = {param_names[0]: v}
+                    result = func(**kwargs)
+                    if hasattr(result, "val"):
+                        return bool(result.val)
+                    return bool(result)
+
+                return validator
+
+            register_validator(field, make_validator(rule_dict["function"], param_names))
 
 
 def load_rule_text():

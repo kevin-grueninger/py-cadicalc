@@ -92,14 +92,6 @@ class Parameters:
     cholesterol: medical_data.Cholesterol
     hemoglobin: int  # g/dL
 
-    def apply_validators(self, _field, value) -> None:  # type: ignore  # noqa: ANN001, D102
-        if (  # we need to do this the hacky way
-            # pylint: disable=no-member
-            validator := self.__dataclass_fields__[_field].metadata.get("validator")
-        ) is not None:
-            validator.validate(value)
-            self.__dict__[_field] = value
-
     def __str__(self) -> str:
         return "\n".join(
             # pylint: disable=no-member
