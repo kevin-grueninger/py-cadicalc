@@ -25,8 +25,6 @@ from PySide6.QtCore import (
     Slot,
 )
 
-from cadicalc.country import Region
-
 from . import file, logic, parameters, patient, resource, translate, util
 from .country import Region
 from .medical_data import (
