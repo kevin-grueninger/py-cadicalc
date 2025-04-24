@@ -24,3 +24,21 @@ hs_ctn_t_ng_l: 10.6 < hs_ctn_t_ng_l < 40.6
 
 # hs-ST2 validation (with units)
 hs_st2_ng_l: 30.8 < hs_st2_ng_l < 50.9
+
+# Additional validation rules from clinical_data.json
+
+# lvef (left ventricular ejection fraction)
+lvef: 0 < lvef < 100
+
+# nyha (NYHA functional class)
+nyha: 1 <= nyha <= 4
+
+# blood_pressure (systolic, from "systolic_blood_pressure" in util.py mapping)
+systolic_blood_pressure: 70 < systolic_blood_pressure < 200
+
+# cholesterol (hdl and total, if present in Parameters)
+hdl: 0 < hdl < 100
+total_cholesterol: 50 < total_cholesterol < 400
+
+# time_since_first_event (from "hf_duration")
+time_since_first_event: 4.9 < time_since_first_event < 73.8
