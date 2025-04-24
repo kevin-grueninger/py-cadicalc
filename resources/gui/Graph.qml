@@ -23,14 +23,25 @@ Rectangle {
             onClicked: {
                 graphLoader.sourceComponent = horizontalBarGraph;
             }
+
+            TText {
+                key: "k_bar_graph"
+                anchors.centerIn: parent
+            }
+
         }
 
         Button {
-            text: translate.tr("k_radar_graph")
             Layout.fillWidth: true
             onClicked: {
                 graphLoader.sourceComponent = radarCanvas;
             }
+
+            TText {
+                key: "k_radar_graph"
+                anchors.centerIn: parent
+            }
+
         }
 
         Button {
@@ -39,6 +50,12 @@ Rectangle {
             onClicked: {
                 graphLoader.sourceComponent = gaugeCanvas;
             }
+
+            TText {
+                key: "k_gauge_graph"
+                anchors.centerIn: parent
+            }
+
         }
 
         Button {
@@ -46,6 +63,11 @@ Rectangle {
             Layout.fillWidth: true
             onClicked: {
                 selectParametersPopup.open();
+            }
+
+            TText {
+                key: "k_select_parameters"
+                anchors.centerIn: parent
             }
 
             Popup {
@@ -63,6 +85,18 @@ Rectangle {
                     spacing: 5
                     clip: true
                     implicitHeight: contentHeight
+
+                    Connections {
+                        target: translate
+                        onLanguageChanged: {
+                            for (var i = 0; i < selectParametersListView.model.count; i++) {
+                                var item = selectParametersListView.itemAtIndex(i);
+                                if (item)
+                                    item.contentItem.text = translate.tr(item.modelData);
+
+                            }
+                        }
+                    }
 
                     delegate: ItemDelegate {
 
@@ -103,8 +137,8 @@ Rectangle {
 
         delegate: ItemDelegate {
 
-            contentItem: Text {
-                text: modelData
+            delegate: TText {
+                key: modelData
                 font.pixelSize: 12
                 color: "black"
             }

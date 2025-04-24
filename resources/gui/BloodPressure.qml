@@ -10,10 +10,8 @@ GridLayout {
     Layout.fillHeight: true
     columnSpacing: 15
 
-    property var bloodPressure: {}
-
-    Text {
-        text: translate.tr("k_systolic")
+    TText {
+        key: "k_systolic"
         font.bold: true
     }
 
@@ -21,8 +19,8 @@ GridLayout {
         text: bloodPressure.systolic.value.toString()
     }
 
-    Text {
-        text: translate.tr("k_diastolic")
+    TText {
+        key: "k_diastolic"
         font.bold: true
     }
 

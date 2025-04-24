@@ -10,11 +10,14 @@ GridLayout {
     columns: 2
     columnSpacing: 10
 
-    Text {
+    TText {
         id: patientNameLabel
 
-        text: ("k_name") + ": " //translate\.tr
+        key: "k_name"
         font.bold: true
+        Layout.preferredHeight: implicitHeight
+        horizontalAlignment: Text.AlignLeft
+        Layout.alignment: Qt.AlignLeft
     }
 
     Text {
@@ -24,11 +27,14 @@ GridLayout {
         text: patient.name
     }
 
-    Text {
+    TText {
         id: patientAgeLabel
 
-        text: ("k_age") + ": " //translate\.tr
+        key: "k_age"
         font.bold: true
+        horizontalAlignment: Text.AlignLeft
+        Layout.preferredHeight: implicitHeight
+        Layout.alignment: Qt.AlignLeft
     }
 
     Text {
@@ -38,11 +44,13 @@ GridLayout {
         text: patient.age
     }
 
-    Text {
+    TText {
         id: patientGenderLabel
 
-        text: ("k_gender") + ": " //translate\.tr
+        key: "k_gender"
         font.bold: true
+        Layout.preferredHeight: implicitHeight
+        Layout.alignment: Qt.AlignLeft
     }
 
     Text {
@@ -52,11 +60,14 @@ GridLayout {
         text: patient.gender
     }
 
-    Text {
+    TText {
         id: patientDobLabel
 
-        text: ("k_dob") + ": " //translate\.tr
+        key: "k_dob"
         font.bold: true
+        horizontalAlignment: Text.AlignLeft
+        Layout.preferredHeight: implicitHeight
+        Layout.alignment: Qt.AlignLeft
     }
 
     Text {
@@ -66,11 +77,14 @@ GridLayout {
         text: patient.dob
     }
 
-    Text {
+    TText {
         id: patientWeightLabel
 
-        text: ("k_weight") + ": " //translate\.tr
+        key: "k_weight"
         font.bold: true
+        horizontalAlignment: Text.AlignLeft
+        Layout.preferredHeight: implicitHeight
+        Layout.alignment: Qt.AlignLeft
     }
 
     Text {

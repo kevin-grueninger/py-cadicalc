@@ -19,6 +19,7 @@ Item {
     height: parent.height
     Component.onCompleted: {
         loadRules();
+        translate.languageChanged.connect(loadRules);
     }
 
     ListView {

@@ -6,7 +6,11 @@ import QtQuick.Layouts 2.15
 Rectangle {
     id: selectLanguageButton
 
-    property var languages: ["de-de", "en-gb"]
+    property var languages: {
+        console.log("Languages: " + translate.getLanguages());
+        return translate.getLanguages()
+    }
+    property var language: translate.getLanguage()
 
     function getCurrentIndex() {
         for (var i = 0; i < languages.length; i++) {
@@ -48,7 +52,6 @@ Rectangle {
                     width: parent.width
                     onClicked: {
                         translate.language = selectLanguageButton.languages[index];
-                        console.log("Language changed to: " + translate.language);
                         languageButton.currentIndex = selectLanguageButton.getCurrentIndex();
                         languagePopup.close();
                         translate.setLanguage(translate.language);

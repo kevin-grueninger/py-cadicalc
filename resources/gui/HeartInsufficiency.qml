@@ -11,8 +11,8 @@ Item {
         columns: 2
         Layout.fillWidth: true
 
-        Text {
-            text: translate.tr("k_nyha")
+        TText {
+            key: "k_nyha"
             font.bold: true
         }   
         ComboBox {
@@ -22,8 +22,8 @@ Item {
                 value.nyha_stage = model[currentIndex]
             }
         }
-        Text {
-            text: translate.tr("k_treatment_in_hospital")
+        TText {
+            key: "k_treatment_in_hospital"
             font.bold: true
         }
         RowLayout {
@@ -40,16 +40,27 @@ Item {
                 // enabled: value.treatment_in_hospital === translate.tr("k_yes")
             }
         }
-        Text {
-            text: translate.tr("k_first_diagnosis")
+        TText {
+            key: "k_first_diagnosis"
             font.bold: true
         }
         ComboBox {
-            model: [translate.tr("k_yes"), translate.tr("k_no")]
+            property var _data: [translate.tr("k_yes"), translate.tr("k_no")]
+            model: _data
             currentIndex: model.indexOf(value.first_diagnosis)
             onCurrentIndexChanged: {
-                value.first_diagnosis = model[currentIndex]
+                value.first_diagnosis = model[currentIndex];
             }
+
+            Connections {
+                target: translate
+                function onLanguageChanged() {
+                    _data = [translate.tr("k_yes"), translate.tr("k_no")];
+                }
+            }
+
         }
+
     }
+
 }

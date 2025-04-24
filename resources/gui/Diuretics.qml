@@ -2,78 +2,82 @@ import QtQuick 2.15
 import QtQuick.Controls 2.15
 import QtQuick.Layouts 2.15
 
-Item {
-    id: _item
+Rectangle {
+    id: rectangle
+
     property var diuretics
     property bool editable
 
     Rectangle {
         id: rectangle
-        color: "#ffffff"
-        anchors.fill: parent
+    color: "#ffffff"
+    anchors.fill: parent
 
-        GridLayout {
-            x: 100
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.top: parent.top
-            anchors.bottom: parent.bottom
-            anchors.rightMargin: parent.width / 2
-            antialiasing: false
-            rowSpacing: 0
-            columnSpacing: 0
-            rows: 4
-            columns: 2
-
-            Text {
-                text: "Loop Diuretics"
+    ColumnLayout {
+        RowLayout {
+            TText {
+                key: "k_loop_diuretics"
                 font.bold: true
             }
 
-            CheckBox {
-                checked: diuretics.loop_diuretics
-                enabled: editable
+            Boolean {
+                booleanValue: diuretics.loop_diuretics
+                editable: editable
                 onCheckedChanged: {
                     diuretics.loop_diuretics = checked;
                 }
             }
 
-            Text {
-                text: "Torasemide"
-                font.bold: true
-            }
+        }
 
+        TText {
+            key: "k_torasemide"
+            font.bold: true
+        }
+
+        DrugCell {
+            drug: diuretics.torasemide
+            editable: editable
+            rows: 1
+            columns: 6
             DrugCell {
                 drug: diuretics.torasemide
                 editable: editable
                 rows: 1
                 columns: 6
             }
+        }
 
-            Text {
-                text: "Furosemide"
-                font.bold: true
-            }
+        TText {
+            key: "k_furosemide"
+            font.bold: true
+        }
 
-            DrugCell {
-                drug: diuretics.furosemide
-                editable: editable
-                rows: 1
-                columns: 6
-            }
-
-            Text {
-                text: "Thiazide Diuretics"
-                font.bold: true
-            }
-
-            DrugCell {
-                drug: diuretics.thiazide_diuretics
-                editable: editable
-                rows: 1
-                columns: 6
+        DrugCell {
+            drug: diuretics.furosemide
+            editable: editable
+            rows: 1
+            columns: 6
+            Component.onCompleted: {
+                onValueChanged.connect(function() {
+                    rectangle.valueChanged(diuretics); // Emit the parent's valueChanged signal
+                });
             }
         }
+
+        TText {
+            key: "k_thiazide_diuretics"
+            font.bold: true
+        }
+
+        DrugCell {
+            drug: diuretics.thiazide_diuretics
+            editable: editable
+            rows: 1
+            columns: 6
+            }
+        }
+
     }
 
 }

@@ -7,7 +7,7 @@ Rectangle {
 
     property int month: 0
     property int year: 0
-    property var locale: Qt.locale("en_US")
+    property var locale: Qt.locale(translate.getLocale())
 
     property var onClicked: function(date) {}
 

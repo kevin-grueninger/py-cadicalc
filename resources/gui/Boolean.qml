@@ -16,8 +16,23 @@ ComboBox {
     }
 
     Component.onCompleted: {
-        currentIndex = value.value
-        booleanComboBox.model.set(0, {text: translate.tr("k_yes")})
-        booleanComboBox.model.set(1, {text: translate.tr("k_no")})
+        currentIndex = value.value;
+
+        
     }
+    model: [translate.tr("k_yes"), translate.tr("k_no")]
+
+    Connections {
+        function onLanguageChanged() {
+            booleanComboBox.model.set(0, {
+                "text": translate.tr("k_yes")
+            });
+            booleanComboBox.model.set(1, {
+                "text": translate.tr("k_no")
+            });
+        }
+
+        target: translate
+    }
+
 }

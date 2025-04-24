@@ -13,9 +13,9 @@ Grid {
     Layout.fillWidth: true
     Layout.fillHeight: true
     spacing: 5
-    
-    Text {
-        text: translate.phrase("k_p_aspirin_dual_antiplatelet")
+
+    TText {
+        key: "k_aspirin_dual_antiplatelet"
         font.bold: true
     }
 
@@ -25,8 +25,8 @@ Grid {
         readOnly: !editable
     }
 
-    Text {
-        text: translate.phrase("k_p_aspirin_low_dose_doac")
+    TText {
+        key: "k_aspirin_low_dose_doac"
         font.bold: true
     }
 
@@ -36,8 +36,8 @@ Grid {
         readOnly: !editable
     }
 
-    Text {
-        text: translate.phrase("k_p_aspirin")
+    TText {
+        key: "k_aspirin"
         font.bold: true
     }
 
@@ -47,8 +47,8 @@ Grid {
         readOnly: !editable
     }
 
-    Text {
-        text: translate.phrase("k_p_marcumar_falithrom")
+    TText {
+        key: "k_marcumar_falithrom"
         font.bold: true
     }
 

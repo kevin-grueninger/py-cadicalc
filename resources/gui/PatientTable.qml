@@ -26,9 +26,9 @@ Rectangle {
             width: scrollView.width
             spacing: 10
 
-            Text {
+            TText {
                 Layout.alignment: Qt.AlignHCenter
-                text: translate.phrase("k_p_patient_data_view")
+                key: "k_patient_data_view"
                 font.bold: true
                 font.pointSize: 16
             }
@@ -46,13 +46,13 @@ Rectangle {
                 Repeater {
                     model: patientDataModel
 
-                    Text {
+                    TText {
                         id: nameText
 
                         Layout.column: 0
                         Layout.row: model.index
                         Layout.preferredWidth: table.width * 0.4
-                        text: model.name
+                        key: model.name
                         font.bold: true
                     }
 

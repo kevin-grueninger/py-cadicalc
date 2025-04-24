@@ -11,8 +11,8 @@ Item {
         RowLayout {
             Layout.fillWidth: true
 
-            Text {
-                text: translate.tr("k_statins_atorvastatin")
+            TText {
+                key: "k_statins_atorvastatin"
                 font.bold: true
             }
             Boolean {
@@ -23,8 +23,8 @@ Item {
         RowLayout {
             Layout.fillWidth: true
 
-            Text {
-                text: translate.tr("k_statins_fluvastatin")
+            TText {
+                key: "k_statins_fluvastatin"
                 font.bold: true
             }
             Boolean {
@@ -35,8 +35,8 @@ Item {
         RowLayout {
             Layout.fillWidth: true
 
-            Text {
-                text: translate.tr("k_statins_lovastatin")
+            TText {
+                key: "k_statins_lovastatin"
                 font.bold: true
             }
 
@@ -49,8 +49,8 @@ Item {
         RowLayout {
             Layout.fillWidth: true
 
-            Text {
-                text: translate.tr("k_statins_pravastatin")
+            TText {
+                key: "k_statins_pravastatin"
                 font.bold: true
             }
 
@@ -63,8 +63,8 @@ Item {
         RowLayout {
             Layout.fillWidth: true
 
-            Text {
-                text: translate.tr("k_statins_rosuvastatin")
+            TText {
+                key: "k_statins_rosuvastatin"
                 font.bold: true
             }
 
@@ -77,8 +77,8 @@ Item {
         RowLayout {
             Layout.fillWidth: true
 
-            Text {
-                text: translate.tr("k_statins_simvastatin")
+            TText {
+                key: "k_statins_simvastatin"
                 font.bold: true
             }
 

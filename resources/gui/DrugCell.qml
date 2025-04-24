@@ -32,8 +32,8 @@ Rectangle {
             columns: drugCell.columns
             rows: drugCell.rows
 
-            Text {
-                text: "Name"
+            TText {
+                key: "k_name"
                 font.bold: true
                 elide: Text.ElideRight
             }
@@ -43,8 +43,8 @@ Rectangle {
                 readOnly: !editable
             }
 
-            Text {
-                text: "Dosage"
+            TText {
+                key: "k_dosage"
                 font.bold: true
                 elide: Text.ElideRight
             }
@@ -54,8 +54,8 @@ Rectangle {
                 readOnly: !editable
             }
 
-            Text {
-                text: "Producer"
+            TText {
+                key: "k_producer"
                 font.bold: true
                 elide: Text.ElideRight
             }
@@ -66,6 +66,7 @@ Rectangle {
             }
 
         }
+
     }
 
 }

@@ -44,6 +44,11 @@ RowLayout {
             bcnBioPopup.open();
         }
 
+        TText {
+            anchors.centerIn: parent
+            key: "k_button_calc_bcnbio"
+        }
+
         Popup {
             id: bcnBioPopup
 
@@ -73,7 +78,7 @@ RowLayout {
 
                         text: "NT-proBNP"
                         onClicked: {
-                            model.text = "Model " + select_model(marker1, marker2, marker3);
+                            model.text = select_model(marker1, marker2, marker3);
                         }
                     }
 
@@ -82,7 +87,7 @@ RowLayout {
 
                         text: "hs-cTnT"
                         onClicked: {
-                            model.text = "Model " + select_model(marker1, marker2, marker3);
+                            model.text = select_model(marker1, marker2, marker3);
                         }
                     }
 
@@ -91,7 +96,7 @@ RowLayout {
 
                         text: "ST2"
                         onClicked: {
-                            model.text = "Model " + select_model(marker1, marker2, marker3);
+                            model.text = select_model(marker1, marker2, marker3);
                         }
                     }
 
@@ -100,11 +105,16 @@ RowLayout {
                 RowLayout {
                     Layout.alignment: Qt.AlignHCenter
 
+                    TText {
+                        font.bold: true
+                        key: "k_model"
+                    }
+
                     Text {
                         id: model
 
                         font.bold: true
-                        text: "Model " + select_model(marker1, marker2, marker3)
+                        text: select_model(marker1, marker2, marker3)
                     }
 
                 }

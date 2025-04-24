@@ -844,8 +844,6 @@ class TranslationBridge(Bridge, QObject):
         self, /, parent: QObject | NoneType = None, *, objectName: Optional[str] = None
     ) -> NoneType:
         super().__init__(parent, objectName=objectName)
-        with resource.ResourceManager.instance() as rm:
-            self.language = rm["config"].language or translate.Language.English  # type: ignore
 
     @Slot(str, result=str)  # type: ignore
     def tr(self, key: str) -> str:  # type: ignore
@@ -870,9 +868,32 @@ class TranslationBridge(Bridge, QObject):
     @Slot(str)  # type: ignore
     def setLanguage(self, language: str) -> None:
         """Set the language of the program."""
-        self.language = translate.Language(language)
+        with translate.TranslationTable.instance() as tt:
+            if language not in translate.get_available_languages():
+                raise ValueError(f"Language `{language}` not available.")
+            tt.language = translate.Language(language)
+        self.languageChanged.emit()
+        logging.debug("Language set to %s", tt.language)
 
     @Slot(result=str)  # type: ignore
     def getLanguage(self) -> str:
         """Return the language of the program."""
-        return self.language.name
+        with translate.TranslationTable.instance() as tt:
+            return tt.language.value
+
+    @Slot(result=list)  # type: ignore
+    def getLanguages(self) -> list:
+        """Return the available languages."""
+        return translate.get_available_languages()  # type: ignore
+
+    @Slot(result=str)  # type: ignore
+    def getLocale(self) -> str:
+        """Convert the language string to have the correct format for qml."""
+        with translate.TranslationTable.instance() as tt:
+            return str(tt.language.value).replace("_", "-")
+
+    @Slot(result="QStringList")  # type: ignore
+    def getMonths(self) -> list:
+        """Return the months in the current language."""
+        with translate.TranslationTable.instance() as tt:
+            return [tt.search_key(f"k_month_{i}") for i in range(1, 13)]

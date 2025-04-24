@@ -81,11 +81,19 @@ ColumnLayout {
 
             Layout.alignment: Qt.AlignHCenter
             Layout.fillWidth: true
-            model: [qsTr("January"), qsTr("February"), qsTr("March"), qsTr("April"), qsTr("May"), qsTr("June"), qsTr("July"), qsTr("August"), qsTr("September"), qsTr("October"), qsTr("November"), qsTr("December")]
+            model: translate.getMonths()
             currentIndex: grid.month
             onCurrentIndexChanged: {
                 grid.month = monthField.currentIndex;
             }
+
+            Connections {
+                target: translate
+                function onLanguageChanged() {
+                    monthField.model = translate.getMonths();
+                }
+            }
+
         }
 
         Button {
@@ -127,12 +135,12 @@ ColumnLayout {
 
         month: Calendar.December
         year: 2022
-        locale: Qt.locale("de_DE")
+        locale: translate.getLocale()
         Layout.fillWidth: true
         onClicked: function(date) {
             selectedTime = date.getTime();
             datePicker.dateChanged(new Date(selectedTime));
-            datePicker.onClicked(date); // Emit the onClicked signal
+            datePicker.onClicked(date);
         }
     }
 

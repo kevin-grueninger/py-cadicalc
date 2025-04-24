@@ -3,6 +3,8 @@ import QtQuick.Controls 2.15
 import QtQuick.Layouts 2.15
 
 Item {
+    id: evoComponent
+
     property var embolicVascularOcclusion
     Layout.fillWidth: true
     ColumnLayout {
@@ -11,8 +13,8 @@ Item {
         RowLayout {
             Layout.fillWidth: true
 
-            Text {
-                text: translate.tr("k_embolic_vascular_occlusion_peripheral")
+            TText {
+                key: "k_embolic_vascular_occlusion_peripheral"
                 font.bold: true
             }
 
@@ -25,8 +27,8 @@ Item {
         RowLayout {
             Layout.fillWidth: true
 
-            Text {
-                text: translate.tr("k_embolic_vascular_occlusion_cerebro_vascular")
+            TText {
+                key: "k_embolic_vascular_occlusion_cerebro_vascular"
                 font.bold: true
             }
 

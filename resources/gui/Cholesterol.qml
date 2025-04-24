@@ -15,15 +15,14 @@ Item {
         tableRow.height = 50;
     }
 
-
     ColumnLayout {
         Layout.fillWidth: true
 
         RowLayout {
             Layout.fillWidth: true
 
-            Text {
-                text: translate.tr("k_cholesterol_hdl")
+            TText {
+                key: "k_cholesterol_hdl"
                 font.bold: true
             }
 
@@ -39,8 +38,8 @@ Item {
         RowLayout {
             Layout.fillWidth: true
 
-            Text {
-                text: translate.tr("k_cholesterol_ldl")
+            TText {
+                key: "k_cholesterol_ldl"
                 font.bold: true
             }
 
@@ -56,8 +55,8 @@ Item {
         RowLayout {
             Layout.fillWidth: true
 
-            Text {
-                text: translate.tr("k_cholesterol_total")
+            TText {
+                key: "k_cholesterol_total"
                 font.bold: true
             }
 
@@ -66,9 +65,6 @@ Item {
 
                 text: cholesterol.total.value
                 Layout.fillWidth: true
-                onTextChanged: {
-                    onValueChanged();
-                }
             }
 
         }

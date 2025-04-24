@@ -54,6 +54,12 @@ ApplicationWindow {
                     onClicked: {
                         patientLoader.source = "PatientInfo.qml";
                     }
+
+                    TText {
+                        anchors.centerIn: parent
+                        key: "k_patient_info"
+                    }
+
                 }
 
                 // Either load the patient info button or the create patient button
@@ -68,6 +74,12 @@ ApplicationWindow {
                     onClicked: {
                         patientLoader.source = "PatientTable.qml";
                     }
+
+                    TText {
+                        anchors.centerIn: parent
+                        key: "k_patient_data"
+                    }
+
                 }
 
                 Button {
@@ -80,6 +92,12 @@ ApplicationWindow {
                     onClicked: {
                         patientLoader.source = "CreatePatient.qml";
                     }
+
+                    TText {
+                        anchors.centerIn: parent
+                        key: "k_create_patient"
+                    }
+
                 }
 
                 Button {
@@ -91,6 +109,12 @@ ApplicationWindow {
                     onClicked: {
                         patientLoader.source = "Graph.qml";
                     }
+
+                    TText {
+                        anchors.centerIn: parent
+                        key: "k_graph"
+                    }
+
                 }
 
                 Button {
@@ -104,6 +128,12 @@ ApplicationWindow {
                         tableModel.load_resource("data/clinical_data");
                         patientLoader.source = "Table.qml";
                     }
+
+                    TText {
+                        anchors.centerIn: parent
+                        key: "k_clinical_data"
+                    }
+
                 }
 
                 Button {
@@ -115,6 +145,12 @@ ApplicationWindow {
                     onClicked: {
                         patientLoader.source = "Rules.qml";
                     }
+
+                    TText {
+                        anchors.centerIn: parent
+                        key: "k_rules"
+                    }
+
                 }
 
             }
@@ -140,6 +176,14 @@ ApplicationWindow {
         onAccepted: {
             mainBridge.load_file(openDialog.selectedFile);
         }
+
+        Connections {
+            target: translate
+            function onLanguageChanged() {
+                openDialog.title = translate.tr("k_open_file");
+            }
+        }
+
     }
 
     FileDialog {
@@ -151,6 +195,14 @@ ApplicationWindow {
             mainBridge.save_file(saveDialog.selectedFile);
         }
         fileMode: FileDialog.SaveFile
+
+        Connections {
+            target: translate
+            function onLanguageChanged() {
+                openDialog.title = translate.tr("k_save_file");
+            }
+        }
+
     }
 
     SelectLanguage {
@@ -165,27 +217,52 @@ ApplicationWindow {
 
     menuBar: MenuBar {
         Menu {
+            id: fileMenu
+
             title: translate.tr("k_file")
+
+            Connections {
+                target: translate
+                function onLanguageChanged() {
+                    fileMenu.title = translate.tr("k_file");
+                }
+            }
 
             MenuItem {
                 text: translate.tr("k_save")
                 onTriggered: {
                     saveDialog.open();
                 }
+
+                TText {
+                    anchors.centerIn: parent
+                    key: "k_save_file"
+                }
+
             }
 
             MenuItem {
-                text: translate.tr("k_open_file")
                 onTriggered: {
                     openDialog.open();
                 }
+
+                TText {
+                    anchors.centerIn: parent
+                    key: "k_open_file"
+                }
+
             }
 
             MenuItem {
-                text: translate.tr("k_create_patient")
                 onTriggered: {
                     patientLoader.source = "CreatePatient.qml";
                 }
+
+                TText {
+                    anchors.centerIn: parent
+                    key: "k_create_patient"
+                }
+
             }
 
             MenuItem {
@@ -193,54 +270,101 @@ ApplicationWindow {
                 onTriggered: {
                     mainBridge.close_file();
                 }
+
+                TText {
+                    anchors.centerIn: parent
+                    key: "k_close_file"
+                }
+
             }
 
             MenuItem {
-                text: translate.tr("k_print")
                 onTriggered: {
                     mainBridge.print_file();
                 }
+
+                TText {
+                    anchors.centerIn: parent
+                    key: "k_print"
+                }
+
             }
 
             MenuItem {
-                text: translate.tr("k_quit")
                 onTriggered: {
                     mainBridge.exit();
                 }
+
+                TText {
+                    anchors.centerIn: parent
+                    key: "k_quit"
+                }
+
             }
 
         }
 
         Menu {
-            title: translate.tr("k_settings")
+            id: editMenu
 
-            MenuItem {
-                // Implement Settings Submenu functionality
+            title: translate.tr("k_edit")
 
-                text: translate.tr("k_settings")
-                onTriggered: {
+            Connections {
+                target: translate
+                function onLanguageChanged() {
+                    editMenu.title = translate.tr("k_edit");
                 }
             }
 
+            MenuItem {
+                onTriggered: {
+                }
+
+                // Implement Settings Submenu functionality
+                TText {
+                    anchors.centerIn: parent
+                    key: "k_settings"
+                }
+
+            }
+
         }
 
         Menu {
+            id: helpMenu
+
             title: translate.tr("k_help")
+
+            Connections {
+                target: translate
+                function onLanguageChanged() {
+                    helpMenu.title = translate.tr("k_help");
+                }
+            }
 
             MenuItem {
                 // Implement Help Page functionality
 
-                text: translate.tr("k_help_page")
                 onTriggered: {
                 }
+
+                TText {
+                    anchors.centerIn: parent
+                    key: "k_help_page"
+                }
+
             }
 
             MenuItem {
-                // Implement About Page functionality
-
-                text: translate.tr("k_about")
                 onTriggered: {
                 }
+
+                // Implement About Page functionality
+                TText {
+                    anchors.centerIn: parent
+                    key: "k_about"
+                }
+
             }
 
         }

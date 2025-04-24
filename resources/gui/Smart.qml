@@ -9,16 +9,24 @@ Rectangle {
         spacing: 10
         anchors.centerIn: parent
 
-        Text {
+        TText {
             id: scoreLabel
-            text: "SMART Score: "
+
+            key: "k_smart_score"
         }
 
         Button {
-            text: translate.tr("k_calculate")
             onClicked: {
                 smartBridge.calculateScore();
             }
+
+            TText {
+                key: "k_calculate"
+                anchors.centerIn: parent
+            }
+
         }
+
     }
+
 }

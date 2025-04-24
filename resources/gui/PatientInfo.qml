@@ -86,6 +86,10 @@ Rectangle {
                     onClicked: {
                         var scoreBridge = patientDataModel.calculate_chadsvasc();
                         patientInfo.score = scoreBridge;
+
+                    TText {
+                        anchors.centerIn: parent
+                        key: "k_button_calc_chadsvasc"
                     }
                 }
 
@@ -98,12 +102,28 @@ Rectangle {
                     onClicked: {
                         var scoreBridge = patientDataModel.calculate_smart();
                         patientInfo.score = scoreBridge;
+
+                    TText {
+                        anchors.centerIn: parent
+                        key: "k_button_calc_smart"
                     }
+
                 }
 
                 Button {
                     text: translate.phrase("k_button_calc_smart2")
                     Layout.fillWidth: true
+
+                    TText {
+                        anchors.centerIn: parent
+                        key: "k_button_calc_smart2"
+                    }
+
+                }
+
+            }
+            // divider
+
                 }
 
             }
@@ -119,6 +139,7 @@ Rectangle {
                 RowLayout {
                     Text {
                         text: translate.tr("k_score") + ": "
+                        key: "k_score"
                         font.bold: true
                     }
 
@@ -131,8 +152,8 @@ Rectangle {
                 }
 
                 RowLayout {
-                    Text {
-                        text: translate.tr("k_grade") + ": "
+                    TText {
+                        key: "k_grade"
                         font.bold: true
                     }
 
@@ -158,28 +179,12 @@ Rectangle {
                     onClicked: {
                         patientDataModel.clear_score();
                     }
-                }
 
-            }
+                    TText {
+                        anchors.centerIn: parent
+                        key: "k_clear_score"
+                    }
 
-
-            Rectangle {
-                // Layout.fillWidth: true
-                // Layout.fillHeight: true
-                // anchors.horizontalCenter: parent.horizontalCenter
-
-                id: graphContainer
-
-                // anchors.top: graphButtons.bottom
-                width: Math.min(parent.width, parent.height)
-                height: Math.min(parent.width, parent.height)
-
-                Loader {
-                    id: graphLoader
-
-                    anchors.fill: parent
-                    objectName: "graphLoader"
-                    sourceComponent: undefined
                 }
 
             }
@@ -214,18 +219,18 @@ Rectangle {
                 Column {
                     anchors.centerIn: parent
 
-                    Text {
+                    TText {
                         id: textItem
 
                         anchors.horizontalCenter: parent.horizontalCenter
-                        text: translate.tr("k_no_patient")
+                        key: "k_no_patient"
                     }
 
-                    Text {
+                    TText {
                         id: dropFileText
 
                         anchors.horizontalCenter: parent.horizontalCenter
-                        text: translate.phrase("k_p_drop_patient_file")
+                        key: "k_drop_patient_file"
                     }
 
                 }

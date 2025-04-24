@@ -9,16 +9,24 @@ Rectangle {
         spacing: 10
         anchors.centerIn: parent
 
-        Text {
+        TText {
             id: scoreLabel
-            text: "CHA₂DS₂-VASc Score: "
+
+            key: "k_p_chads_vasc_score"
         }
 
         Button {
-            text: "Calculate"
             onClicked: {
                 chadsVascBridge.calculateScore();
             }
+
+            TText {
+                key: "k_calculate"
+                anchors.centerIn: parent
+            }
+
         }
+
     }
+
 }
