@@ -182,3 +182,8 @@ def translate_phrase(phrase: str, language: Language | None = None) -> str:
 def translate_tooltip(key: str, language: Language | None = None) -> str:
     with TranslationTable.instance() as tt:
         return tt.search_key(key, language, category="tooltips")
+
+
+def get_available_languages() -> list[str]:
+    """Get the available languages."""
+    return [lang.value for lang in Language.__members__.values()]
