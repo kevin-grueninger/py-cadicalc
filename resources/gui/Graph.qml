@@ -72,58 +72,8 @@ Rectangle {
                 anchors.centerIn: parent
             }
 
-            Popup {
+            SelectedParametersPopup {
                 id: selectParametersPopup
-
-                modal: true
-                closePolicy: Popup.CloseOnPressOutside | Popup.CloseOnEscape
-                width: 400
-                height: 400
-
-                contentItem: ListView {
-                    id: selectParametersListView
-
-                    model: mainBridge.get_patient_keys()
-                    spacing: 5
-                    clip: true
-                    implicitHeight: contentHeight
-
-                    Connections {
-                        target: translate
-                        onLanguageChanged: {
-                            for (var i = 0; i < selectParametersListView.model.count; i++) {
-                                var item = selectParametersListView.itemAtIndex(i);
-                                if (item)
-                                    item.contentItem.text = translate.tr(item.modelData);
-
-                            }
-                        }
-                    }
-
-                    delegate: ItemDelegate {
-
-                        contentItem: CheckBox {
-                            id: checkBox
-
-                            text: modelData
-                            checked: selected_parameters.indexOf(modelData) !== -1
-                            onCheckedChanged: {
-                                console.log("Checkbox clicked: " + modelData + " checked: " + checked);
-                                if (checked) {
-                                    selected_parameters.push(modelData);
-                                } else {
-                                    var index = selected_parameters.indexOf(modelData);
-                                    if (index !== -1)
-                                        selected_parameters.splice(index, 1);
-
-                                }
-                            }
-                        }
-
-                    }
-
-                }
-
             }
 
         }
@@ -263,6 +213,59 @@ Rectangle {
                     median: modelData.actualMedianValue
                     errorLow: modelData.actualLowerValue
                     errorHigh: modelData.actualUpperValue
+                }
+
+            }
+
+        }
+
+    }
+
+    component SelectedParametersPopup: Popup {
+        modal: true
+        closePolicy: Popup.CloseOnPressOutside | Popup.CloseOnEscape
+        width: 400
+        height: 400
+
+        contentItem: ListView {
+            id: selectParametersListView
+
+            model: mainBridge.get_patient_keys()
+            spacing: 5
+            clip: true
+            implicitHeight: contentHeight
+
+            Connections {
+                target: translate
+                onLanguageChanged: {
+                    for (var i = 0; i < selectParametersListView.model.count; i++) {
+                        var item = selectParametersListView.itemAtIndex(i);
+                        if (item)
+                            item.contentItem.text = translate.tr(item.modelData);
+
+                    }
+                }
+            }
+
+            delegate: ItemDelegate {
+
+                contentItem: CheckBox {
+                    id: checkBox
+
+                    text: modelData
+                    checked: selectedParameters.indexOf(modelData) !== -1
+                    onCheckedChanged: {
+                        console.log("Checkbox clicked: " + modelData + " checked: " + checked);
+                        if (checked) {
+                            selectedParameters.push(modelData);
+                        } else {
+                            var index = selectedParameters.indexOf(modelData);
+                            if (index !== -1)
+                                selectedParameters.splice(index, 1);
+
+                        }
+                        console.log("Selected parameters: " + selectedParameters);
+                    }
                 }
 
             }
