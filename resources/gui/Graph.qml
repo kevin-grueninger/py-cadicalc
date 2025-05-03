@@ -6,7 +6,7 @@ import QtQuick.Layouts 2.15
 Rectangle {
     id: graphContainer
 
-    property var selected_parameters: []
+    property var selectedParameters: []
 
     function getParameterData(keys) {
         return patientDataModel.get_graph_data(keys);
@@ -89,7 +89,7 @@ Rectangle {
         width: parent.width / 4 - 10
 
         Repeater {
-            model: graphContainer.selected_parameters
+            model: graphContainer.selectedParameters
 
             delegate: TText {
                 key: modelData
@@ -125,7 +125,7 @@ Rectangle {
             spacing: 10
 
             Repeater {
-                model: getParameterData(graphContainer.selected_parameters)
+                model: getParameterData(graphContainer.selectedParameters)
 
                 delegate: Rectangle {
                     width: parent.width
@@ -160,7 +160,7 @@ Rectangle {
             RadarCanvas {
                 width: parent.width
                 height: parent.height
-                values: getParameterData(graphContainer.selected_parameters).map((data) => {
+                values: getParameterData(graphContainer.selectedParameters).map((data) => {
                     data.currentValue = data.actualCurrentValue / data.actualUpperValue;
                     if (data.currentValue < 0)
                         return 0;
@@ -169,7 +169,7 @@ Rectangle {
                     else
                         return data.currentValue;
                 })
-                medians: getParameterData(graphContainer.selected_parameters).map((data) => {
+                medians: getParameterData(graphContainer.selectedParameters).map((data) => {
                     data.medianValue = data.actualMedianValue / data.actualUpperValue;
                     if (data.medianValue < 0)
                         return 0;
@@ -178,7 +178,7 @@ Rectangle {
                     else
                         return data.medianValue;
                 })
-                labels: getParameterData(graphContainer.selected_parameters).map((data) => {
+                labels: getParameterData(graphContainer.selectedParameters).map((data) => {
                     return data.param;
                 })
             }
@@ -201,7 +201,7 @@ Rectangle {
             }
 
             Repeater {
-                model: getParameterData(graphContainer.selected_parameters)
+                model: getParameterData(graphContainer.selectedParameters)
 
                 delegate: GaugeGraph {
                     width: parent.width / 4 - 10
