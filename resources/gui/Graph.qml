@@ -11,6 +11,7 @@ Rectangle {
     function getParameterData(keys) {
         return patientDataModel.get_graph_data(keys);
     }
+    anchors.fill: parent
 
     GridLayout {
         id: graphButtons
@@ -25,6 +26,7 @@ Rectangle {
         Button {
             Layout.fillWidth: true
             onClicked: {
+                graphLoader.sourceComponent = null;
                 graphLoader.sourceComponent = horizontalBarGraph;
             }
 
@@ -38,6 +40,7 @@ Rectangle {
         Button {
             Layout.fillWidth: true
             onClicked: {
+                graphLoader.sourceComponent = null;
                 graphLoader.sourceComponent = radarCanvas;
             }
 
@@ -51,6 +54,7 @@ Rectangle {
         Button {
             Layout.fillWidth: true
             onClicked: {
+                graphLoader.sourceComponent = null;
                 graphLoader.sourceComponent = gaugeCanvas;
             }
 
@@ -102,8 +106,12 @@ Rectangle {
     }
 
     ScrollView {
+        id: graphScrollView
+
         width: parent.width
         height: parent.height - graphButtons.height - 10
+        
+        
         anchors.top: graphButtons.bottom
 
         Loader {
@@ -121,11 +129,18 @@ Rectangle {
         Column {
             id: barGraphContainer
 
-            anchors.fill: parent
+            anchors.centerIn: parent
+            
+            height: parent.height
+            
+            // anchors.horizontalCenter: parent.horizontalCenter
+            // anchors.margins: 10
             spacing: 10
 
             Repeater {
                 model: getParameterData(graphContainer.selectedParameters)
+                width: parent.width
+                height: parent.height
 
                 delegate: Rectangle {
                     width: parent.width
@@ -135,6 +150,7 @@ Rectangle {
                         // errorLow: modelData.actualLowerValue
                         // errorHigh: modelData.actualUpperValue
 
+                        width: parent.width
                         title: modelData.param
                         minValue: modelData.actualLowerValue
                         maxValue: modelData.actualUpperValue
@@ -153,7 +169,7 @@ Rectangle {
     Component {
         id: radarCanvas
 
-        Column {
+        Rectangle {
             width: parent.width
             height: parent.height
 
@@ -191,21 +207,17 @@ Rectangle {
         id: gaugeCanvas
 
         GridLayout {
-            width: parent.width
-            height: parent.height
+            anchors.fill: parent
             columns: 4
             rowSpacing: 10
             columnSpacing: 10
-            Component.onCompleted: {
-                console.log("Selected parameters: " + JSON.stringify(getParameterData(graphContainer.selected_parameters)));
-            }
 
             Repeater {
                 model: getParameterData(graphContainer.selectedParameters)
 
                 delegate: GaugeGraph {
-                    width: parent.width / 4 - 10
-                    height: parent.height / 2 - 10
+                    width: graphScrollView.width / 4 - 10
+                    height: graphScrollView.height / 2 - 10
                     title: modelData.param
                     minValue: modelData.actualLowerValue
                     maxValue: modelData.actualUpperValue
