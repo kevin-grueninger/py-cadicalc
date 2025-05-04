@@ -339,7 +339,14 @@ class PatientDataModel(Bridge, QAbstractListModel):
                 if self._patient is None:
                     return None
                 patient_parameter = self._patient.parameters.__dict__[key]
-                origin_type = parameters.Parameters.__dataclass_fields__[key].type.__name__
+                # Safely get the origin type name
+                field_type = parameters.Parameters.__dataclass_fields__[key].type
+                try:
+                    origin_type = field_type.__name__
+                except AttributeError:
+                    # Handle Union types and other complex types that don't have __name__
+                    origin_type = str(field_type)
+
                 child_type = None
                 if get_origin(parameters.Parameters.__dataclass_fields__[key].type) is Union:
                     child_type = util.get_optional_type(
@@ -572,7 +579,7 @@ class PatientDataModel(Bridge, QAbstractListModel):
             # if (k := util.parameter_to_key_map(key, "clinical_data")) is None:
             #     limits[key] = {}
             # else:
-                # limits[key] = clinical_data[k]
+            # limits[key] = clinical_data[k]
             limits[key] = clinical_data[key] if key in clinical_data else {}
 
         graph_data = []
@@ -837,7 +844,7 @@ class MainBridge(Bridge, QObject):
             if clinical_data is None:
                 raise ValueError("No clinical data loaded.")
         filtered_clinical_keys = []
-        for  key in keys:
+        for key in keys:
             if not isinstance(clinical_data[key], dict):
                 continue
             if (
