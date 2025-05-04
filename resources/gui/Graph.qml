@@ -6,82 +6,211 @@ import QtQuick.Layouts 2.15
 Rectangle {
     id: graphContainer
 
+    enum GraphMode {
+        Score = 0,
+        Medical,
+        None
+    }
+
     property var selectedParameters: []
+    property int graphMode: Graph.GraphMode.None
 
     function getParameterData(keys) {
         return patientDataModel.get_graph_data(keys);
     }
+
     anchors.fill: parent
 
     GridLayout {
         id: graphButtons
 
         width: parent.width
-        height: 50
-        columns: width > 400 ? Math.max(1, Math.ceil(graphButtons.children.length)) : 1
+        implicitHeight: 40 * Math.ceil(children.length / columns)
+        columns: width > 800 ? 6 : (width > 600 ? 3 : 2)
         rowSpacing: 5
         columnSpacing: 5
-        Layout.fillWidth: true
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
 
+        // Bar Graph Button
         Button {
             Layout.fillWidth: true
-            onClicked: {
-                graphLoader.sourceComponent = null;
-                graphLoader.sourceComponent = horizontalBarGraph;
-            }
-
+            Layout.preferredHeight: 40
+            Layout.columnSpan: 1
+            
             TText {
                 key: "k_bar_graph"
                 anchors.centerIn: parent
             }
-
-        }
-
-        Button {
-            Layout.fillWidth: true
+            
             onClicked: {
                 graphLoader.sourceComponent = null;
-                graphLoader.sourceComponent = radarCanvas;
+                graphLoader.sourceComponent = horizontalBarGraph;
             }
+        }
 
+        // Radar Graph Button
+        Button {
+            Layout.fillWidth: true
+            Layout.preferredHeight: 40
+            Layout.columnSpan: 1
+            
             TText {
                 key: "k_radar_graph"
                 anchors.centerIn: parent
             }
-
-        }
-
-        Button {
-            Layout.fillWidth: true
+            
             onClicked: {
                 graphLoader.sourceComponent = null;
-                graphLoader.sourceComponent = gaugeCanvas;
+                graphLoader.sourceComponent = radarCanvas;
             }
+        }
 
+        // Gauge Graph Button
+        Button {
+            Layout.fillWidth: true
+            Layout.preferredHeight: 40
+            Layout.columnSpan: 1
+            
             TText {
                 key: "k_gauge_graph"
                 anchors.centerIn: parent
             }
-
+            
+            onClicked: {
+                graphLoader.sourceComponent = null;
+                graphLoader.sourceComponent = gaugeCanvas;
+            }
         }
 
+        // Traffic Light Graph Button
         Button {
             Layout.fillWidth: true
-            onClicked: {
-                selectParametersPopup.open();
+            Layout.preferredHeight: 40
+            Layout.columnSpan: 1
+            
+            TText {
+                key: "k_traffic_light_graph"
+                anchors.centerIn: parent
             }
+            
+            onClicked: {
+                graphLoader.sourceComponent = null;
+                graphLoader.sourceComponent = trafficLightCanvas;
+            }
+        }
 
+        // Select Parameters Button
+        Button {
+            Layout.fillWidth: true
+            Layout.preferredHeight: 40
+            Layout.columnSpan: 1
+            
             TText {
                 key: "k_select_parameters"
                 anchors.centerIn: parent
             }
-
-            SelectedParametersPopup {
-                id: selectParametersPopup
+            
+            onClicked: {
+                selectParametersPopup.open();
             }
-
         }
 
+        // Graph Mode Toggle Buttons
+        Rectangle {
+            id: graphModeContainer
+            Layout.fillWidth: true
+            Layout.preferredHeight: 40
+            Layout.columnSpan: 1
+            color: "transparent"
+            
+            ButtonGroup {
+                id: graphModeButtonGroup
+            }
+            
+            Row {
+                id: graphModeRow
+                anchors.fill: parent
+                spacing: 0
+                
+                // Score Mode Button
+                Button {
+                    id: scoreModeButton
+                    width: parent.width / 2
+                    height: parent.height
+                    checkable: true
+                    checked: graphContainer.graphMode === Graph.GraphMode.Score
+                    ButtonGroup.group: graphModeButtonGroup
+                    
+                    contentItem: TText {
+                        key: "k_select_graph_mode_score"
+                        anchors.centerIn: parent
+                    }
+                    
+                    background: Rectangle {
+                        color: scoreModeButton.checked ? scoreModeButton.down ? "#d0d0d0" : "#e0e0e0" : "#f0f0f0"
+                        border.color: "#c0c0c0"
+                        border.width: 1
+                        radius: 4
+                        
+                        // Only round the left corners
+                        Rectangle {
+                            anchors.right: parent.right
+                            anchors.top: parent.top
+                            anchors.bottom: parent.bottom
+                            width: parent.radius
+                            color: parent.color
+                        }
+                    }
+                    
+                    onClicked: {
+                        graphLoader.sourceComponent = null;
+                        graphContainer.graphMode = Graph.GraphMode.Score;
+                    }
+                }
+                
+                // Medical Mode Button
+                Button {
+                    id: medicalModeButton
+                    width: parent.width / 2
+                    height: parent.height
+                    checkable: true
+                    checked: graphContainer.graphMode === Graph.GraphMode.Medical
+                    ButtonGroup.group: graphModeButtonGroup
+                    
+                    contentItem: TText {
+                        key: "k_select_graph_mode_medical"
+                        anchors.centerIn: parent
+                    }
+                    
+                    background: Rectangle {
+                        color: medicalModeButton.checked ? medicalModeButton.down ? "#d0d0d0" : "#e0e0e0" : "#f0f0f0"
+                        border.color: "#c0c0c0"
+                        border.width: 1
+                        radius: 4
+                        
+                        // Only round the right corners
+                        Rectangle {
+                            anchors.left: parent.left
+                            anchors.top: parent.top
+                            anchors.bottom: parent.bottom
+                            width: parent.radius
+                            color: parent.color
+                        }
+                    }
+                    
+                    onClicked: {
+                        graphLoader.sourceComponent = null;
+                        graphContainer.graphMode = Graph.GraphMode.Medical;
+                    }
+                }
+            }
+        }
+    }
+
+    SelectedParametersPopup {
+        id: selectParametersPopup
     }
 
     GridLayout {
@@ -109,10 +238,11 @@ Rectangle {
         id: graphScrollView
 
         width: parent.width
-        height: parent.height - graphButtons.height - 10
-        
-        
         anchors.top: graphButtons.bottom
+        anchors.bottom: parent.bottom
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.topMargin: 10
 
         Loader {
             id: graphLoader
@@ -126,44 +256,54 @@ Rectangle {
     Component {
         id: horizontalBarGraph
 
-        Column {
-            id: barGraphContainer
-
-            anchors.centerIn: parent
+        ScrollView {
+            id: barGraphScrollView
+            anchors.fill: parent
+            clip: true
             
-            height: parent.height
-            
-            // anchors.horizontalCenter: parent.horizontalCenter
-            // anchors.margins: 10
-            spacing: 10
-
-            Repeater {
-                model: getParameterData(graphContainer.selectedParameters)
-                width: parent.width
-                height: parent.height
-
-                delegate: Rectangle {
-                    width: parent.width
-                    height: 100
-
-                    RBarGraph {
-                        // errorLow: modelData.actualLowerValue
-                        // errorHigh: modelData.actualUpperValue
-
-                        width: parent.width
-                        title: modelData.param
-                        minValue: modelData.actualLowerValue
-                        maxValue: modelData.actualUpperValue
-                        value: modelData.actualCurrentValue
-                        median: modelData.actualMedianValue
+            Item {
+                // Constrain width to the actual ScrollView width
+                width: barGraphScrollView.width
+                implicitHeight: barColumnLayout.implicitHeight + 40
+                
+                ColumnLayout {
+                    id: barColumnLayout
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.top: parent.top
+                    anchors.margins: 20
+                    spacing: 20
+                    
+                    Repeater {
+                        model: getParameterData(graphContainer.selectedParameters)
+                        
+                        delegate: Rectangle {
+                            Layout.fillWidth: true
+                            Layout.minimumHeight: 100
+                            Layout.preferredHeight: 100
+                            color: "transparent"
+                            
+                            RBarGraph {
+                                anchors.fill: parent
+                                anchors.leftMargin: 10
+                                anchors.rightMargin: 10
+                                title: modelData.param
+                                minValue: modelData.actualLowerValue
+                                maxValue: modelData.actualUpperValue
+                                value: modelData.actualCurrentValue
+                                median: modelData.actualMedianValue
+                            }
+                        }
                     }
-
+                    
+                    // Bottom spacer
+                    Item {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 20
+                    }
                 }
-
             }
-
         }
-
     }
 
     Component {
@@ -206,31 +346,92 @@ Rectangle {
     Component {
         id: gaugeCanvas
 
-        GridLayout {
+        Item {
             anchors.fill: parent
-            columns: 4
-            rowSpacing: 10
-            columnSpacing: 10
-
-            Repeater {
-                model: getParameterData(graphContainer.selectedParameters)
-
-                delegate: GaugeGraph {
-                    width: graphScrollView.width / 4 - 10
-                    height: graphScrollView.height / 2 - 10
-                    title: modelData.param
-                    minValue: modelData.actualLowerValue
-                    maxValue: modelData.actualUpperValue
-                    value: modelData.actualCurrentValue
-                    median: modelData.actualMedianValue
-                    errorLow: modelData.actualLowerValue
-                    errorHigh: modelData.actualUpperValue
+            
+            GridLayout {
+                anchors.fill: parent
+                // Make columns responsive based on available width
+                columns: {
+                    if (width > 1200) return 6;
+                    if (width > 900) return 5;
+                    if (width > 700) return 4;
+                    if (width > 500) return 3;
+                    if (width > 300) return 2;
+                    return 1;
                 }
+                rowSpacing: 20
+                columnSpacing: 20
+                
+                Repeater {
+                    model: getParameterData(graphContainer.selectedParameters)
 
+                    delegate: Item {
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        Layout.minimumHeight: 150
+                        Layout.minimumWidth: 140
+                        Layout.preferredHeight: 200
+                        
+                        GaugeGraph {
+                            anchors.fill: parent
+                            anchors.margins: 5
+                            title: modelData.param
+                            minValue: modelData.actualLowerValue
+                            maxValue: modelData.actualUpperValue
+                            value: modelData.actualCurrentValue
+                            median: modelData.actualMedianValue
+                            errorLow: modelData.actualLowerValue
+                            errorHigh: modelData.actualUpperValue
+                        }
+                    }
+                }
             }
-
         }
+    }
 
+    Component {
+        id: trafficLightCanvas
+
+        Item {
+            anchors.fill: parent
+            
+            GridLayout {
+                anchors.fill: parent
+                // Make columns responsive based on available width
+                columns: {
+                    if (width > 1200) return 6;
+                    if (width > 900) return 5;
+                    if (width > 700) return 4;
+                    if (width > 500) return 3;
+                    if (width > 300) return 2;
+                    return 1;
+                }
+                rowSpacing: 20
+                columnSpacing: 20
+                
+                Repeater {
+                    model: getParameterData(graphContainer.selectedParameters)
+
+                    delegate: Item {
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        Layout.minimumHeight: 150
+                        Layout.minimumWidth: 120
+                        Layout.preferredHeight: 180
+                        
+                        TrafficLight {
+                            anchors.fill: parent
+                            anchors.margins: 5
+                            title: modelData.param
+                            value: modelData.actualCurrentValue
+                            goodThreshold: modelData.actualMedianValue
+                            acceptableThreshold: modelData.actualMedianValue * 0.75
+                        }
+                    }
+                }
+            }
+        }
     }
 
     component SelectedParametersPopup: Popup {
@@ -267,7 +468,6 @@ Rectangle {
                     text: modelData
                     checked: selectedParameters.indexOf(modelData) !== -1
                     onCheckedChanged: {
-                        console.log("Checkbox clicked: " + modelData + " checked: " + checked);
                         if (checked) {
                             selectedParameters.push(modelData);
                         } else {
@@ -276,7 +476,6 @@ Rectangle {
                                 selectedParameters.splice(index, 1);
 
                         }
-                        console.log("Selected parameters: " + selectedParameters);
                     }
                 }
 

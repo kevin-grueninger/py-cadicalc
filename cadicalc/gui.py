@@ -197,7 +197,7 @@ def _dict_to_data(data: dict[str, Any], expected_type: Type) -> Any:
     if qt_type == "NoneType":
         return None
 
-    # ‘value’ may be missing for composite types (dict/AsDict), so only bail
+    # `value` may be missing for composite types (dict/AsDict), so only bail
     # out if it's missing on non‑dict types.
     value = data.get("value")
     if value is None:
@@ -557,7 +557,7 @@ class PatientDataModel(Bridge, QAbstractListModel):
                 )
         return graph_data
 
-    @Slot(list, result=dict)  # type: ignore
+    @Slot(list, result="QVariantList")  # type: ignore
     def get_graph_data(self, keys: list[str]) -> list[dict]:
         """Map the keys to the graph data."""
         if self._patient is None:
@@ -569,20 +569,22 @@ class PatientDataModel(Bridge, QAbstractListModel):
                 raise ValueError("No clinical data loaded.")
         limits = {}
         for key in keys:
-            if (k := util.parameter_to_key_map(key, "clinical_data")) is None:
-                limits[key] = {}
-            else:
-                limits[key] = clinical_data[k]
+            # if (k := util.parameter_to_key_map(key, "clinical_data")) is None:
+            #     limits[key] = {}
+            # else:
+                # limits[key] = clinical_data[k]
+            limits[key] = clinical_data[key] if key in clinical_data else {}
 
         graph_data = []
         for key, lim in limits.items():
             if key == "age":
                 value = self._patient.age()
             else:
-                value = getattr(self._patient.parameters, key)
+                # value = getattr(self._patient.parameters, key)
+                value = self._patient.translate_parameter(key)
             if value is not None:
-                lower = lim.get("lower")
-                upper = lim.get("upper")
+                lower = lim.get("min")
+                upper = lim.get("max")
                 median = lim.get("median")
                 graph_data.append(
                     {
@@ -824,10 +826,29 @@ class MainBridge(Bridge, QObject):
 
     @Slot(result="QVariantList")  # type: ignore
     def get_patient_keys(self) -> list[str]:
-        keys = list(parameters.Parameters.__dataclass_fields__.keys())
-        keys.remove("dob")
-        keys.append("age")
-        return keys
+        # keys = list(parameters.Parameters.__dataclass_fields__.keys())
+        # keys.remove("dob")
+        # keys.append("age")
+        keys = util.get_clinical_data_keys()
+
+        # remove the keys that do not have a min/max field in medical data
+        with resource.ResourceManager.instance() as rm:
+            clinical_data: dict = rm["data/clinical_data"]  # type: ignore
+            if clinical_data is None:
+                raise ValueError("No clinical data loaded.")
+        filtered_clinical_keys = []
+        for  key in keys:
+            if not isinstance(clinical_data[key], dict):
+                continue
+            if (
+                clinical_data.get(key) is None
+                or "min" not in clinical_data[key]
+                or "max" not in clinical_data[key]
+            ):
+                continue
+            filtered_clinical_keys.append(key)
+
+        return filtered_clinical_keys
 
 
 class TopbarBridge(Bridge, QObject):

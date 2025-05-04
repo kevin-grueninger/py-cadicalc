@@ -11,13 +11,13 @@ Rectangle {
     property var labels: []
 
     Canvas {
-        // Use 40% of the smaller dimension
-
         id: canvas
 
         // Calculate the radius based on the smaller dimension
         property real baseRadius: Math.min(width, height) * 0.4
 
+        width: parent.width
+        height: parent.height
         anchors.fill: parent
         onPaint: {
             var ctx = getContext("2d");

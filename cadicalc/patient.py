@@ -10,7 +10,7 @@ import tomlkit.items
 import tomlkit.toml_document
 
 from . import medical_data
-from .parameters import Parameters, ParameterValue
+from .parameters import Parameters, ParameterValue, util
 
 
 # TODO allow the table to display more complex data
@@ -170,15 +170,20 @@ class Patient:
             ValueError: If the parameter is not found.
         """
         parameter_mapping = {
-            **self.parameters.__dataclass_fields__,
+            **{
+                field: getattr(self.parameters, field)
+                for field in Parameters.__dataclass_fields__.keys()
+            },
             **self.get_chads_vasc_params(),
             **self.get_bcn_bio_params(),
             **self.get_smart_params(),
             **self.get_smart_reach_params(),
+            "female": self.parameters.sex == medical_data.Sex.Female,
         }
-        if parameter not in parameter_mapping:
-            raise ValueError(f"Parameter {parameter} not found in translate_parameter method.")
-        param = parameter_mapping[parameter]
+        translated_key = util.translate_resource_key(parameter, "clinical_data")
+        if translated_key not in parameter_mapping:
+            raise ValueError(f"Parameter {translated_key} not found in translate_parameter method.")
+        param = parameter_mapping[translated_key]
         return param
 
     def as_toml(self) -> tomlkit.TOMLDocument:

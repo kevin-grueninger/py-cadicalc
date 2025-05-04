@@ -93,13 +93,11 @@ Rectangle {
         ctx.stroke();
     }
 
-    // width: 200
-    // height: 200
-
     Canvas {
         id: canvas
 
-        anchors.fill: parent
+        width: parent.width
+        height: parent.height
         onPaint: {
             var ctx = getContext("2d");
             var width = canvas.width;

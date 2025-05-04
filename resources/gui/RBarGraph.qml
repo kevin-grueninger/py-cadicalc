@@ -77,10 +77,12 @@ Rectangle {
         return (barGraph.errorLow != undefined && barGraph.errorHigh != undefined && barGraph.errorLow != barGraph.errorHigh);
     }
 
-    anchors.fill: parent
+    width: parent.width
+    height: parent.height
 
     Canvas {
-        anchors.fill: parent
+        width: parent.width
+        height: parent.height
         onPaint: {
             var ctx = getContext("2d");
             ctx.fillStyle = "black";
