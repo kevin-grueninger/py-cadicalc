@@ -1,5 +1,6 @@
 // Dialog for creating a new patient
 
+import Cadicalc 1.0
 import QtQuick 2.15
 import QtQuick.Controls 2.15
 import QtQuick.Layouts 2.15
@@ -7,153 +8,279 @@ import QtQuick.Layouts 2.15
 ScrollView {
     id: createPatientDialog
 
-    property var patient: ({
+    // Property to store the draft patient data
+    property var patientData: ({
+    })
+    // Track row heights for different components
+    property var componentHeights: ({
+        "default": 40,
+        "k_drugs": 100,
+        "k_diuretics": 150,
+        "k_statins": 150,
+        "k_cholesterol": 100,
+        "k_blood_pressure": 80
     })
 
-    function set_parameter(fieldName, value) {
-        var fieldName = value.toLowerCase().replace(/\s+/g, "_");
-        patient[fieldName] = value;
+    signal patientCreated(bool success) // Signal to notify when a patient is created
+
+    // Method to update a specific field in the patient data
+    function updatePatientField(fieldName, fieldValue) {
+        // Store the value directly using the field name as the key
+        if (typeof fieldName === "string")
+            patientData[fieldName] = fieldValue;
+
     }
 
+    // Set proper scroll policies
+    ScrollBar.vertical.policy: ScrollBar.AlwaysOn
+    ScrollBar.horizontal.policy: ScrollBar.AsNeeded
+    clip: true
     anchors.fill: parent
 
-    ColumnLayout {
-        id: patientFields
-
-        anchors.fill: parent
-
-        TText {
-            key: "k_create_patient"
-            font.pixelSize: 20
-        }
+    Item {
+        width: createPatientDialog.width - 20 // Account for scroll bar
+        // Total height calculation - will expand based on content
+        implicitHeight: mainLayout.implicitHeight
 
         ColumnLayout {
-            Layout.fillWidth: true
-            Layout.fillHeight: true
+            id: mainLayout
+
+            width: parent.width
+            spacing: 20
 
             TText {
-                Layout.fillWidth: true
+                key: "k_create_patient"
+                font.pixelSize: 20
                 Layout.alignment: Qt.AlignHCenter
-                key: "k_patient_info"
-                font.pixelSize: 16
+                Layout.topMargin: 20
+                Layout.bottomMargin: 10
             }
 
-            GridLayout {
-                id: patient_grid
+            // Patient Information Section
+            Item {
+                id: patientInfoSection
 
                 Layout.fillWidth: true
-                Layout.fillHeight: true
-                columns: 2
-                columnSpacing: 30
-                rowSpacing: 10
+                Layout.leftMargin: 20
+                Layout.rightMargin: 20
+                Layout.topMargin: 10
+                implicitHeight: patientInfoColumn.implicitHeight + 20
 
-                Repeater {
-                    model: createPatientBridge.get_patient_fields()
-                    Layout.fillWidth: true
+                ColumnLayout {
+                    id: patientInfoColumn
+
+                    width: parent.width
+                    spacing: 15
 
                     TText {
-                        Layout.column: 0
-                        Layout.row: model.index
-                        width: createPatientDialog.width * 0.2
-                        parent: patient_grid
-                        key: modelData
+                        key: "k_patient_info"
+                        font.pixelSize: 16
+                        font.bold: true
+                        Layout.bottomMargin: 10
                     }
 
-                }
+                    // Using Repeater for patient fields
+                    Repeater {
+                        model: createPatientBridge.get_patient_fields()
 
-                Repeater {
-                    model: createPatientBridge.get_patient_fields()
+                        Item {
+                            width: parent.width
+                            height: fieldValueRow.height + 20 // Dynamic height based on the component
+                            Layout.fillWidth: true
 
-                    TextField {
-                        Layout.column: 1
-                        Layout.row: model.index
-                        width: createPatientDialog.width * 0.8
-                        parent: patient_grid
-                        placeholderText: placeholderText = translate.tr("k_enter") + ": " + translate.tr(modelData)
-                        onEditingFinished: {
-                            set_parameter(modelData, text);
+                            TText {
+                                id: fieldLabel
+
+                                key: modelData
+                                anchors.left: parent.left
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 150
+                            }
+
+                            // Use TableRow component with proper type information from bridge
+                            TableRow {
+                                id: fieldValueRow
+
+                                anchors.left: fieldLabel.right
+                                anchors.right: parent.right
+                                anchors.leftMargin: 10
+                                anchors.verticalCenter: parent.verticalCenter
+                                name: modelData
+                                height: componentHeights[modelData] || componentHeights["default"]
+                                value: {
+                                    var typeInfo = createPatientBridge.get_field_type_info(modelData);
+                                    console.log("Field: " + modelData + " returned type info: " + JSON.stringify(typeInfo));
+                                    return typeInfo;
+                                }
+                                onTableRowChanged: function(newValue) {
+                                    updatePatientField(modelData, newValue);
+                                }
+                            }
+
+                            Rectangle {
+                                width: parent.width
+                                height: 1
+                                color: "#E0E0E0"
+                                anchors.bottom: parent.bottom
+                            }
+
                         }
-                        Component.onCompleted: {
-                            translate.onLanguageChanged.connect(function() {
-                                placeholderText = translate.tr("k_enter") + ": " + translate.tr(modelData);
-                            });
-                        }
+
                     }
 
                 }
 
             }
 
-        }
-
-        Rectangle {
-            width: parent.width
-            height: 100
-            color: "transparent"
-        }
-
-        ColumnLayout {
-            Layout.fillWidth: true
-            Layout.alignment: Qt.AlignHCenter
-
-            TText {
-                key: "k_medical_info"
-                font.pixelSize: 16
+            // Separator
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.leftMargin: 20
+                Layout.rightMargin: 20
+                height: 1
+                color: "#CCCCCC"
             }
 
-            GridLayout {
-                id: data_grid
+            // Medical Information Section
+            Item {
+                id: medicalInfoSection
 
                 Layout.fillWidth: true
-                Layout.fillHeight: true
-                columns: 2
+                Layout.leftMargin: 20
+                Layout.rightMargin: 20
+                Layout.topMargin: 10
+                implicitHeight: medicalInfoColumn.implicitHeight + 20
 
-                Repeater {
-                    model: createPatientBridge.get_medical_fields()
+                ColumnLayout {
+                    id: medicalInfoColumn
+
+                    width: parent.width
+                    spacing: 15
 
                     TText {
-                        Layout.column: 0
-                        Layout.row: model.index
-                        Layout.fillWidth: true
-                        Layout.fillHeight: true
-                        width: 300
-                        parent: data_grid
-                        key: modelData
+                        key: "k_medical_info"
+                        font.pixelSize: 16
+                        font.bold: true
+                        Layout.bottomMargin: 10
                     }
 
-                }
+                    // Using Repeater for medical fields
+                    Repeater {
+                        model: createPatientBridge.get_medical_fields()
 
-                Repeater {
-                    model: createPatientBridge.get_medical_fields()
+                        Item {
+                            id: medFieldItem
 
-                    TextField {
-                        Layout.column: 1
-                        Layout.row: model.index
-                        Layout.fillWidth: true
-                        Layout.fillHeight: true
-                        width: 300
-                        parent: data_grid
-                        placeholderText: placeholderText = translate.tr("k_enter") + ": " + translate.tr(modelData)
-                        onEditingFinished: {
-                            set_parameter(modelData, text);
+                            width: parent.width
+                            // Allow dynamic height with buffer space
+                            height: medFieldValueRow.height + 20
+                            Layout.fillWidth: true
+
+                            TText {
+                                id: medFieldLabel
+
+                                key: modelData
+                                anchors.left: parent.left
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 150
+                            }
+
+                            // Use TableRow component with appropriate type
+                            TableRow {
+                                id: medFieldValueRow
+
+                                anchors.left: medFieldLabel.right
+                                anchors.right: parent.right
+                                anchors.leftMargin: 10
+                                anchors.verticalCenter: parent.verticalCenter
+                                name: modelData
+                                // Set initial height based on component type
+                                height: componentHeights[modelData] || componentHeights["default"]
+                                // Use the bridge to get the proper type information
+                                value: {
+                                    var typeInfo = createPatientBridge.get_field_type_info(modelData);
+                                    return typeInfo;
+                                }
+                                // Handle value changes
+                                onTableRowChanged: function(newValue) {
+                                    updatePatientField(modelData, newValue);
+                                }
+                                // Properly update height when component is loaded
+                                Component.onCompleted: {
+                                    // Set parent item height based on the actual component height
+                                    if (height > (componentHeights[modelData] || componentHeights["default"]))
+                                        medFieldItem.height = height + 20;
+
+                                }
+                            }
+
+                            Rectangle {
+                                width: parent.width
+                                height: 1
+                                color: "#E0E0E0"
+                                anchors.bottom: parent.bottom
+                            }
+
                         }
-                        Component.onCompleted: {
-                            translate.onLanguageChanged.connect(function() {
-                                placeholderText = translate.tr("k_enter") + ": " + translate.tr(modelData);
-                            });
-                        }
+
                     }
 
                 }
 
             }
 
-        }
+            // Bottom spacer and buttons
+            Item {
+                Layout.fillWidth: true
+                height: 70
 
-        Rectangle {
-            width: parent.width
-            height: 100
-            color: "transparent"
+                RowLayout {
+                    anchors.right: parent.right
+                    anchors.rightMargin: 20
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 20
+
+                    Button {
+                        id: cancelButton
+
+                        implicitWidth: cancelText.implicitWidth + 40 // Add padding around the text
+                        implicitHeight: cancelText.implicitHeight + 20
+                        onClicked: {
+                            patientCreated(false);
+                        }
+
+                        TText {
+                            id: cancelText
+
+                            key: "k_cancel"
+                            anchors.centerIn: parent
+                        }
+
+                    }
+
+                    Button {
+                        id: acceptButton
+
+                        implicitWidth: acceptText.implicitWidth + 40 // Add padding around the text
+                        implicitHeight: acceptText.implicitHeight + 20
+                        onClicked: {
+                            createPatientBridge.create_patient(patientData);
+                            patientCreated(true);
+                        }
+
+                        TText {
+                            id: acceptText
+
+                            key: "k_accept"
+                            anchors.centerIn: parent
+                        }
+
+                    }
+
+                }
+
+            }
+
         }
 
     }

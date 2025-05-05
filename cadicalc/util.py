@@ -268,6 +268,16 @@ class Drug(AsDict):
     dosage: Optional[Dosage]
     producer: Optional[str]
 
+    def __post_init__(self):
+        """Initialize default values if needed."""
+        # Handle string input for the entire Drug object
+        if isinstance(self.name, str) and self.dosage is None and self.producer is None:
+            # If only name is provided as string, set it and use defaults for others
+            pass
+        elif self.name is None and self.dosage is None and self.producer is None:
+            # Leave as is for empty drug
+            pass
+
     def as_toml(self) -> tomlkit.items.InlineTable | bool:
         """Return the drug as a string for toml serialization."""
         table = tomlkit.inline_table()
@@ -294,26 +304,125 @@ class Drug(AsDict):
         return [str(self.name), str(self.dosage), str(self.producer)]
 
     @staticmethod
-    def from_toml(value: tomlkit.items.InlineTable | bool) -> "Drug":
-        """Return the drug from a string."""
-        if isinstance(value, bool):
+    def from_toml(value: Union[tomlkit.items.InlineTable, bool, str, dict, None]) -> "Drug":
+        """Return the drug from a string or table.
+        
+        Args:
+            value: The value to convert, can be a string, bool, or InlineTable
+            
+        Returns:
+            A Drug instance
+        """
+        # Handle None input
+        if value is None:
+            return Drug(None, None, None)
+            
+        # Handle string input (common in GUI forms)
+        if isinstance(value, str):
+            if value.lower() in ["unknown", "none", "", "false", "null"]:
+                return Drug(None, None, None)
+            # Try to parse as JSON
+            elif value.startswith("{") and value.endswith("}"):
+                try:
+                    import json
+                    parsed = json.loads(value.replace("'", "\""))
+                    dosage_value = parsed.get("dosage")
+                    if dosage_value is not None:
+                        try:
+                            dosage = Dosage.from_toml(dosage_value)
+                        except Exception as e:
+                            logging.warning(f"Failed to parse dosage '{dosage_value}': {e}")
+                            dosage = None
+                    else:
+                        dosage = None
+                    
+                    return Drug(
+                        name=parsed.get("name"),
+                        dosage=dosage,
+                        producer=parsed.get("producer")
+                    )
+                except Exception as e:
+                    logging.warning(f"Failed to parse JSON-like string as Drug: {e}, value: {value}")
+            # If it's just a string, treat it as the name
+            return Drug(name=value, dosage=None, producer=None)
+            
+        # Handle boolean input
+        elif isinstance(value, bool):
             if value is False:
                 return Drug(None, None, None)
-            raise ValueError("Invalid value for Drug, expected InlineTable or False, but got True")
-        elif len(value.keys()) == 0:
+            # If it's True, we'll return a Drug with just an empty name to indicate it exists
+            return Drug(name="", dosage=None, producer=None)
+            
+        # Handle empty tables or None
+        elif hasattr(value, "keys") and len(list(value.keys())) == 0:
             return Drug(None, None, None)
+            
+        # Handle dictionaries (common from GUI)
+        elif isinstance(value, dict):
+            # Handle common QML pattern of wrapping value in a "value" key
+            if "value" in value and isinstance(value["value"], (dict, str)):
+                if isinstance(value["value"], str):
+                    # If it's a string value, recursively parse it
+                    if value["value"].lower() in ["unknown", "none", "", "false", "null"]:
+                        return Drug(None, None, None)
+                    return Drug(name=value["value"], dosage=None, producer=None)
+                else:
+                    # If it's a dict, extract from that
+                    return Drug.from_toml(value["value"])
+            
+            # Handle normal dictionary
+            dosage_value = value.get("dosage", None)
+            if dosage_value is None:
+                dosage = None
+            else:
+                try:
+                    # Handle case where dosage is a dict or needs string conversion
+                    if isinstance(dosage_value, dict):
+                        # Attempt to build dosage from parts
+                        try:
+                            concentration = Concentration(
+                                unit=DosageUnitName(dosage_value.get("unit", "mg")),
+                                time=TimeInterval(dosage_value.get("time", "day"))
+                            )
+                            dosage = Dosage(
+                                concentration=concentration,
+                                amount=int(dosage_value.get("amount", 0))
+                            )
+                        except Exception:
+                            dosage = None
+                    else:
+                        dosage = Dosage.from_toml(str(dosage_value))
+                except Exception as e:
+                    logging.warning(f"Failed to parse dosage '{dosage_value}': {e}")
+                    dosage = None
 
-        dosage_value = value.get("dosage", None)
-        if dosage_value is None:
-            dosage = None
+            return Drug(
+                name=value.get("name", None),
+                dosage=dosage,
+                producer=value.get("producer", None),
+            )
+            
+        # Handle TOML inline tables
         else:
-            dosage = Dosage.from_toml(dosage_value)
+            try:
+                dosage_value = value.get("dosage", None)
+                if dosage_value is None:
+                    dosage = None
+                else:
+                    try:
+                        dosage = Dosage.from_toml(dosage_value)
+                    except Exception as e:
+                        logging.warning(f"Failed to parse dosage '{dosage_value}': {e}")
+                        dosage = None
 
-        return Drug(
-            name=value.get("name", None),
-            dosage=dosage,
-            producer=value.get("producer", None),
-        )
+                return Drug(
+                    name=value.get("name", None),
+                    dosage=dosage,
+                    producer=value.get("producer", None),
+                )
+            except Exception as e:
+                logging.warning(f"Failed to parse drug value: {e}")
+                return Drug(None, None, None)
 
     def convert_dosage(
         self, duration: Literal["day", "week", "month"] | TimeInterval

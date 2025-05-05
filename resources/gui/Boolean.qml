@@ -5,6 +5,7 @@ ComboBox {
     id: booleanComboBox
 
     property bool booleanValue: false
+    property bool storedValue: false
 
     signal valueChanged(bool value)
 
@@ -13,27 +14,25 @@ ComboBox {
     onCurrentIndexChanged: {
         booleanValue = (currentIndex === 0);
         value["value"] = booleanValue;
-        // console.log("booleanComboBox: " + booleanValue);
+        storedValue = booleanValue;
         valueChanged(booleanValue);
     }
+    
     Component.onCompleted: {
-        currentIndex = value.value;
-
-        
+        storedValue = value.value === true;
+        booleanValue = storedValue;
+        currentIndex = storedValue ? 0 : 1;
     }
+    
     model: [translate.tr("k_yes"), translate.tr("k_no")]
 
     Connections {
         function onLanguageChanged() {
-            booleanComboBox.model.set(0, {
-                "text": translate.tr("k_yes")
-            });
-            booleanComboBox.model.set(1, {
-                "text": translate.tr("k_no")
-            });
+            var previousValue = storedValue;
+            booleanComboBox.model = [translate.tr("k_yes"), translate.tr("k_no")];
+            booleanComboBox.currentIndex = previousValue ? 0 : 1;
         }
 
         target: translate
     }
-
 }

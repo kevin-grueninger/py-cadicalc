@@ -208,3 +208,80 @@ class Patient:
         if isinstance(param, ValueError):
             raise param
         return Patient(parameters=param, name=name)
+
+    @staticmethod
+    def default_patient(name: str = "New Patient") -> "Patient":
+        """Create a Patient instance with default values."""
+        from .parameters import Parameters
+        from . import medical_data, util, country
+        today = date.today()
+        params = Parameters(
+            dob=medical_data.Dob(date(today.year - 50, 1, 1)),
+            sex=medical_data.Sex.Male,
+            region=country.Region.Europe,
+            height=medical_data.Height(170),
+            weight=medical_data.Weight(70),
+            bmi=24,
+            ethnicity=None,
+            smoking_status=medical_data.SmokingStatus.Never,
+            arterial_hypertension=None,
+            blood_pressure=medical_data.BloodPressure(systolic=120, diastolic=80),
+            diabetis_mellitus=None,
+            alcohol_consumption=None,
+            time_since_first_event=0,
+            coronary_heart_disease=None,
+            myokardial_infarction=None,
+            heart_insufficiency=None,
+            lvef=55,
+            atrial_fibrillation=None,
+            pavk=None,
+            embolic_vascular_occlusion=None,
+            stroke=None,
+            tia=None,
+            cerebral_hemorrhage=None,
+            aortic_plaques=None,
+            abdominal_aortic_aneurysm=None,
+            pulmonary_embolism=None,
+            previous_bleeding=None,
+            chronic_kidney_insufficiency=None,
+            chronic_lung_disease=None,
+            chronic_liver_disease=None,
+            cardiac_device_implantation=None,
+            antiplatelet_therapy=medical_data.AntiplateletTherapy(
+                aspirin_plus_dual_antiplatelet="",
+                aspirin_plus_low_dose_doac="",
+                aspirin="",
+                marcumar_falithrom="",
+            ),
+            ace_inhibitor=util.Drug(None, None, None),
+            angiotensin_receptor_blocker=util.Drug(None, None, None),
+            mineralocorticoid_receptor_antagonist=util.Drug(None, None, None),
+            sacubitril_valsartan=util.Drug(None, None, None),
+            sglt_inhibitor=util.Drug(None, None, None),
+            beta_blocker=util.Drug(None, None, None),
+            diuretics=medical_data.Diuretics(
+                loop_diuretics=False,
+                torasemide=util.Drug(None, None, None),
+                furosemide=util.Drug(None, None, None),
+                thiazide_diuretics=util.Drug(None, None, None),
+            ),
+            calcium_channel_blocker=util.Drug(None, None, None),
+            statins=None,
+            ezetimibe=0,
+            pcsk9_inhibitor=util.Drug(None, None, None),
+            sodium=140,
+            creatinine=80,
+            egfr=90,
+            cystatin_c=0,
+            gdf_15=0,
+            total_bilirubin=0,
+            alt=0,
+            ast=0,
+            troponin_t_hs_ctnt=0,
+            nt_probnp=0,
+            st2=0,
+            hs_crp=0,
+            cholesterol=medical_data.Cholesterol(total=0, hdl=0, ldl=0),
+            hemoglobin=140,
+        )
+        return Patient(parameters=params, name=name)

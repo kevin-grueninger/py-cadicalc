@@ -33,8 +33,12 @@ GridLayout {
         TextField {
             id: systolicField
 
-            inputMask: "nn9"
             text: bloodPressure.dict.systolic.value.toString()
+
+            validator: IntValidator {
+                bottom: 0
+            }
+
         }
 
         Text {
@@ -54,8 +58,12 @@ GridLayout {
         TextField {
             id: diastolicField
 
-            inputMask: "nn9"
             text: bloodPressure.dict.diastolic.value.toString()
+
+            validator: IntValidator {
+                bottom: 0
+            }
+
         }
 
         Text {

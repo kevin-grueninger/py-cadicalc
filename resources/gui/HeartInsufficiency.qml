@@ -6,11 +6,28 @@ Rectangle {
     id: heartInsufficiencyComponent
 
     property var value
+    property string storedNyhaStage: ""
+    property bool storedTreatmentInHospital: false
+    property bool storedFirstDiagnosis: false
 
-    // color: "white"
     border.color: "black"
     border.width: 1
 
+    Component.onCompleted: {
+        storedNyhaStage = value.nyha_stage || "I";
+        
+        if (typeof value.treatment_in_hospital === "string") {
+            storedTreatmentInHospital = value.treatment_in_hospital === translate.tr("k_yes");
+        } else {
+            storedTreatmentInHospital = false;
+        }
+        
+        if (typeof value.first_diagnosis === "string") {
+            storedFirstDiagnosis = value.first_diagnosis === translate.tr("k_yes");
+        } else {
+            storedFirstDiagnosis = false;
+        }
+    }
 
     GridLayout {
         columns: 2
@@ -23,10 +40,17 @@ Rectangle {
         }
 
         ComboBox {
+            id: nyhaComboBox
             model: ["I", "II", "III", "IV"]
-            currentIndex: model.indexOf(value.nyha_stage)
+            
+            Component.onCompleted: {
+                currentIndex = model.indexOf(storedNyhaStage) >= 0 ? 
+                    model.indexOf(storedNyhaStage) : 0;
+            }
+            
             onCurrentIndexChanged: {
-                value.nyha_stage = model[currentIndex];
+                storedNyhaStage = model[currentIndex];
+                value.nyha_stage = storedNyhaStage;
             }
         }
 
@@ -37,19 +61,33 @@ Rectangle {
 
         RowLayout {
             ComboBox {
-                model: [translate.tr("k_yes"), translate.tr("k_no")]
-                currentIndex: model.indexOf(value.treatment_in_hospital)
+                id: treatmentComboBox
+                property var _data: [translate.tr("k_yes"), translate.tr("k_no")]
+                model: _data
+                
+                Component.onCompleted: {
+                    currentIndex = storedTreatmentInHospital ? 0 : 1;
+                }
+                
                 onCurrentIndexChanged: {
-                    value.treatment_in_hospital = model[currentIndex];
+                    storedTreatmentInHospital = (currentIndex === 0);
+                    value.treatment_in_hospital = _data[currentIndex];
+                }
+                
+                Connections {
+                    target: translate
+                    function onLanguageChanged() {
+                        var previousValue = storedTreatmentInHospital;
+                        treatmentComboBox._data = [translate.tr("k_yes"), translate.tr("k_no")];
+                        treatmentComboBox.model = treatmentComboBox._data;
+                        treatmentComboBox.currentIndex = previousValue ? 0 : 1;
+                    }
                 }
             }
 
             DatePickerToggle {
-                // enabled: value.treatment_in_hospital === translate.tr("k_yes")
-
                 selectedDate: value.treatment_in_hospital.data ? value.treatment_in_hospital.data : new Date()
             }
-
         }
 
         TText {
@@ -58,22 +96,28 @@ Rectangle {
         }
 
         ComboBox {
+            id: diagnosisComboBox
             property var _data: [translate.tr("k_yes"), translate.tr("k_no")]
             model: _data
-            currentIndex: model.indexOf(value.first_diagnosis)
+            
+            Component.onCompleted: {
+                currentIndex = storedFirstDiagnosis ? 0 : 1;
+            }
+            
             onCurrentIndexChanged: {
-                value.first_diagnosis = model[currentIndex];
+                storedFirstDiagnosis = (currentIndex === 0);
+                value.first_diagnosis = _data[currentIndex];
             }
 
             Connections {
                 target: translate
                 function onLanguageChanged() {
-                    _data = [translate.tr("k_yes"), translate.tr("k_no")];
+                    var previousValue = storedFirstDiagnosis;
+                    diagnosisComboBox._data = [translate.tr("k_yes"), translate.tr("k_no")];
+                    diagnosisComboBox.model = diagnosisComboBox._data;
+                    diagnosisComboBox.currentIndex = previousValue ? 0 : 1;
                 }
             }
-
         }
-
     }
-
 }

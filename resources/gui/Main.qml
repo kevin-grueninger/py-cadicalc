@@ -7,6 +7,18 @@ import QtQuick.Layouts 2.15
 ApplicationWindow {
     id: mainWindow
 
+    function showCreatePatient() {
+        patientLoader.source = "CreatePatient.qml";
+        patientLoader.onLoaded = function() {
+            if (patientLoader.item && patientLoader.item.patientCreated)
+                patientLoader.item.patientCreated.connect(function(success) {
+                console.log("Patient created: " + success);
+                patientLoader.source = "PatientInfo.qml";
+            });
+
+        };
+    }
+
     visible: true
     width: 800
     height: 600
@@ -83,6 +95,8 @@ ApplicationWindow {
                 }
 
                 Button {
+                    // Use Connections to handle the loaded signal instead of assigning to onLoaded
+
                     id: createPatientButton
 
                     Layout.fillWidth: true
@@ -90,6 +104,17 @@ ApplicationWindow {
                     visible: !patientDataModel.is_loaded
                     onClicked: {
                         patientLoader.source = "CreatePatient.qml";
+                    }
+
+                    Connections {
+                        target: patientLoader
+                        onLoaded: {
+                            if (patientLoader.item && patientLoader.item.patientCreated)
+                                patientLoader.item.patientCreated.connect(function() {
+                                patientLoader.source = "PatientInfo.qml";
+                            });
+
+                        }
                     }
 
                     TText {
@@ -176,10 +201,11 @@ ApplicationWindow {
         }
 
         Connections {
-            target: translate
             function onLanguageChanged() {
                 openDialog.title = translate.tr("k_open_file");
             }
+
+            target: translate
         }
 
     }
@@ -195,10 +221,11 @@ ApplicationWindow {
         fileMode: FileDialog.SaveFile
 
         Connections {
-            target: translate
             function onLanguageChanged() {
                 openDialog.title = translate.tr("k_save_file");
             }
+
+            target: translate
         }
 
     }
@@ -220,10 +247,11 @@ ApplicationWindow {
             title: translate.tr("k_file")
 
             Connections {
-                target: translate
                 function onLanguageChanged() {
                     fileMenu.title = translate.tr("k_file");
                 }
+
+                target: translate
             }
 
             MenuItem {
@@ -252,7 +280,7 @@ ApplicationWindow {
 
             MenuItem {
                 onTriggered: {
-                    patientLoader.source = "CreatePatient.qml";
+                    mainWindow.showCreatePatient();
                 }
 
                 TText {
@@ -306,10 +334,11 @@ ApplicationWindow {
             title: translate.tr("k_edit")
 
             Connections {
-                target: translate
                 function onLanguageChanged() {
                     editMenu.title = translate.tr("k_edit");
                 }
+
+                target: translate
             }
 
             MenuItem {
@@ -332,10 +361,11 @@ ApplicationWindow {
             title: translate.tr("k_help")
 
             Connections {
-                target: translate
                 function onLanguageChanged() {
                     helpMenu.title = translate.tr("k_help");
                 }
+
+                target: translate
             }
 
             MenuItem {

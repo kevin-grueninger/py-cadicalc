@@ -28,9 +28,7 @@ from PySide6.QtCore import (
 
 from . import file, logic, parameters, patient, resource, translate, util
 from .country import Region
-from .medical_data import (
-    Dob,
-)
+from .medical_data import Dob
 from .patient import Patient
 from .util import (
     AsDict,
@@ -186,103 +184,127 @@ def _datetime_to_qt(date: datetime) -> QDateTime:
     )
 
 
-def _dict_to_data(data: dict[str, Any], expected_type: Type) -> Any:
+def _dict_to_data(data: dict | str | bool | int | float, expected_type=None):
+    """Convert a dictionary from QML to the appropriate Python data type.
+
+    Args:
+        data: The data received from QML, could be a dict with qt_type or a primitive value
+        expected_type: The expected Python type (optional)
+
+    Returns:
+        The converted Python value
     """
-    Inverse of _data_to_dict: reconstructs a Python object from the dict
-    representation coming from QML/console, using expected_type
-    to guide recursive reconstruction of compound types.
-    """
-    qt_type = data.get("qt_type")
-    # Handle None
-    if qt_type == "NoneType":
+    # Handle primitive types directly
+    if isinstance(data, (str, bool, int, float)) and not isinstance(data, dict):
+        return data
+
+    # Handle None values
+    if data is None:
         return None
 
-    # `value` may be missing for composite types (dict/AsDict), so only bail
-    # out if it's missing on non‑dict types.
-    value = data.get("value")
-    if value is None:
-        if issubclass(expected_type, (dict, AsDict)) and "dict" in data:
-            value = data["dict"]
-            qt_type = "dict"
-        else:
-            return None
+    # If data is a dict, extract the value based on qt_type
+    if isinstance(data, dict):
+        qt_type = data.get("qt_type")
 
-    # Primitive types
-    if qt_type in ("int", "float", "str", "bool"):
-        if expected_type in (int, float, bool, str):
-            return expected_type(value)
-        elif hasattr(expected_type, "__supertype__") and expected_type.__supertype__ in (  # type: ignore
-            int,
-            float,
-            bool,
-            str,
-        ):  # type: ignore
-            return expected_type(expected_type.__supertype__(value))  # type: ignore
-        return value
+        # Handle simple value types
+        if "value" in data:
+            value = data.get("value")
 
-    # datetime
-    if qt_type == "QDateTime":
-        return datetime.fromisoformat(value)
+            # Convert based on qt_type
+            if qt_type == "int":
+                return int(value) if value not in (None, "") else 0
+            elif qt_type == "double":
+                return float(value) if value not in (None, "") else 0.0
+            elif qt_type in ("string", "str"):
+                return str(value) if value is not None else ""
+            elif qt_type == "bool" or qt_type == "Boolean":
+                return bool(value)
+            else:
+                return value
 
-    # date / Dob
-    if qt_type == "date":
-        d = value
-        dt = date(d["year"], d["month"], d["day"])
-        if expected_type is Dob:
-            return Dob(dt)
-        return dt
+        # Handle enum types
+        elif qt_type == "Enum" and "value" in data:
+            enum_value = data.get("value")
+            enum_type = getattr(expected_type, "__origin__", expected_type)
 
-    # Enum
-    if qt_type == "Enum" and expected_type:
-        origin = get_origin(expected_type)
-        enum_cls = None
-        if origin is Union:
-            for arg in get_args(expected_type):
-                if inspect.isclass(arg) and issubclass(arg, Enum):
-                    enum_cls = arg
-                    break
-        elif inspect.isclass(expected_type) and issubclass(expected_type, Enum):
-            enum_cls = expected_type
-        if enum_cls:
-            raw = value.replace(" ", "_")
-            return enum_cls(raw)
+            try:
+                # Try to create an enum from the value
+                return enum_type(enum_value)
+            except (ValueError, TypeError):
+                logging.warning(f"Could not convert {enum_value} to {enum_type}")
+                return None
 
-    # dict / AsDict
-    if qt_type == "dict":
-        out: dict[str, Any] = {}
-        for k, v in data["dict"].items():
-            # determine the expected type for this field
-            child_type: Type | None = None
-            if expected_type and hasattr(expected_type, "__annotations__"):
-                ann = expected_type.__annotations__.get(k)
-                if ann:
-                    if get_origin(ann) is Union:
-                        # Optional[T]
-                        child_type = get_args(ann)[0]
-                    else:
-                        child_type = ann
-            out[k] = _dict_to_data(v, child_type)
+        # Handle date type
+        elif qt_type == "date" and "value" in data:
+            try:
+                from datetime import date
 
-        # if this is an AsDict subclass, reconstruct it
-        if expected_type and inspect.isclass(expected_type) and issubclass(expected_type, AsDict):
-            return expected_type(**out)
-        return out
+                date_str = data.get("value")
+                # Expected format is ISO: YYYY-MM-DD
+                year, month, day = map(int, date_str.split("-"))
+                return date(year, month, day)
+            except Exception as e:
+                logging.warning(f"Could not parse date: {e}")
+                return None
 
-    # list
-    if qt_type == "list":
-        items: list[Any] = []
-        elem_type: Type | None = None
-        if expected_type:
-            origin = get_origin(expected_type)
-            if origin is list:
-                elem_type = get_args(expected_type)[0]
-        for item in value:
-            items.append(_dict_to_data(item, elem_type))
-        return items
+        # Handle dict/complex types
+        elif "dict" in data:
+            # If there's an explicit conversion method for the expected type, use it
+            if expected_type and hasattr(expected_type, "from_toml"):
+                try:
+                    return expected_type.from_toml(data.get("dict"))
+                except Exception as e:
+                    logging.warning(f"Failed to convert to {expected_type}: {e}")
+                    return None
+            else:
+                # Just return the dictionary for further processing
+                return data.get("dict")
 
-    # fallback
-    logging.warning("Unrecognized qt_type %s, returning raw value", qt_type)
-    return value
+        # Handle specialized types with their own conversion logic
+        elif qt_type == "Drug":
+            from . import util
+
+            dict_data = data.get("dict", {})
+            return util.Drug(
+                name=dict_data.get("name"),
+                dosage=None,  # This would need more complex handling
+                producer=dict_data.get("producer"),
+            )
+
+        elif qt_type == "BloodPressure":
+            from .medical_data import BloodPressure
+
+            dict_data = data.get("dict", {})
+            return BloodPressure(
+                systolic=int(dict_data.get("systolic", 0)),
+                diastolic=int(dict_data.get("diastolic", 0)),
+            )
+
+        elif qt_type == "Cholesterol":
+            from .medical_data import Cholesterol
+
+            dict_data = data.get("dict", {})
+            return Cholesterol(
+                total=int(dict_data.get("total", 0)),
+                hdl=int(dict_data.get("hdl", 0)),
+                ldl=int(dict_data.get("ldl", 0)),
+            )
+
+        elif qt_type == "Statins":
+            from .medical_data import Statins
+
+            dict_data = data.get("dict", {})
+            return Statins(
+                fluvastatin=bool(dict_data.get("fluvastatin", False)),
+                pravastatin=bool(dict_data.get("pravastatin", False)),
+                simvastatin=bool(dict_data.get("simvastatin", False)),
+                atorvastatin=bool(dict_data.get("atorvastatin", False)),
+                lovastatin=bool(dict_data.get("lovastatin", False)),
+                rosuvastatin=bool(dict_data.get("rosuvastatin", False)),
+            )
+
+    # If no conversion was possible, return None
+    return None
 
 
 class ScoreBridge(Bridge, QObject):
@@ -576,10 +598,6 @@ class PatientDataModel(Bridge, QAbstractListModel):
                 raise ValueError("No clinical data loaded.")
         limits = {}
         for key in keys:
-            # if (k := util.parameter_to_key_map(key, "clinical_data")) is None:
-            #     limits[key] = {}
-            # else:
-            # limits[key] = clinical_data[k]
             limits[key] = clinical_data[key] if key in clinical_data else {}
 
         graph_data = []
@@ -587,7 +605,6 @@ class PatientDataModel(Bridge, QAbstractListModel):
             if key == "age":
                 value = self._patient.age()
             else:
-                # value = getattr(self._patient.parameters, key)
                 value = self._patient.translate_parameter(key)
             if value is not None:
                 lower = lim.get("min")
@@ -833,9 +850,6 @@ class MainBridge(Bridge, QObject):
 
     @Slot(result="QVariantList")  # type: ignore
     def get_patient_keys(self) -> list[str]:
-        # keys = list(parameters.Parameters.__dataclass_fields__.keys())
-        # keys.remove("dob")
-        # keys.append("age")
         keys = util.get_clinical_data_keys()
 
         # remove the keys that do not have a min/max field in medical data
@@ -918,10 +932,73 @@ class Smart2Bridge(Bridge, QObject):
 class CreatePatientBridge(Bridge, QObject):
     """The bridge for creating a new patient."""
 
-    @Slot()
-    def create_patient(self) -> None:
-        """Create a new patient."""
+    @Slot(dict)  # type: ignore
+    def create_patient(self, data: dict) -> None:
+        """Create a new patient from the form data and set it as the active patient.
+
+        Args:
+            data: A dictionary containing the patient data fields
+        """
         logging.debug("Creating new patient")
+
+        try:
+            # Use parameter data sent from the form, or initialize with defaults
+            patient_name = "New Patient"
+
+            # Create a Patient with default values
+            new_patient = patient.Patient.default_patient()
+            params = new_patient.parameters
+
+            # Update parameters with data from the form (if provided)
+            for field_name, field_value in data.items():
+                # Skip the k_ prefix if present
+                field = field_name[2:] if field_name.startswith("k_") else field_name
+
+                # Skip if the field doesn't exist in Parameters
+                if field not in parameters.Parameters.__dataclass_fields__ and field != "name":
+                    logging.warning(f"Skipping unknown field: {field}")
+                    continue
+
+                # Handle name field separately
+                if field == "name":
+                    # Handle both string and dict formats
+                    if isinstance(field_value, dict):
+                        patient_name = field_value.get("value", "New Patient")
+                    else:
+                        patient_name = str(field_value)
+                    continue
+
+                # Convert value from QML format back to Python type
+                try:
+                    if field in parameters.Parameters.__dataclass_fields__:
+                        field_type = parameters.Parameters.__dataclass_fields__[field].type
+                        converted_value = _dict_to_data(field_value, expected_type=field_type)
+                        if converted_value is not None:
+                            setattr(params, field, converted_value)
+                except Exception as e:
+                    logging.error(f"Failed to convert field {field}: {e}")
+                    # Continue with other fields, don't stop the whole process for one field
+
+            # Update the patient name
+            new_patient.name = patient_name
+            logging.info(f"Created new patient: {new_patient.name}")
+
+            # Add to the resource manager
+            resource.ResourceManager.instance().add_resource(
+                "data/patient", resource.Resource(new_patient)
+            )
+
+            # Load it in the patient data model
+            patient_data_model: object | None = resource.ResourceManager.instance()[
+                "data/patientDataModel"
+            ]
+            if patient_data_model is not None and isinstance(patient_data_model, PatientDataModel):
+                patient_data_model.load_patient(new_patient)
+                logging.info(f"Loaded patient {new_patient.name} in the patient data model")
+
+        except Exception as e:
+            logging.error(f"Error creating patient: {e}")
+            raise
 
     @Slot(result="QStringList")  # type: ignore
     def get_patient_fields(self) -> list:
@@ -929,7 +1006,7 @@ class CreatePatientBridge(Bridge, QObject):
         return [
             f"k_{field}"
             for field in patient.Patient.__dataclass_fields__.keys()
-            if field != "parameters"  # TODO add get parameter names function in patient
+            if field != "parameters"
         ]
 
     @Slot(result="QStringList")  # type: ignore
@@ -940,6 +1017,196 @@ class CreatePatientBridge(Bridge, QObject):
         ]
 
         return parameter_fields
+
+    @Slot(str, result=dict)  # type: ignore
+    def get_field_type_info(self, field_name: str) -> dict:
+        """Get the type information for a specific field without initializing values.
+
+        Args:
+            field_name: The name of the field (with k_ prefix)
+
+        Returns:
+            A dictionary containing the properly formatted type information for the field
+        """
+        try:
+            # Strip k_ prefix if present
+            field = field_name[2:] if field_name.startswith("k_") else field_name
+            logging.debug(f"Getting type info for field: {field}")
+
+            # Get type information directly without creating values
+            return self._get_type_info(field)
+
+        except Exception as e:
+            logging.error(f"Error in get_field_type_info for {field_name}: {e}")
+            return {"value": "", "qt_type": "string"}
+
+    def _get_type_info(self, field: str) -> dict:
+        """Get the type information for a field based on its declaration.
+
+        This focuses on returning the correct type structure without pre-filling values.
+        """
+        # First check if it's a patient field
+        if field in patient.Patient.__dataclass_fields__ and field != "parameters":
+            field_type = patient.Patient.__dataclass_fields__[field].type
+            return self._create_type_info_from_field_type(field, field_type)
+
+        # Then check if it's a parameter field
+        elif field in parameters.Parameters.__dataclass_fields__:
+            field_type = parameters.Parameters.__dataclass_fields__[field].type
+            return self._create_type_info_from_field_type(field, field_type)
+
+        # Fallback for unrecognized fields
+        logging.warning(f"Unrecognized field: {field}")
+        return {"value": "", "qt_type": "string"}
+
+    def _create_type_info_from_field_type(self, field: str, field_type) -> dict:
+        """Create appropriate type information structure based on field type.
+
+        This focuses on the structure needed for TableRow to select the correct component,
+        without pre-filling with default values.
+        """
+        # Handle Union/Optional types
+        if get_origin(field_type) is Union:
+            child_type = util.get_optional_type(field_type)
+            return self._create_type_info_from_field_type(field, child_type)
+
+        # Handle enum types
+        if inspect.isclass(field_type) and issubclass(field_type, (Enum, aenum.Enum)):
+            try:
+                # First try with standard enum
+                variants = [e.value for e in field_type]
+                return {
+                    "value": variants[0] if variants else "",
+                    "variants": variants,
+                    "qt_type": "Enum",
+                }
+            except Exception:
+                try:
+                    # Fallback for aenum.Enum which may have different attributes
+                    if hasattr(field_type, "__members__"):
+                        variants = list(field_type.__members__.keys())
+                        return {
+                            "value": variants[0] if variants else "",
+                            "variants": variants,
+                            "qt_type": "Enum",
+                        }
+                except Exception as e:
+                    logging.error(f"Failed to get enum values for {field_type}: {e}")
+                    return {"value": "", "qt_type": "string"}
+
+        # Handle special known field types
+        if (
+            field == "dob"
+            or field_type is date
+            or (hasattr(field_type, "__origin__") and field_type.__origin__ is date)
+        ):
+            return {"value": {"day": 1, "month": 1, "year": 2000}, "qt_type": "date"}
+
+        # Handle complex types with appropriate default structures
+        if field == "blood_pressure":
+            return {
+                "dict": {"systolic": {"value": 120}, "diastolic": {"value": 80}},
+                "qt_type": "BloodPressure",
+            }
+
+        if field == "cholesterol":
+            return {
+                "dict": {"hdl": {"value": 0}, "ldl": {"value": 0}, "total": {"value": 0}},
+                "qt_type": "Cholesterol",
+            }
+
+        if field == "heart_insufficiency":
+            return {
+                "dict": {"nyha_stage": "I", "treatment_in_hospital": "No", "first_diagnosis": "No"},
+                "qt_type": "HeartInsufficiency",
+            }
+
+        if field == "embolic_vascular_occlusion":
+            return {
+                "dict": {
+                    "lower_extremity": False,
+                    "upper_extremity": False,
+                    "gastrointestinal": False,
+                    "organ": False,
+                    "renal": False,
+                    "skin": False,
+                },
+                "qt_type": "EmbolicVascularOcclusion",
+            }
+
+        if field == "diuretics":
+            return {
+                "dict": {
+                    "loop_diuretics": False,
+                    "torasemide": {
+                        "name": {"value": ""},
+                        "dosage": {"value": 0},
+                        "producer": {"value": ""},
+                    },
+                    "furosemide": {
+                        "name": {"value": ""},
+                        "dosage": {"value": 0},
+                        "producer": {"value": ""},
+                    },
+                    "thiazide_diuretics": {
+                        "name": {"value": ""},
+                        "dosage": {"value": 0},
+                        "producer": {"value": ""},
+                    },
+                },
+                "qt_type": "Diuretics",
+            }
+
+        if field == "statins":
+            return {
+                "dict": {
+                    "atorvastatin": False,
+                    "fluvastatin": False,
+                    "lovastatin": False,
+                    "pravastatin": False,
+                    "rosuvastatin": False,
+                    "simvastatin": False,
+                },
+                "qt_type": "Statins",
+            }
+
+        if field == "antiplatelet_therapy":
+            return {
+                "dict": {
+                    "aspirin_plus_dual_antiplatelet": {"value": ""},
+                    "aspirin_plus_low_dose_doac": {"value": ""},
+                    "aspirin": {"value": ""},
+                    "marcumar_falithrom": {"value": ""},
+                },
+                "qt_type": "AntiplateletTherapy",
+            }
+
+        if field == "drugs":
+            return {
+                "dict": {"name": {"value": ""}, "dosage": {"value": 0}, "producer": {"value": ""}},
+                "qt_type": "Drug",
+            }
+
+        # Handle basic types
+        if field_type is bool or (
+            hasattr(field_type, "__supertype__") and field_type.__supertype__ is bool
+        ):
+            return {"value": False, "qt_type": "bool"}
+        elif field_type is int or (
+            hasattr(field_type, "__supertype__") and field_type.__supertype__ is int
+        ):
+            return {"value": 0, "qt_type": "int"}
+        elif field_type is float or (
+            hasattr(field_type, "__supertype__") and field_type.__supertype__ is float
+        ):
+            return {"value": 0.0, "qt_type": "float"}
+        elif field_type is str or (
+            hasattr(field_type, "__supertype__") and field_type.__supertype__ is str
+        ):
+            return {"value": "", "qt_type": "string"}
+
+        # Default case - just return a string type
+        return {"value": "", "qt_type": "string"}
 
 
 class ValidatorBridge(Bridge, QObject):
