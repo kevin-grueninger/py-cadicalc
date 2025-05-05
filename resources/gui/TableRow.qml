@@ -304,16 +304,14 @@ Rectangle {
         Diuretics {
             diuretics: valueLoader.value.dict
             editable: tableRow.editable
-            Layout.fillWidth: true
-            Layout.fillHeight: true
+            anchors.fill: parent
             Component.onCompleted: {
-                tableRow.height = 250;
+                tableRow.height = 300;
                 valueChanged.connect(function() {
                     tableRowChanged(diuretics);
                 });
             }
         }
-
     }
 
     Component {
