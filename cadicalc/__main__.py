@@ -110,7 +110,6 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> None:
     """Main entry point for cadicalc."""
-
     args = parse_args()
 
     # set up logging

@@ -5,9 +5,9 @@ This module contains bridges for creating and validating patient data.
 
 import inspect
 import logging
-from enum import Enum
 from datetime import date
-from typing import Any, Type, get_args, get_origin
+from enum import Enum
+from typing import get_args, get_origin
 
 import aenum
 from PySide6.QtCore import QObject, Slot

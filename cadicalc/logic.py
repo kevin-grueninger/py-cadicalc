@@ -215,8 +215,7 @@ def _rename_keys(bcn_beta: dict) -> dict:
         if new is not None and old in bcn_beta:
             bcn_beta[new] = bcn_beta.pop(old)
         else:
-            if old in bcn_beta:
-                del bcn_beta[old]
+            bcn_beta.pop(old, None)
     return bcn_beta
 
 

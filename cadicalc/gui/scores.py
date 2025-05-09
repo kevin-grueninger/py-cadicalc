@@ -10,7 +10,6 @@ from PySide6.QtCore import QObject, Slot
 from .. import logic
 from ..patient import Patient
 from .core import Bridge
-from .models import ScoreBridge
 
 
 class ChadsVascBridge(Bridge, QObject):

@@ -212,8 +212,9 @@ class Patient:
     @staticmethod
     def default_patient(name: str = "New Patient") -> "Patient":
         """Create a Patient instance with default values."""
+        from . import country, medical_data, util
         from .parameters import Parameters
-        from . import medical_data, util, country
+
         today = date.today()
         params = Parameters(
             dob=medical_data.Dob(date(today.year - 50, 1, 1)),

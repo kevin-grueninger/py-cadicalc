@@ -269,18 +269,18 @@ class EmbolicVascularOcclusion(util.AsDict):
     @staticmethod
     def from_toml(table: dict[str, Any] | str | None) -> "EmbolicVascularOcclusion":
         """Convert a dict of toml data to EmbolicVascularOcclusion.
-        
+
         Args:
             table: The value to convert to EmbolicVascularOcclusion. Can be a dictionary
                   with peripheral and cerebro_vascular keys, a string, or None.
-                  
+
         Returns:
             An EmbolicVascularOcclusion instance
         """
         # Handle None value
         if table is None:
             return EmbolicVascularOcclusion(None, None)
-            
+
         # Handle string input
         if isinstance(table, str):
             if table.lower() in ["unknown", "none", "", "false", "null"]:
@@ -292,18 +292,20 @@ class EmbolicVascularOcclusion(util.AsDict):
             elif table.startswith("{") and table.endswith("}"):
                 try:
                     import json
-                    parsed = json.loads(table.replace("'", "\""))
+
+                    parsed = json.loads(table.replace("'", '"'))
                     return EmbolicVascularOcclusion(
                         peripheral=parsed.get("peripheral"),
-                        cerebro_vascular=parsed.get("cerebro_vascular")
+                        cerebro_vascular=parsed.get("cerebro_vascular"),
                     )
                 except Exception:
                     pass
             # If it's another string, log it but return defaults
             import logging
+
             logging.warning(f"Unknown string value for EmbolicVascularOcclusion: {table}")
             return EmbolicVascularOcclusion(None, None)
-            
+
         # Handle dict input
         try:
             # Handle dict with "value" key (common QML format)
@@ -315,30 +317,42 @@ class EmbolicVascularOcclusion(util.AsDict):
                 elif isinstance(table["value"], bool):
                     # If it's a boolean, apply to both fields
                     return EmbolicVascularOcclusion(table["value"], table["value"])
-                elif isinstance(table["value"], str) and table["value"].lower() in ["true", "yes", "1"]:
+                elif isinstance(table["value"], str) and table["value"].lower() in [
+                    "true",
+                    "yes",
+                    "1",
+                ]:
                     return EmbolicVascularOcclusion(True, True)
-                elif isinstance(table["value"], str) and table["value"].lower() in ["false", "no", "0"]:
+                elif isinstance(table["value"], str) and table["value"].lower() in [
+                    "false",
+                    "no",
+                    "0",
+                ]:
                     return EmbolicVascularOcclusion(False, False)
-                    
+
             # Handle standard dict format
-            peripheral_value = None if table.get("peripheral") in ["Unknown", None] else table.get("peripheral")
-            cerebro_vascular_value = (
-                None if table.get("cerebro_vascular") in ["Unknown", None] else table.get("cerebro_vascular")
+            peripheral_value = (
+                None if table.get("peripheral") in ["Unknown", None] else table.get("peripheral")
             )
-            
+            cerebro_vascular_value = (
+                None
+                if table.get("cerebro_vascular") in ["Unknown", None]
+                else table.get("cerebro_vascular")
+            )
+
             # Convert string boolean values to actual booleans
             if isinstance(peripheral_value, str):
                 if peripheral_value.lower() in ["true", "yes", "1"]:
                     peripheral_value = True
                 elif peripheral_value.lower() in ["false", "no", "0"]:
                     peripheral_value = False
-                    
+
             if isinstance(cerebro_vascular_value, str):
                 if cerebro_vascular_value.lower() in ["true", "yes", "1"]:
                     cerebro_vascular_value = True
                 elif cerebro_vascular_value.lower() in ["false", "no", "0"]:
                     cerebro_vascular_value = False
-                    
+
             return EmbolicVascularOcclusion(
                 peripheral_value,
                 cerebro_vascular_value,
@@ -346,6 +360,7 @@ class EmbolicVascularOcclusion(util.AsDict):
         except (AttributeError, TypeError) as e:
             # Handle case where table doesn't have get method or other error
             import logging
+
             logging.warning(f"Error parsing EmbolicVascularOcclusion: {e}, value was: {table}")
             return EmbolicVascularOcclusion(None, None)
 

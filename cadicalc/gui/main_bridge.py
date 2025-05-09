@@ -6,9 +6,8 @@ main window and top bar functionality.
 
 import logging
 from pathlib import Path
-from typing import Any, Optional
 
-from PySide6.QtCore import QObject, QUrl, Signal, Slot
+from PySide6.QtCore import QObject, QUrl, Slot
 
 from .. import file, resource, util
 from ..patient import Patient
@@ -66,6 +65,7 @@ class MainBridge(Bridge, QObject):
         if patient_data_model is not None:
             # Import here to avoid circular imports
             from .models import PatientDataModel
+
             if isinstance(patient_data_model, PatientDataModel):
                 patient_data_model.load_patient(patient)
 
@@ -87,6 +87,7 @@ class MainBridge(Bridge, QObject):
         if patient_data_model is not None:
             # Import here to avoid circular imports
             from .models import PatientDataModel
+
             if isinstance(patient_data_model, PatientDataModel):
                 patient_data_model.reset()
 

@@ -3,13 +3,11 @@
 This module contains the base Bridge class and utility functions for data conversion.
 """
 
-import inspect
 import logging
 import sys
 from datetime import date, datetime
 from enum import Enum
 from pathlib import Path
-from types import NoneType
 from typing import Any, Optional, Type, Union, get_args, get_origin
 
 import aenum
@@ -19,14 +17,12 @@ from PySide6.QtCore import (
     QTime,
 )
 
-from .. import file, logic, parameters, patient, resource, translate, util
+from .. import util
 from ..country import Region
 from ..medical_data import Dob
-from ..patient import Patient
 from ..util import (
     AsDict,
     SimpleTableType,
-    resolve_type,
 )
 
 # package root dir of cadicalc
@@ -104,9 +100,7 @@ def _handle_as_dict(data: AsDict, origin: str) -> dict[str, Any]:
     return {"qt_type": _resolve_qt_type(data), "dict": result, "origin": origin}
 
 
-def _data_to_dict(
-    data: Any, name: str, type_hint: Optional[Type] = None
-) -> dict[str, Any]:  # noqa: ANN401
+def _data_to_dict(data: Any, name: str, type_hint: Optional[Type] = None) -> dict[str, Any]:  # noqa: ANN401
     """Convert data to a dictionary for use in QML."""
     # Get the type of data
     if data is None:
@@ -149,7 +143,7 @@ def _data_to_dict(
     type_hint = type_hint or type(data)
     if hasattr(type_hint, "__annotations__"):
         result = {}
-        annotations = getattr(type_hint, "__annotations__")
+        annotations = type_hint.__annotations__
         for field, _type in annotations.items():
             if hasattr(data, field):
                 try:

@@ -306,17 +306,17 @@ class Drug(AsDict):
     @staticmethod
     def from_toml(value: Union[tomlkit.items.InlineTable, bool, str, dict, None]) -> "Drug":
         """Return the drug from a string or table.
-        
+
         Args:
             value: The value to convert, can be a string, bool, or InlineTable
-            
+
         Returns:
             A Drug instance
         """
         # Handle None input
         if value is None:
             return Drug(None, None, None)
-            
+
         # Handle string input (common in GUI forms)
         if isinstance(value, str):
             if value.lower() in ["unknown", "none", "", "false", "null"]:
@@ -325,7 +325,8 @@ class Drug(AsDict):
             elif value.startswith("{") and value.endswith("}"):
                 try:
                     import json
-                    parsed = json.loads(value.replace("'", "\""))
+
+                    parsed = json.loads(value.replace("'", '"'))
                     dosage_value = parsed.get("dosage")
                     if dosage_value is not None:
                         try:
@@ -335,28 +336,28 @@ class Drug(AsDict):
                             dosage = None
                     else:
                         dosage = None
-                    
+
                     return Drug(
-                        name=parsed.get("name"),
-                        dosage=dosage,
-                        producer=parsed.get("producer")
+                        name=parsed.get("name"), dosage=dosage, producer=parsed.get("producer")
                     )
                 except Exception as e:
-                    logging.warning(f"Failed to parse JSON-like string as Drug: {e}, value: {value}")
+                    logging.warning(
+                        f"Failed to parse JSON-like string as Drug: {e}, value: {value}"
+                    )
             # If it's just a string, treat it as the name
             return Drug(name=value, dosage=None, producer=None)
-            
+
         # Handle boolean input
         elif isinstance(value, bool):
             if value is False:
                 return Drug(None, None, None)
             # If it's True, we'll return a Drug with just an empty name to indicate it exists
             return Drug(name="", dosage=None, producer=None)
-            
+
         # Handle empty tables or None
         elif hasattr(value, "keys") and len(list(value.keys())) == 0:
             return Drug(None, None, None)
-            
+
         # Handle dictionaries (common from GUI)
         elif isinstance(value, dict):
             # Handle common QML pattern of wrapping value in a "value" key
@@ -369,7 +370,7 @@ class Drug(AsDict):
                 else:
                     # If it's a dict, extract from that
                     return Drug.from_toml(value["value"])
-            
+
             # Handle normal dictionary
             dosage_value = value.get("dosage", None)
             if dosage_value is None:
@@ -382,11 +383,11 @@ class Drug(AsDict):
                         try:
                             concentration = Concentration(
                                 unit=DosageUnitName(dosage_value.get("unit", "mg")),
-                                time=TimeInterval(dosage_value.get("time", "day"))
+                                time=TimeInterval(dosage_value.get("time", "day")),
                             )
                             dosage = Dosage(
                                 concentration=concentration,
-                                amount=int(dosage_value.get("amount", 0))
+                                amount=int(dosage_value.get("amount", 0)),
                             )
                         except Exception:
                             dosage = None
@@ -401,7 +402,7 @@ class Drug(AsDict):
                 dosage=dosage,
                 producer=value.get("producer", None),
             )
-            
+
         # Handle TOML inline tables
         else:
             try:

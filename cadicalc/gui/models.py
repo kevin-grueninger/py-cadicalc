@@ -5,7 +5,7 @@ This module contains models used by the GUI to display data.
 
 import logging
 from enum import Enum
-from typing import Any, Optional, Type, Union, get_args, get_origin
+from typing import Any, Optional, Union, get_origin
 
 import aenum
 from PySide6.QtCore import (
@@ -20,12 +20,10 @@ from PySide6.QtCore import (
     Slot,
 )
 
-from .. import logic, parameters, patient, resource, translate, util
+from .. import logic, parameters, resource, translate, util
 from ..patient import Patient
 from ..util import (
-    AsDict,
     SimpleTableType,
-    resolve_type,
 )
 from ..validators import validate_field
 from .core import Bridge, _data_to_dict, _resolve_qt_type
@@ -152,6 +150,7 @@ class PatientDataModel(Bridge, QAbstractListModel):
             return {"isValid": False, "errorMessage": f"Attribute `{field}` not found."}
         try:
             from .core import _dict_to_data
+
             field_value = _dict_to_data(
                 value, expected_type=parameters.Parameters.__dataclass_fields__[field].type
             )  # type: ignore
@@ -495,6 +494,6 @@ class LogModel(Bridge, QAbstractListModel):
 # Add TableRowBridge if needed for compatibility
 class TableRowBridge(Bridge, QObject):
     """Bridge for individual table rows."""
-    
+
     def __init__(self) -> None:
         super().__init__()

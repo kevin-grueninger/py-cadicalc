@@ -436,7 +436,6 @@ class SaveFile:
 
 def load_rules():
     """Load the rule file and register rule-based validators."""
-
     with open("resources/data/validators.rule", "r") as file:
         content = file.read()
         _rules_raw = rules.parse_as_raw(content)

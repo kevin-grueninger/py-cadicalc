@@ -11,19 +11,19 @@ from PySide6.QtWidgets import QApplication
 
 from . import file, resource
 from .gui import (
+    BcnBioBridge,
     Bridge,
+    ChadsVascBridge,
+    CreatePatientBridge,
     LogModel,
     MainBridge,
-    TopbarBridge,
     PatientDataModel,
-    TableModel,
-    ChadsVascBridge,
-    BcnBioBridge,
-    SmartBridge,
     Smart2Bridge,
-    CreatePatientBridge,
-    ValidatorBridge,
+    SmartBridge,
+    TableModel,
+    TopbarBridge,
     TranslationBridge,
+    ValidatorBridge,
 )
 
 
@@ -63,13 +63,12 @@ class App:
 
     def _register_style_singleton(self) -> None:
         """Register the Style singleton type with QML."""
-        from PySide6.QtQml import qmlRegisterSingletonType
         from PySide6.QtCore import QUrl
-        
+        from PySide6.QtQml import qmlRegisterSingletonType
+
         # Register the Style singleton
         qmlRegisterSingletonType(
-            QUrl.fromLocalFile("resources/gui/Style.qml"),
-            "Gui", 1, 0, "Style"
+            QUrl.fromLocalFile("resources/gui/Style.qml"), "Gui", 1, 0, "Style"
         )
 
     def _load_resources(self) -> None:

@@ -7,10 +7,10 @@ from PySide6.QtGui import QDrag, QDropEvent
 from PySide6.QtQuick import QQuickItem, QQuickWindow
 
 import cadicalc.resource as resource
-from cadicalc.gui import Bridge, LogModel, PatientDataModel  # Updated import
 from cadicalc.app import App, create_gui_bridges
 from cadicalc.config import Config
 from cadicalc.file import import_patient_data
+from cadicalc.gui import PatientDataModel  # Updated import
 from cadicalc.patient import Patient
 
 
@@ -159,7 +159,7 @@ def test_patient_info_component(app: App, capture_logs: list[Any], qtbot) -> Non
     """Test wether the patient info component loads and displays info correcntly."""
     # Ensure the root object is fully loaded
     root = app.engine.rootObjects()[0]
-    qtbot.waitUntil(lambda: root is not None)    # Assert there is no patient loaded
+    qtbot.waitUntil(lambda: root is not None)  # Assert there is no patient loaded
     patient_data_model = app.bridge("patientDataModel")
     assert isinstance(patient_data_model, PatientDataModel)
 
