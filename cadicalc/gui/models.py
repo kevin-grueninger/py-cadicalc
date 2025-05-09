@@ -1,0 +1,500 @@
+"""Model classes for the GUI.
+
+This module contains models used by the GUI to display data.
+"""
+
+import logging
+from enum import Enum
+from typing import Any, Optional, Type, Union, get_args, get_origin
+
+import aenum
+from PySide6.QtCore import (
+    Property,
+    QAbstractListModel,
+    QByteArray,
+    QModelIndex,
+    QObject,
+    QPersistentModelIndex,
+    Qt,
+    Signal,
+    Slot,
+)
+
+from .. import logic, parameters, patient, resource, translate, util
+from ..patient import Patient
+from ..util import (
+    AsDict,
+    SimpleTableType,
+    resolve_type,
+)
+from ..validators import validate_field
+from .core import Bridge, _data_to_dict, _resolve_qt_type
+
+
+class ScoreBridge(Bridge, QObject):
+    """Bridge to expose the scores to QML."""
+
+    def __init__(self, score: logic.Score) -> None:
+        super().__init__()
+        self._score: logic.Score = score
+
+    @Property(int, constant=True)  # type: ignore
+    def score(self) -> int:
+        return int(self._score.score)
+
+    @Property(str, constant=True)  # type: ignore
+    def grade(self) -> str:
+        return self._score.grade.name
+
+    def __str__(self) -> str:
+        return super().__str__()
+
+
+class PatientDataModel(Bridge, QAbstractListModel):
+    """Model to store patient data."""
+
+    # pylint: disable=invalid-name # overriden names do not conform to snake_case
+    patientLoaded = Signal()
+    dataChanged = Signal()
+    scoreChanged = Signal()
+    NameRole = Qt.ItemDataRole.UserRole + 1  # role to access the row name
+    ValueRole = Qt.ItemDataRole.UserRole + 2  # role to access the row value
+    TypeRole: int = Qt.ItemDataRole.UserRole + 3  # role to access the row type
+
+    def __init__(self, patient: Patient | None = None) -> None:
+        super().__init__()
+        self._keys = list(patient.parameters.__dict__.keys()) if patient else []
+        self._patient = patient
+        self.patient_props = self.PatientProps(patient)
+        self._score = None
+
+    def data(
+        self,
+        index: QModelIndex | QPersistentModelIndex,
+        role: int = Qt.ItemDataRole.DisplayRole,
+    ) -> SimpleTableType | dict | None:
+        """Return the data for the given index and role."""
+        if not index.isValid():
+            return None
+
+        key = self._keys[index.row()]
+        match role:
+            case self.NameRole:
+                return f"k_{key}"
+            case self.ValueRole:
+                if self._patient is None:
+                    return None
+                patient_parameter = self._patient.parameters.__dict__[key]
+                # Safely get the origin type name
+                field_type = parameters.Parameters.__dataclass_fields__[key].type
+                try:
+                    origin_type = field_type.__name__
+                except AttributeError:
+                    # Handle Union types and other complex types that don't have __name__
+                    origin_type = str(field_type)
+
+                child_type = None
+                if get_origin(parameters.Parameters.__dataclass_fields__[key].type) is Union:
+                    child_type = util.get_optional_type(
+                        parameters.Parameters.__dataclass_fields__[key].type
+                    )
+                table_data = _data_to_dict(patient_parameter, origin_type, child_type)
+                return table_data
+            case self.TypeRole:
+                if self._patient is None:
+                    return None
+                return _resolve_qt_type(key)
+            case _x:
+                logging.debug("Invalid role: %s", _x)
+                return None
+
+    def rowCount(self, parent: QModelIndex | QPersistentModelIndex | None = None) -> int:
+        """Return the number of rows in the model."""
+        return len(self._keys)
+
+    def roleNames(self) -> dict[int, QByteArray]:
+        """Return the roles used by the model."""
+        roles = super().roleNames()
+        roles[self.NameRole] = QByteArray(b"name")
+        roles[self.ValueRole] = QByteArray(b"value")
+        roles[self.TypeRole] = QByteArray(b"type")
+        return roles
+
+    def load_patient(self, patient: Patient) -> None:
+        """Load the patient data into the model."""
+        self.beginResetModel()
+        self._keys = list(patient.parameters.__dict__.keys()) if patient else []
+        self._patient = patient
+        self._score = None
+        self.set_props()
+        self.endResetModel()
+        self.patientLoaded.emit()
+
+    @Slot(str, result=str)  # type: ignore
+    def get_field(self, field: str) -> str:
+        """Return the value of the given field."""
+        if self._patient is None:
+            raise ValueError("No patient data loaded.")
+        if not hasattr(self.patient_props, field):
+            raise ValueError(f"Attribute `{field}` not found.")
+        field_value = self.patient_props.__getattribute__(field)()
+
+        if isinstance(field_value, (Enum, aenum.Enum)):
+            field_value = field_value.value  # type: ignore
+        return str(field_value)
+
+    @Slot(str, dict, result=dict)  # type: ignore
+    def setField(self, field: str, value: dict) -> dict:
+        """Set the value of the given field, with validation."""
+        if self._patient is None:
+            return {"isValid": False, "errorMessage": "No patient data loaded."}
+        if not hasattr(self.patient_props, field):
+            return {"isValid": False, "errorMessage": f"Attribute `{field}` not found."}
+        try:
+            from .core import _dict_to_data
+            field_value = _dict_to_data(
+                value, expected_type=parameters.Parameters.__dataclass_fields__[field].type
+            )  # type: ignore
+        except Exception as e:
+            logging.warning(f"Failed to convert value for field `{field}`: {e}")
+            return {"isValid": False, "errorMessage": str(e)}
+        old_value = self.patient_props.__getattribute__(field)()
+        # --- Modular validation using rule-based validators ---
+        is_valid = validate_field(field, field_value)
+        if not is_valid:
+            return {"isValid": False, "errorMessage": f"Validation failed for field '{field}'."}
+        try:
+            self._patient.parameters.__setattr__(field, field_value)  # type: ignore
+        except Exception as e:
+            logging.warning(f"Failed to set value for field '{field}': {e}")
+            return {"isValid": False, "errorMessage": str(e)}
+        logging.info("Set parameter `%s` from `%s` to `%s`", field, old_value, field_value)
+        self.dataChanged.emit()
+        return {"isValid": True, "errorMessage": ""}
+
+    @Property(str, notify=dataChanged)  # type: ignore
+    def name(self) -> str | None:
+        """Qml prop for the patient's name."""
+        if self._patient is not None:
+            return self.patient_props.name()  # type: ignore
+
+    @Property(str, notify=dataChanged)  # type: ignore
+    def dob(self) -> str:
+        """Qml prop for the patient's name."""
+        _date: date = self.patient_props.dob()  # type: ignore
+        return str(_date)
+
+    @Property(bool, notify=patientLoaded)  # type: ignore
+    def is_loaded(self) -> bool:
+        """Return whether the model has patient data."""
+        return self._patient is not None
+
+    @Property(ScoreBridge, notify=dataChanged)  # type: ignore
+    def score(self) -> ScoreBridge:
+        """Return the score of the patient."""
+        return self._score  # type: ignore
+
+    @Slot()
+    def clear_score(self) -> None:
+        """Clear the score of the patient."""
+        self._score = None
+        self.dataChanged.emit()
+
+    def set_props(self) -> None:
+        """Set the patient properties."""
+        self.patient_props = self.PatientProps(self._patient)
+
+    @Slot(result=ScoreBridge)  # type: ignore
+    def calculate_chadsvasc(self) -> ScoreBridge:
+        """Calculate the CHA₂DS₂-VASc score."""
+        if self._patient is None:
+            raise ValueError("No patient data loaded.")
+
+        logging.debug("Calculating CHA₂DS₂-VASc score for patient.")
+
+        try:
+            score = logic.chads_vasc(self._patient.get_chads_vasc_params())
+            logging.debug("CHA₂DS₂-VASc score calculated: %s", score)
+            self._score = ScoreBridge(score)
+            return self._score
+        except Exception as e:
+            logging.error("Error calculating CHA₂DS₂-VASc score: %s", e)
+            raise
+
+    @Slot(result=ScoreBridge)  # type: ignore
+    def calculate_smart(self) -> ScoreBridge:
+        """Calculate the SMART score."""
+        if self._patient is None:
+            raise ValueError("No patient data loaded.")
+
+        logging.debug("Calculating SMART score for patient.")
+
+        try:
+            score = logic.smart(self._patient.get_smart_params())
+            logging.debug("SMART score calculated: %s", score)
+            self._score = ScoreBridge(score)
+            return self._score
+        except Exception as e:
+            logging.error("Error calculating SMART score: %s", e)
+            raise
+
+    @Slot(int, result=ScoreBridge)  # type: ignore
+    def calculate_bcnbio(self, model: int) -> ScoreBridge:
+        """Calculate the CHA₂DS₂-VASc score."""
+        if self._patient is None:
+            raise ValueError("No patient data loaded.")
+
+        logging.debug("Calculating BCN-BIO score for patient.")
+
+        try:
+            score = logic.bcn_bio(self._patient.get_bcn_bio_params(), model)  # type: ignore
+            logging.debug("BCN-BIO score calculated: %s", score)
+            self._score = ScoreBridge(score)
+            return self._score
+        except Exception as e:
+            logging.error("Error calculating BCN-BIO score: %s", e)
+            raise
+
+    @Slot(result="QVariantList")  # type: ignore
+    def get_bcn_bio_graph_data(self) -> list:
+        """Get the data for the BCN-BIO graph."""
+        if self._patient is None:
+            raise ValueError("No patient data loaded.")
+
+        graph_data = []
+        patient_params = self._patient.get_bcn_bio_params()
+        for param, (lower, upper, median) in logic._bcn_bio_parameter_limits.items():
+            value = patient_params.get(param, None)
+            if value is not None:
+                normalized_value = (value - lower) / (upper - lower)
+                normalized_median = (median - lower) / (upper - lower)
+                graph_data.append(
+                    {
+                        "param": param,
+                        "lowerValue": 0,
+                        "upperValue": 1,
+                        "currentValue": normalized_value,
+                        "medianValue": normalized_median,
+                        "actualLowerValue": lower,
+                        "actualUpperValue": upper,
+                        "actualCurrentValue": value,
+                        "actualMedianValue": median,
+                    }
+                )
+        return graph_data
+
+    @Slot(result="QVariantList")  # type: ignore
+    def get_smart_graph_data(self) -> list:
+        """Get the data for the SMART graph."""
+        if self._patient is None:
+            raise ValueError("No patient data loaded.")
+
+        graph_data = []
+        patient_params = self._patient.get_smart_params()
+        for param, (lower, upper, median) in logic._smart_parameter_limits.items():
+            value = patient_params.get(param, None)
+            if value is not None:
+                normalized_value = (value - lower) / (upper - lower)
+                normalized_median = (median - lower) / (upper - lower)
+                graph_data.append(
+                    {
+                        "param": param,
+                        "lowerValue": 0,
+                        "upperValue": 1,
+                        "currentValue": normalized_value,
+                        "medianValue": normalized_median,
+                        "actualLowerValue": lower,
+                        "actualUpperValue": upper,
+                        "actualCurrentValue": value,
+                        "actualMedianValue": median,
+                    }
+                )
+        return graph_data
+
+    @Slot(list, result="QVariantList")  # type: ignore
+    def get_graph_data(self, keys: list[str]) -> list[dict]:
+        """Map the keys to the graph data."""
+        if self._patient is None:
+            raise ValueError("No patient data loaded.")
+
+        with resource.ResourceManager.instance() as rm:
+            clinical_data: dict = rm["data/clinical_data"]  # type: ignore
+            if clinical_data is None:
+                raise ValueError("No clinical data loaded.")
+        limits = {}
+        for key in keys:
+            limits[key] = clinical_data[key] if key in clinical_data else {}
+
+        graph_data = []
+        for key, lim in limits.items():
+            if key == "age":
+                value = self._patient.age()
+            else:
+                value = self._patient.translate_parameter(key)
+            if value is not None:
+                lower = lim.get("min")
+                upper = lim.get("max")
+                median = lim.get("median")
+                graph_data.append(
+                    {
+                        "param": key,
+                        "lowerValue": 0,
+                        "upperValue": 1,
+                        "currentValue": value,
+                        "medianValue": median,
+                        "actualLowerValue": lower,
+                        "actualUpperValue": upper,
+                        "actualCurrentValue": value,
+                        "actualMedianValue": median,
+                    }
+                )
+        return graph_data
+
+    def reset(self) -> None:
+        """Reset the model."""
+        self.beginResetModel()
+        self._keys = []
+        self._patient = None
+        self._score = None
+        self.patient_props = None
+        self.endResetModel()
+
+        self.dataChanged.emit()
+        self.patientLoaded.emit()
+
+    # expose patiend data as properties
+    class PatientProps:
+        """Properties of the patient data model.
+
+        Nested class to expose patient data as properties.
+        """
+
+        def __init__(self, patient: Patient | None = None) -> None:
+            self._patient = patient
+
+            # get the patient class' data and expose it as properties
+            self.name = lambda: self._patient.__getattribute__("name")
+            self.age = lambda: self._patient.age()  # type: ignore
+
+            if self._patient is not None:
+                attribs = self._patient.parameters.__dataclass_fields__.keys()
+                for attrib in attribs:
+
+                    def _getter(attrib: str = attrib) -> Any:  # noqa: ANN401
+                        if self._patient is None:
+                            return None
+                        return self._patient.parameters.__getattribute__(attrib)
+
+                    setattr(self, attrib, _getter)
+
+
+class TableModel(Bridge, QAbstractListModel):
+    """Model Bridge to display a generic Table from a dict of values."""
+
+    dataChanged = Signal()
+    NameRole = Qt.ItemDataRole.UserRole + 1  # role to access the row name
+    ValueRole = Qt.ItemDataRole.UserRole + 2  # role to access the row value
+    TypeRole: int = Qt.ItemDataRole.UserRole + 3  # role to access the row type
+
+    def __init__(self) -> None:
+        super().__init__()
+        self._data: dict = {}
+        self._keys: list[str] = []
+
+    def load(self, data: dict) -> None:
+        """Load the data into the model."""
+        self.beginResetModel()
+        self._data = data
+        self._keys = list(data.keys())
+        self.endResetModel()
+        self.dataChanged.emit()
+
+    @Slot(str, result=str)  # type: ignore
+    def load_resource(self, resource_name: str) -> None:
+        """Load a resource from the resource manager."""
+        resource_data = resource.ResourceManager.instance()[resource_name]
+        if resource_data is None:
+            return
+        assert isinstance(resource_data, dict), "Resource must be a dict."
+        self.load(resource_data)
+
+    def data(
+        self,
+        index: QModelIndex | QPersistentModelIndex,
+        role: int = Qt.ItemDataRole.DisplayRole,
+    ) -> SimpleTableType | dict | None:
+        """Return the data for the given index and role."""
+        if not index.isValid():
+            return None
+        match role:
+            case self.NameRole:
+                return translate.translate_by_key(f"k_{self._keys[index.row()]}")
+            case self.ValueRole:
+                key = self._keys[index.row()]
+                return _data_to_dict(self._data[key], key)
+            case self.TypeRole:
+                key = self._keys[index.row()]
+                return _resolve_qt_type(self._data[key])
+            case _:
+                return None
+
+    @Slot(result=bool)  # type: ignore
+    def hasData(self) -> bool:
+        """Check if the model has data."""
+        return len(self._data) > 0
+
+    def rowCount(self, parent: QModelIndex | QPersistentModelIndex | None = None) -> int:
+        """Return the number of rows in the model."""
+        return len(self._keys)
+
+    def roleNames(self) -> dict[int, QByteArray]:
+        """Return the roles used by the model."""
+        roles = super().roleNames()
+        roles[self.NameRole] = QByteArray(b"name")
+        roles[self.ValueRole] = QByteArray(b"value")
+        roles[self.TypeRole] = QByteArray(b"type")
+        return roles
+
+
+class LogModel(Bridge, QAbstractListModel):
+    """Model for the log view."""
+
+    LogRole = Qt.ItemDataRole.UserRole + 1  # role to access the log message
+
+    def __init__(self, log_list: list[tuple[str, str]]) -> None:
+        super().__init__()
+        self._data = log_list
+
+    def data(
+        self,
+        index: QModelIndex | QPersistentModelIndex,
+        role: int = Qt.ItemDataRole.DisplayRole,
+    ) -> Optional[str]:
+        """Return the data for the given index and role."""
+        if not index.isValid():
+            return None
+        if role == self.LogRole:
+            return self._data[index.row()][1]
+        # role to access the log level
+        elif role == Qt.ItemDataRole.UserRole + 2:
+            return self._data[index.row()][0]
+        return None
+
+    def rowCount(self, parent: Optional[QModelIndex | QPersistentModelIndex] = None) -> int:
+        """Return the number of rows in the model."""
+        return len(self._data)
+
+    def roleNames(self) -> dict[int, QByteArray]:
+        """Return the roles used by the model."""
+        roles = super().roleNames()
+        roles[self.LogRole] = QByteArray(b"text")
+        roles[Qt.ItemDataRole.UserRole + 2] = QByteArray(b"type")
+        return roles
+
+
+# Add TableRowBridge if needed for compatibility
+class TableRowBridge(Bridge, QObject):
+    """Bridge for individual table rows."""
+    
+    def __init__(self) -> None:
+        super().__init__()

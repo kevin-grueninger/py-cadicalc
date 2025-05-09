@@ -1,19 +1,36 @@
+"""Application module for the cadicalc application."""
+
 import logging
 import os
 import sys
 from typing import Any, Self
 
 import ujson
-from PySide6.QtQml import QQmlApplicationEngine, qmlRegisterType, qmlRegisterSingletonType
+from PySide6.QtQml import QQmlApplicationEngine, qmlRegisterType
 from PySide6.QtWidgets import QApplication
 
-from . import file, gui, resource, style
+from . import file, resource
+from .gui import (
+    Bridge,
+    LogModel,
+    MainBridge,
+    TopbarBridge,
+    PatientDataModel,
+    TableModel,
+    ChadsVascBridge,
+    BcnBioBridge,
+    SmartBridge,
+    Smart2Bridge,
+    CreatePatientBridge,
+    ValidatorBridge,
+    TranslationBridge,
+)
 
 
 class ListHandler(logging.Handler):
     """Custom logging handler that stores log records in a list."""
 
-    def __init__(self, log_list: list[tuple[str, str]], log_model: "gui.LogModel"):
+    def __init__(self, log_list: list[tuple[str, str]], log_model: LogModel):
         super().__init__()
         self.log_list = log_list
         self.log_model = log_model
@@ -26,10 +43,10 @@ class ListHandler(logging.Handler):
         self.log_model.layoutChanged.emit()  # Notify the model that the data has changed
 
 
-def setup_logging_handler() -> tuple[list[tuple[str, str]], gui.LogModel, ListHandler]:
+def setup_logging_handler() -> tuple[list[tuple[str, str]], LogModel, ListHandler]:
     """Set up logging handler and return components."""
     log_list: list[tuple[str, str]] = []
-    log_model = gui.LogModel(log_list)
+    log_model = LogModel(log_list)
     list_handler = ListHandler(log_list, log_model)
     logging.getLogger().addHandler(list_handler)
     return log_list, log_model, list_handler
@@ -88,9 +105,10 @@ class App:
             for graph in graph_file[2]:
                 if graph.endswith(".json"):
                     name = graph.split(".")[0]
+                    graph_path = graph  # Create a stable reference
                     rm.add_later(
                         f"data/graphs/{name}",
-                        resource.Then(lambda: f"resources/data/graphs/{graph}")
+                        resource.Then(lambda g=graph_path: f"resources/data/graphs/{g}")
                         .then(resource.later_load_file)
                         .then(ujson.loads),
                     )
@@ -113,7 +131,7 @@ class App:
         """Register QML types."""
         qmlRegisterType(_type, "Cadicalc", 1, 0, name)  # type: ignore
 
-    def __init__(self, bridges: dict[str, gui.Bridge]):
+    def __init__(self, bridges: dict[str, Bridge]):
         assert self._instance is None, "Only one app instance allowed"
         # Set the application style to Basic for a light, neutral appearance
         from PySide6.QtQuickControls2 import QQuickStyle
@@ -136,28 +154,28 @@ class App:
         """Return the App instance object."""
         return cls._instance
 
-    def bridge(self, name: str) -> gui.Bridge | None:
+    def bridge(self, name: str) -> Bridge | None:
         """Return bridge by name."""
         return self.bridges.get(name)
 
-    def load(self, main: str):
+    def load(self, main: str) -> None:
         """Load the main QML file."""
         self.engine.load(main)
 
 
-def create_gui_bridges() -> dict[str, gui.Bridge]:
+def create_gui_bridges() -> dict[str, Bridge]:
     """Create and return all GUI bridge instances."""
     bridges = {
-        "mainBridge": gui.MainBridge(),
-        "topbarBridge": gui.TopbarBridge(),
-        "patientDataModel": gui.PatientDataModel(),
-        "chadsVascBridge": gui.ChadsVascBridge(),
-        "bcnBioBridge": gui.BcnBioBridge(),
-        "smartBridge": gui.SmartBridge(),
-        "smart2Bridge": gui.Smart2Bridge(),
-        "createPatientBridge": gui.CreatePatientBridge(),
-        "validatorBridge": gui.ValidatorBridge(),
-        "translate": gui.TranslationBridge(),
-        "tableModel": gui.TableModel(),
+        "mainBridge": MainBridge(),
+        "topbarBridge": TopbarBridge(),
+        "patientDataModel": PatientDataModel(),
+        "chadsVascBridge": ChadsVascBridge(),
+        "bcnBioBridge": BcnBioBridge(),
+        "smartBridge": SmartBridge(),
+        "smart2Bridge": Smart2Bridge(),
+        "createPatientBridge": CreatePatientBridge(),
+        "validatorBridge": ValidatorBridge(),
+        "translate": TranslationBridge(),
+        "tableModel": TableModel(),
     }
     return bridges

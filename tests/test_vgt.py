@@ -7,7 +7,7 @@ from PySide6.QtGui import QDrag, QDropEvent
 from PySide6.QtQuick import QQuickItem, QQuickWindow
 
 import cadicalc.resource as resource
-from cadicalc import gui
+from cadicalc.gui import Bridge, LogModel, PatientDataModel  # Updated import
 from cadicalc.app import App, create_gui_bridges
 from cadicalc.config import Config
 from cadicalc.file import import_patient_data
@@ -38,9 +38,9 @@ def app(config: Config) -> Generator[App, Any, None]:
     yield app
 
 
-def load_patient(app: App) -> gui.PatientDataModel:
+def load_patient(app: App) -> PatientDataModel:
     patient_data_model = app.bridge("patientDataModel")
-    assert isinstance(patient_data_model, gui.PatientDataModel)
+    assert isinstance(patient_data_model, PatientDataModel)
     patient_data = import_patient_data("./parameters.toml")  # type: ignore
     assert isinstance(patient_data, Patient)
     patient_data_model.load_patient(patient_data)
@@ -159,11 +159,9 @@ def test_patient_info_component(app: App, capture_logs: list[Any], qtbot) -> Non
     """Test wether the patient info component loads and displays info correcntly."""
     # Ensure the root object is fully loaded
     root = app.engine.rootObjects()[0]
-    qtbot.waitUntil(lambda: root is not None)
-
-    # Assert there is no patient loaded
+    qtbot.waitUntil(lambda: root is not None)    # Assert there is no patient loaded
     patient_data_model = app.bridge("patientDataModel")
-    assert isinstance(patient_data_model, gui.PatientDataModel)
+    assert isinstance(patient_data_model, PatientDataModel)
 
     # FIXME: At the moment we share the session with the other tests so we need to reset the patient data model manually
     patient_data_model.reset()  #

@@ -1,0 +1,171 @@
+"""Main and Topbar bridges for the GUI.
+
+This module contains the MainBridge and TopbarBridge classes that handle the
+main window and top bar functionality.
+"""
+
+import logging
+from pathlib import Path
+from typing import Any, Optional
+
+from PySide6.QtCore import QObject, QUrl, Signal, Slot
+
+from .. import file, resource, util
+from ..patient import Patient
+from .core import Bridge
+
+
+class MainBridge(Bridge, QObject):
+    """The main window of the program."""
+
+    @Slot()
+    def open_file_dialog(self) -> None:
+        """Open the file dialog."""
+        logging.debug("Open file dialog")
+
+    @Slot(QUrl)  # type: ignore
+    def save_file(self, url: QUrl) -> bool:  # TODO return error type instead of bool
+        """Save the file or open the save dialog."""
+        filename = url.toLocalFile()
+        logging.debug("Saving to file `%s`", filename)
+        if not filename:
+            logging.debug("No file selected.")
+            return False
+
+        _patient = resource.ResourceManager.instance()["data/patient"]
+
+        if _patient is None:
+            logging.warning("No patient data to save.")
+            return False
+
+        file_format = (Path(filename).suffix)[1:]
+        if isinstance(_patient, Patient):
+            file.save_patient_data(_patient, Path(filename), file_format)
+
+        return True
+
+    @Slot(QUrl)  # type: ignore
+    def load_file(self, url: QUrl) -> None:
+        """Open the file dialog to load a file."""
+        filename: str = url.toLocalFile()
+        logging.debug("Load file `%s`", filename)
+        if not filename:
+            logging.debug("No file selected.")
+            return
+        patient = file.import_patient_data(Path(filename))
+        if patient is None:
+            logging.warning("Failed to load patient data.")
+            return
+        if isinstance(patient, OSError):
+            logging.error("Failed to load patient data: %s", patient)
+            return
+        resource.ResourceManager.instance().add_resource("data/patient", resource.Resource(patient))
+        patient_data_model: object | None = resource.ResourceManager.instance()[
+            "data/patientDataModel"
+        ]
+        if patient_data_model is not None:
+            # Import here to avoid circular imports
+            from .models import PatientDataModel
+            if isinstance(patient_data_model, PatientDataModel):
+                patient_data_model.load_patient(patient)
+
+    @Slot()
+    def new_patient(
+        self,
+    ) -> None:
+        """Create a new patient."""
+        logging.debug("New patient")
+
+    @Slot()
+    def close_file(self) -> None:
+        """Close the active file and clear the data, returning to a blank project."""
+        logging.debug("Close file")
+
+        patient_data_model: object | None = resource.ResourceManager.instance()[
+            "data/patientDataModel"
+        ]
+        if patient_data_model is not None:
+            # Import here to avoid circular imports
+            from .models import PatientDataModel
+            if isinstance(patient_data_model, PatientDataModel):
+                patient_data_model.reset()
+
+    @Slot()
+    def print_file(self) -> None:
+        """Print the file using the system's print dialog."""
+        logging.debug("Print file")
+
+    @Slot()
+    def exit(self) -> None:
+        """Clean up and exit the program."""
+        logging.debug("Exit")
+
+    @Slot(result="QVariantList")  # type: ignore
+    def get_rules_text(self) -> list[str]:
+        """Return the rules as text list."""
+        with resource.ResourceManager.instance() as rm:
+            rules = rm["data/rules"]
+            if rules is None:
+                return []
+            assert isinstance(rules, list), "Rules must be a list."
+            return [
+                {
+                    "identifier": translate.translate_text(f"k_{rule.ident}"),
+                    "expression": rule.expr.human_readable(
+                        translator=lambda s: translate.translate_text(f"k_{s!s}")
+                    ),
+                }
+                for rule in rules
+            ]  # type: ignore
+
+    @Slot(result="QVariantList")  # type: ignore
+    def get_bcn_bio_keys(self) -> list[str]:
+        return util.get_bcn_bio_keys()
+
+    @Slot(result="QVariantList")  # type: ignore
+    def get_hazard_ratio_keys(self) -> list[str]:
+        return util.get_hazard_ratio_keys()
+
+    @Slot(result="QVariantList")  # type: ignore
+    def get_clinical_data_keys(self) -> list[str]:
+        return util.get_clinical_data_keys()
+
+    @Slot(result="QVariantList")  # type: ignore
+    def get_chads_vasc_keys(self) -> list[str]:
+        return util.get_chads_vasc_keys()
+
+    @Slot(result="QVariantList")  # type: ignore
+    def get_smart_keys(self) -> list[str]:
+        return util.get_smart_keys()
+
+    @Slot(result="QVariantList")  # type: ignore
+    def get_patient_keys(self) -> list[str]:
+        keys = util.get_clinical_data_keys()
+
+        # remove the keys that do not have a min/max field in medical data
+        with resource.ResourceManager.instance() as rm:
+            clinical_data: dict = rm["data/clinical_data"]  # type: ignore
+            if clinical_data is None:
+                raise ValueError("No clinical data loaded.")
+        filtered_clinical_keys = []
+        for key in keys:
+            if not isinstance(clinical_data[key], dict):
+                continue
+            if (
+                clinical_data.get(key) is None
+                or "min" not in clinical_data[key]
+                or "max" not in clinical_data[key]
+            ):
+                continue
+            filtered_clinical_keys.append(key)
+
+        return filtered_clinical_keys
+
+
+class TopbarBridge(Bridge, QObject):
+    """The programs header containing the menu bar and status displays."""
+
+    @Slot()
+    def open_profile(self) -> None:
+        """Open the profile of the patient."""
+        logging.debug("Open profile")
