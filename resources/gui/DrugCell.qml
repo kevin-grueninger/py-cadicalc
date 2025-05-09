@@ -1,3 +1,5 @@
+import "." as Gui
+import "./Base" as Base
 import QtQuick 2.15
 import QtQuick.Controls 2.15
 import QtQuick.Layouts 2.15
@@ -7,65 +9,93 @@ Rectangle {
 
     property var drug
     property bool editable: false
-    property int columns: parent.height < 300 ? 2 : 6
-    property int rows: parent.height < 300 ? 1 : 3
-
-    border.color: "#000000"
-    border.width: 5
-    width: 640
+    property int columns: 2
+    property int rows: 1
 
     signal valueChanged(var value)
 
-    Pane {
-        id: pane
+    color: "transparent"
+    border.width: 0
+    width: parent.width
+    height: parent.height
+
+    GridLayout {
+        id: mainLayout
 
         anchors.fill: parent
+        columns: 6
+        rowSpacing: Style.smallMargin
+        columnSpacing: Style.defaultMargin // Name
 
-        GridLayout {
-            id: columnLayout
+        TText {
+            key: "k_name"
+            font.bold: true
+            color: Style.textColor
+            Layout.preferredWidth: 40
+            Layout.alignment: Qt.AlignVCenter
+        }
 
-            anchors.fill: parent
-            anchors.leftMargin: 0
-            anchors.rightMargin: 0
-            anchors.topMargin: 0
-            anchors.bottomMargin: 0
-            rowSpacing: 5
-            columns: drugCell.columns
-            rows: drugCell.rows
+        Base.TextField {
+            id: nameField
 
-            TText {
-                key: "k_name"
-                font.bold: true
-                elide: Text.ElideRight
+            Layout.fillWidth: true
+            Layout.preferredHeight: Style.inputFieldHeight
+            text: drug.name ? drug.name.value : translate.tr("k_na")
+            readOnly: !editable
+            onEditingFinished: {
+                if (drug.name) {
+                    drug.name.value = text;
+                    drugCell.valueChanged(drug);
+                }
             }
+        }
 
-            TextField {
-                text: drug.name ? drug.name.value : translate.tr("k_na")
-                readOnly: !editable
+        // Dosage
+        TText {
+            key: "k_dosage"
+            font.bold: true
+            color: Style.textColor
+            Layout.preferredWidth: 40
+            Layout.alignment: Qt.AlignVCenter
+        }
+
+        Base.TextField {
+            id: dosageField
+
+            Layout.fillWidth: true
+            Layout.preferredHeight: Style.inputFieldHeight
+            text: drug.dosage ? drug.dosage.value.toString() : translate.tr("k_na")
+            readOnly: !editable
+            onEditingFinished: {
+                if (drug.dosage) {
+                    drug.dosage.value = text;
+                    drugCell.valueChanged(drug);
+                }
             }
+        }
 
-            TText {
-                key: "k_dosage"
-                font.bold: true
-                elide: Text.ElideRight
+        // Producer
+        TText {
+            key: "k_producer"
+            font.bold: true
+            color: Style.textColor
+            Layout.preferredWidth: 40
+            Layout.alignment: Qt.AlignVCenter
+        }
+
+        Base.TextField {
+            id: producerField
+
+            Layout.fillWidth: true
+            Layout.preferredHeight: Style.inputFieldHeight
+            text: drug.producer ? drug.producer.value : translate.tr("k_na")
+            readOnly: !editable
+            onEditingFinished: {
+                if (drug.producer) {
+                    drug.producer.value = text;
+                    drugCell.valueChanged(drug);
+                }
             }
-
-            TextField {
-                text: drug.dosage ? drug.dosage.value.toString() : translate.tr("k_na")
-                readOnly: !editable
-            }
-
-            TText {
-                key: "k_producer"
-                font.bold: true
-                elide: Text.ElideRight
-            }
-
-            TextField {
-                text: drug.producer ? drug.producer.value : translate.tr("k_na")
-                readOnly: !editable
-            }
-
         }
 
     }

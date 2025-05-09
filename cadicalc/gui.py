@@ -1326,3 +1326,15 @@ class TranslationBridge(Bridge, QObject):
         """Return the months in the current language."""
         with translate.TranslationTable.instance() as tt:
             return [tt.search_key(f"k_month_{i}") for i in range(1, 13)]
+
+    @Slot(result="QStringList")  # type: ignore
+    def getWeekdays(self) -> list:
+        """Return the weekdays in the current language."""
+        with translate.TranslationTable.instance() as tt:
+            return [tt.search_key(f"k_weekday_{i}") for i in range(1, 8)]
+
+    @Slot(result="QStringList")  # type: ignore
+    def getWeekdaysShort(self) -> list:
+        """Return the short weekdays in the current language."""
+        with translate.TranslationTable.instance() as tt:
+            return [tt.search_key(f"k_weekday_{i}_short") for i in range(1, 8)]

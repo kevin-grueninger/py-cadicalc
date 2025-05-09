@@ -11,17 +11,22 @@ Item {
     Rectangle {
         id: helpBackground
         anchors.fill: parent
-        color: "lightyellow"
-        border.color: "black"
-        radius: 5
-        opacity: 0.9
+        color: Style.tooltip.backgroundColor
+        border.color: Style.borderColor
+        radius: Style.tooltip.borderRadius
+        opacity: 0.95
 
         Label {
             id: helpLabel
             anchors.centerIn: parent
+            width: parent.width - Style.defaultPadding * 2
             wrapMode: Text.Wrap
             text: ""
-            padding: 10
+            padding: Style.smallPadding
+            
+            font.family: Style.fontFamily
+            font.pixelSize: Style.tooltip.fontSize
+            color: Style.tooltip.textColor
         }
     }
 
@@ -36,5 +41,6 @@ Item {
     function get(key) {
         // Replace this with actual help text retrieval logic
         helpOverlay.helpText = "Help message for " + key
+        helpOverlay.visible = true
     }
 }

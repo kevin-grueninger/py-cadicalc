@@ -1,18 +1,118 @@
-import QtQuick 2.0
+import QtQuick 2.15
 import QtQuick.Controls 2.15
 import QtQuick.Layouts 2.15
 
-GridLayout {
-    property var bloodPressure: {
-    }
-
+Rectangle {
+    id: rectangle
+    
+    property var bloodPressure: {}
     signal valueChanged(var value)
-
-    rows: 1
-    columns: 4
-    Layout.fillWidth: true
-    Layout.fillHeight: true
-    columnSpacing: 15
+    
+    color: Style.backgroundColor
+    anchors.fill: parent
+    
+    ColumnLayout {
+        spacing: Style.defaultMargin
+        anchors.fill: parent
+        anchors.margins: Style.smallMargin
+        
+        Rectangle {
+            color: Style.panel.backgroundColor
+            border.color: Style.panel.borderColor
+            border.width: Style.panel.borderWidth
+            radius: Style.panel.borderRadius
+            Layout.fillWidth: true
+            Layout.preferredHeight: bloodPressureGrid.implicitHeight + Style.largePadding
+            
+            GridLayout {
+                id: bloodPressureGrid
+                anchors.fill: parent
+                anchors.margins: Style.defaultPadding
+                rows: 1
+                columns: 4
+                columnSpacing: Style.defaultMargin
+                  TText {
+                    key: "k_systolic"
+                    font.bold: true
+                    color: Style.textColor
+                    Layout.fillWidth: false
+                    Layout.preferredWidth: 120
+                }
+                
+                RowLayout {
+                    spacing: Style.smallMargin
+                    
+                    TextField {
+                        id: systolicField
+                        text: bloodPressure.dict.systolic.value.toString()
+                        Layout.preferredWidth: 80
+                        validator: IntValidator {
+                            bottom: 0
+                        }
+                        
+                        background: Rectangle {
+                            color: Style.textField.backgroundColor
+                            border.color: Style.textField.borderColor
+                            border.width: Style.textField.borderWidth
+                            radius: Style.textField.borderRadius
+                        }
+                        
+                        color: Style.textField.textColor
+                        font.family: Style.fontFamily
+                        font.pixelSize: Style.fontSizeDefault
+                        selectByMouse: true
+                    }
+                    
+                    Text {
+                        text: "mmHg"
+                        color: Style.textColor
+                        font.family: Style.fontFamily
+                        font.pixelSize: Style.fontSizeDefault
+                    }
+                }
+                  TText {
+                    key: "k_diastolic"
+                    font.bold: true
+                    color: Style.textColor
+                    Layout.fillWidth: false
+                    Layout.preferredWidth: 120
+                }
+                
+                RowLayout {
+                    spacing: Style.smallMargin
+                    
+                    TextField {
+                        id: diastolicField
+                        text: bloodPressure.dict.diastolic.value.toString()
+                        Layout.preferredWidth: 80
+                        validator: IntValidator {
+                            bottom: 0
+                        }
+                        
+                        background: Rectangle {
+                            color: Style.textField.backgroundColor
+                            border.color: Style.textField.borderColor
+                            border.width: Style.textField.borderWidth
+                            radius: Style.textField.borderRadius
+                        }
+                        
+                        color: Style.textField.textColor
+                        font.family: Style.fontFamily
+                        font.pixelSize: Style.fontSizeDefault
+                        selectByMouse: true
+                    }
+                    
+                    Text {
+                        text: "mmHg"
+                        color: Style.textColor
+                        font.family: Style.fontFamily
+                        font.pixelSize: Style.fontSizeDefault
+                    }
+                }
+            }
+        }
+    }
+    
     Component.onCompleted: {
         systolicField.textChanged.connect(function() {
             bloodPressure.dict.systolic.value = parseInt(systolicField.text);
@@ -23,53 +123,4 @@ GridLayout {
             valueChanged(bloodPressure);
         });
     }
-
-    TText {
-        key: "k_systolic"
-        font.bold: true
-    }
-
-    Row {
-        TextField {
-            id: systolicField
-
-            text: bloodPressure.dict.systolic.value.toString()
-
-            validator: IntValidator {
-                bottom: 0
-            }
-
-        }
-
-        Text {
-            text: "mmHg"
-        }
-
-    }
-
-    TText {
-        key: "k_diastolic"
-        font.bold: true
-    }
-
-    Row {
-        spacing: 1
-
-        TextField {
-            id: diastolicField
-
-            text: bloodPressure.dict.diastolic.value.toString()
-
-            validator: IntValidator {
-                bottom: 0
-            }
-
-        }
-
-        Text {
-            text: "mmHg"
-        }
-
-    }
-
 }

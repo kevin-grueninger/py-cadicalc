@@ -1,0 +1,417 @@
+# Cadicalc Application Styling Configuration
+# This file contains styling information that can be loaded at runtime
+# to customize the appearance of the application
+
+# ==========================================================
+# Global Theme Settings
+# ==========================================================
+[theme]
+# Current active theme
+active = "light"
+
+# ==========================================================
+# Light Theme (Default)
+# ==========================================================
+[colors]
+backgroundColor = "#ffffff"
+primaryColor = "#333333"
+accentColor = "#0078d7"
+secondaryColor = "#00a5a5"
+panelBackgroundColor = "#f5f5f5"
+fieldBackgroundColor = "#f8f8f8"
+fieldBackgroundPressedColor = "#e0e0e0"
+borderColor = "#cccccc"
+borderColorPressed = "#c0c0c0"
+borderColorFocus = "#0078d7"
+borderColorError = "#ff0000"
+textColor = "#333333"
+textColorDimmed = "#777777"
+textColorError = "#ff0000"
+textColorDisabled = "#999999"
+linkColor = "#0078d7"
+iconColor = "#555555"
+separatorColor = "#e0e0e0"
+highlightColor = "#e6f2ff"
+shadowColor = "rgba(0, 0, 0, 0.1)"
+
+[dimensions]
+borderWidth = 1
+borderRadius = 4
+smallMargin = 4
+defaultMargin = 8
+largeMargin = 16
+smallPadding = 4
+defaultPadding = 8
+largePadding = 16
+defaultComponentHeight = 50
+buttonHeight = 40
+inputFieldHeight = 30
+iconSize = 16
+largeIconSize = 24
+checkboxSize = 18
+radioButtonSize = 18
+sliderHeight = 6
+progressBarHeight = 8
+dividerHeight = 1
+cardElevation = 2
+focusOutlineWidth = 2
+
+[typography]
+fontFamily = "Arial"
+fontSizeSmall = 10
+fontSizeDefault = 12
+fontSizeMedium = 14
+fontSizeLarge = 16
+fontSizeHeader = 20
+fontSizeTitle = 24
+lineHeightSmall = 14
+lineHeightDefault = 18
+lineHeightMedium = 20
+lineHeightLarge = 24
+lineHeightHeader = 28
+lineHeightTitle = 32
+
+# ==========================================================
+# Component-specific styles
+# ==========================================================
+
+# Button styles
+[components.button]
+backgroundColor = "#f5f5f5"
+backgroundColorHover = "#ededed"
+backgroundColorPressed = "#e0e0e0"
+backgroundColorDisabled = "#f5f5f5"
+textColor = "#333333"
+textColorDisabled = "#999999"
+borderRadius = 4
+borderWidth = 1
+borderColor = "#cccccc"
+borderColorHover = "#b8b8b8"
+borderColorDisabled = "#dddddd"
+padding = 8
+height = 40
+minWidth = 80
+fontWeight = "normal"
+rippleColor = "rgba(0, 0, 0, 0.1)"
+
+# Primary button styles
+[components.primaryButton]
+backgroundColor = "#0078d7"
+backgroundColorHover = "#006cc1"
+backgroundColorPressed = "#005ba1"
+backgroundColorDisabled = "#97c2e6"
+textColor = "#ffffff"
+textColorDisabled = "#e0e0e0"
+borderRadius = 4
+borderWidth = 1
+borderColor = "#0078d7"
+borderColorHover = "#006cc1"
+borderColorDisabled = "#97c2e6"
+padding = 8
+height = 40
+minWidth = 80
+fontWeight = "normal"
+rippleColor = "rgba(255, 255, 255, 0.2)"
+
+# Text field styles
+[components.textField]
+backgroundColor = "#f8f8f8"
+backgroundColorDisabled = "#f0f0f0"
+backgroundColorPressed = "#e0e0e0"
+textColor = "#333333"
+textColorDisabled = "#999999"
+placeholderColor = "#999999"
+borderColor = "#cccccc"
+borderColorFocus = "#0078d7"
+borderColorHover = "#b8b8b8"
+borderColorDisabled = "#dddddd"
+borderColorError = "#ff0000"
+borderRadius = 4
+borderWidth = 1
+height = 30
+padding = 8
+fontFamily = "Arial"
+fontSize = 12
+selectionColor = "#add6ff"
+cursorColor = "#333333"
+
+# Checkbox styles
+[components.checkbox]
+size = 18
+backgroundColor = "#f8f8f8"
+backgroundColorDisabled = "#f0f0f0"
+backgroundColorChecked = "#0078d7"
+backgroundColorCheckedDisabled = "#97c2e6"
+borderColor = "#cccccc"
+borderColorHover = "#b8b8b8"
+borderColorFocus = "#0078d7"
+borderColorDisabled = "#dddddd"
+borderWidth = 1
+borderRadius = 2
+checkmarkColor = "#ffffff"
+labelSpacing = 8
+labelColor = "#333333"
+labelColorDisabled = "#999999"
+rippleColor = "rgba(0, 120, 215, 0.2)"
+
+# Radio button styles
+[components.radioButton]
+size = 18
+backgroundColor = "#f8f8f8"
+backgroundColorDisabled = "#f0f0f0"
+dotColor = "#0078d7"
+dotColorDisabled = "#97c2e6"
+borderColor = "#cccccc"
+borderColorHover = "#b8b8b8"
+borderColorFocus = "#0078d7"
+borderColorDisabled = "#dddddd"
+borderWidth = 1
+labelSpacing = 8
+labelColor = "#333333"
+labelColorDisabled = "#999999"
+rippleColor = "rgba(0, 120, 215, 0.2)"
+
+# ComboBox styles
+[components.comboBox]
+backgroundColor = "#f8f8f8"
+backgroundColorDisabled = "#f0f0f0"
+backgroundColorPressed = "#e0e0e0"
+textColor = "#333333"
+textColorDisabled = "#999999"
+borderColor = "#cccccc"
+borderColorHover = "#b8b8b8"
+borderColorFocus = "#0078d7"
+borderColorDisabled = "#dddddd"
+borderRadius = 4
+borderWidth = 1
+height = 30
+dropdownMaxHeight = 200
+dropdownItemHeight = 30
+dropdownItemPadding = 8
+dropdownItemColorHover = "#e6f2ff"
+arrowColor = "#555555"
+arrowColorDisabled = "#999999"
+selectedItemColor = "#e6f2ff"
+
+# Panel styles
+[components.panel]
+backgroundColor = "#f5f5f5"
+borderColor = "#cccccc"
+borderRadius = 4
+borderWidth = 1
+padding = 8
+elevation = 1
+shadowColor = "rgba(0, 0, 0, 0.1)"
+
+# Card styles
+[components.card]
+backgroundColor = "#ffffff"
+borderColor = "#e0e0e0"
+borderRadius = 4
+borderWidth = 1
+padding = 16
+elevation = 2
+shadowColor = "rgba(0, 0, 0, 0.1)"
+headerBackgroundColor = "#f5f5f5"
+headerTextColor = "#333333"
+headerPadding = 12
+contentPadding = 16
+
+# Label styles
+[components.label]
+textColor = "#333333"
+textColorDisabled = "#999999"
+fontSize = 12
+fontWeight = "normal"
+lineHeight = 18
+
+# Bold label styles
+[components.labelBold]
+textColor = "#333333"
+textColorDisabled = "#999999"
+fontSize = 12
+fontWeight = "bold"
+lineHeight = 18
+
+# Separator styles
+[components.separator]
+color = "#E0E0E0"
+height = 1
+margin = 8
+
+# Table styles
+[components.table]
+backgroundColor = "#ffffff"
+alternateRowColor = "#f9f9f9"
+headerBackgroundColor = "#f0f0f0"
+headerTextColor = "#333333"
+borderColor = "#e0e0e0"
+borderWidth = 1
+cellPadding = 8
+rowHeight = 40
+headerHeight = 40
+headerFontWeight = "bold"
+selectedRowColor = "#e6f2ff"
+hoverRowColor = "#f5faff"
+
+# Tab styles
+[components.tab]
+backgroundColor = "#f5f5f5"
+activeBackgroundColor = "#ffffff"
+textColor = "#555555"
+activeTextColor = "#0078d7"
+borderColor = "#cccccc"
+activeBorderColor = "#0078d7"
+borderWidth = 1
+height = 40
+padding = 12
+indicatorHeight = 2
+indicatorColor = "#0078d7"
+
+# Dialog styles
+[components.dialog]
+backgroundColor = "#ffffff"
+borderColor = "#cccccc"
+borderRadius = 4
+borderWidth = 1
+padding = 16
+headerBackgroundColor = "#f5f5f5"
+headerTextColor = "#333333"
+headerPadding = 12
+contentPadding = 16
+footerPadding = 12
+elevation = 4
+shadowColor = "rgba(0, 0, 0, 0.2)"
+overlayColor = "rgba(0, 0, 0, 0.5)"
+
+# Progress bar styles
+[components.progressBar]
+backgroundColor = "#e0e0e0"
+progressColor = "#0078d7"
+height = 8
+borderRadius = 4
+indeterminateColorLight = "#b3d6ff"
+indeterminateColorDark = "#0078d7"
+
+# Slider styles
+[components.slider]
+trackColor = "#e0e0e0"
+activeTrackColor = "#0078d7"
+handleColor = "#ffffff"
+handleBorderColor = "#0078d7"
+handleSize = 16
+trackHeight = 6
+borderRadius = 3
+disabledOpacity = 0.5
+valueIndicatorBackgroundColor = "#0078d7"
+valueIndicatorTextColor = "#ffffff"
+valueIndicatorBorderRadius = 2
+tickColor = "#999999"
+tickLabelColor = "#555555"
+
+# Switch styles
+[components.switch]
+trackWidth = 36
+trackHeight = 20
+handleSize = 16
+trackOffColor = "#cccccc"
+trackOnColor = "#0078d7"
+handleOffColor = "#ffffff"
+handleOnColor = "#ffffff"
+trackBorderRadius = 10
+handleBorderRadius = 8
+disabledOpacity = 0.5
+
+# Menu styles
+[components.menu]
+backgroundColor = "#ffffff"
+borderColor = "#cccccc"
+borderRadius = 4
+borderWidth = 1
+itemHeight = 32
+itemPadding = 12
+itemTextColor = "#333333"
+itemHoverColor = "#e6f2ff"
+itemDisabledColor = "#999999"
+separatorColor = "#e0e0e0"
+elevation = 4
+shadowColor = "rgba(0, 0, 0, 0.2)"
+
+# Tooltip styles
+[components.tooltip]
+backgroundColor = "#333333"
+textColor = "#ffffff"
+borderRadius = 2
+padding = 6
+fontSize = 10
+maxWidth = 200
+shadowColor = "rgba(0, 0, 0, 0.2)"
+
+# ==========================================================
+# Dark Theme
+# ==========================================================
+[themes.dark.colors]
+backgroundColor = "#2d2d2d"
+primaryColor = "#f0f0f0"
+accentColor = "#209fff"
+secondaryColor = "#00b3b3"
+panelBackgroundColor = "#383838"
+fieldBackgroundColor = "#404040"
+fieldBackgroundPressedColor = "#4a4a4a"
+borderColor = "#555555"
+borderColorPressed = "#666666"
+borderColorFocus = "#209fff"
+borderColorError = "#ff5252"
+textColor = "#e0e0e0"
+textColorDimmed = "#aaaaaa"
+textColorError = "#ff5252"
+textColorDisabled = "#777777"
+linkColor = "#209fff"
+iconColor = "#cccccc"
+separatorColor = "#555555"
+highlightColor = "#1e4f7c"
+shadowColor = "rgba(0, 0, 0, 0.3)"
+
+[themes.dark.components.button]
+backgroundColor = "#404040"
+backgroundColorHover = "#4a4a4a"
+backgroundColorPressed = "#505050"
+backgroundColorDisabled = "#383838"
+textColor = "#e0e0e0"
+textColorDisabled = "#777777"
+borderColor = "#555555"
+borderColorHover = "#666666"
+borderColorDisabled = "#444444"
+rippleColor = "rgba(255, 255, 255, 0.1)"
+
+[themes.dark.components.primaryButton]
+backgroundColor = "#209fff"
+backgroundColorHover = "#1a8fe6"
+backgroundColorPressed = "#1580d1"
+backgroundColorDisabled = "#1e466e"
+textColor = "#ffffff"
+textColorDisabled = "#aaaaaa"
+borderColor = "#209fff"
+borderColorHover = "#1a8fe6"
+borderColorDisabled = "#1e466e"
+rippleColor = "rgba(255, 255, 255, 0.2)"
+
+[themes.dark.components.panel]
+backgroundColor = "#383838"
+borderColor = "#555555"
+shadowColor = "rgba(0, 0, 0, 0.3)"
+
+[themes.dark.components.textField]
+backgroundColor = "#404040"
+backgroundColorDisabled = "#383838"
+backgroundColorPressed = "#4a4a4a"
+textColor = "#e0e0e0"
+textColorDisabled = "#777777"
+placeholderColor = "#777777"
+borderColor = "#555555"
+borderColorFocus = "#209fff"
+borderColorHover = "#666666"
+borderColorDisabled = "#444444"
+borderColorError = "#ff5252"
+selectionColor = "#1e4f7c"
+cursorColor = "#e0e0e0"

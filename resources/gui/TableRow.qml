@@ -1,9 +1,8 @@
-pragma ComponentBehavior: Bound
 import QtQuick 2.15
 import QtQuick.Controls 2.15
 import QtQuick.Layouts 2.15
 import Cadicalc 1.0
-
+import "." as Gui
 
 Rectangle {
     id: tableRow
@@ -77,16 +76,37 @@ Rectangle {
         sourceComponent: getValueType(value)
 
     }
+    
     Component {
         id: simpleValueComponent
 
-        TableCell {
-            editable: tableRow.editable
-            text: valueLoader.value["value"] ? valueLoader.value["value"].toString() : translate.tr("k_na")
-            // Validation feedback: red border if invalid
-            border.color: tableRow.isValid ? "#cccccc" : "#ff0000"
-            border.width: 1
-
+        Rectangle {
+            color: Style.table.backgroundColor
+            anchors.fill: parent
+            
+            ColumnLayout {
+                spacing: Style.defaultMargin
+                anchors.fill: parent
+                anchors.margins: Style.smallMargin
+                
+                Rectangle {
+                    color: Style.fieldBackgroundColor
+                    border.color: tableRow.isValid ? Style.borderColor : Style.borderColorError
+                    border.width: Style.borderWidth
+                    radius: Style.borderRadius
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    
+                    TableCell {
+                        anchors.fill: parent
+                        anchors.margins: Style.smallPadding
+                        editable: tableRow.editable
+                        text: valueLoader.value["value"] ? valueLoader.value["value"].toString() : translate.tr("k_na")
+                        border.width: 0
+                    }
+                }
+            }
+            
             // Error popup below the cell if invalid
             Popup {
                 id: validationPopup
@@ -97,17 +117,18 @@ Rectangle {
                 modal: false
                 focus: false
                 background: Rectangle {
-                    color: "#fff0f0"
-                    border.color: "#ff0000"
-                    border.width: 1
-                    radius: 4
+                    color: Style.textColorError
+                    opacity: 0.1
+                    border.color: Style.borderColorError
+                    border.width: Style.borderWidth
+                    radius: Style.borderRadius
                 }
                 contentItem: Text {
                     text: tableRow.errorMessage
-                    color: "#ff0000"
+                    color: Style.textColorError
                     wrapMode: Text.Wrap
-                    font.pixelSize: 12
-                    padding: 6
+                    font.pixelSize: Style.fontSizeSmall
+                    padding: Style.smallPadding
                 }
 
                 onVisibleChanged: {
@@ -117,73 +138,96 @@ Rectangle {
                 }
             }
 
-
             Component.onCompleted: {
                 tableRow.height = 50;
-                valueChanged.connect(function(value) {
-                    console.log("Value changed to: " + value);
-                    valueLoader.value["value"] = value;
-                    tableRowChanged(
-                        valueLoader.value
-                    );
-
-                });
+                
+                // Connect to TableCell's valueChanged signal
+                var tableCell = findChild(this, "TableCell");
+                if (tableCell) {
+                    tableCell.valueChanged.connect(function(value) {
+                        console.log("Value changed to: " + value);
+                        valueLoader.value["value"] = value;
+                        tableRowChanged(valueLoader.value);
+                    });
+                }
 
                 validationError.connect(function(errorReport) {
                     console.log("Validation result: " + JSON.stringify(errorReport));
                     tableRow.isValid = false;
-                    tableRow.errorMessage = errorReport.errorMessage
+                    tableRow.errorMessage = errorReport.errorMessage;
                     validationPopup.visible = true;
                 });
             }
+            
+            // Function to find child component by type
+            function findChild(parent, typeName) {
+                for (var i = 0; i < parent.children.length; i++) {
+                    var child = parent.children[i];
+                    if (child.toString().indexOf(typeName) !== -1) {
+                        return child;
+                    }
+                    
+                    var found = findChild(child, typeName);
+                    if (found) return found;
+                }                return null;
+            }
         }
-
     }
-
+    
     Component {
         id: stringComponent
+        
         Rectangle {
+            color: Style.table.backgroundColor
             anchors.fill: parent
-            anchors.verticalCenter: parent.verticalCenter
-            border.color: "#000000"
-            border.width: 1
-            TextInput {
+            
+            ColumnLayout {
+                spacing: Style.defaultMargin
                 anchors.fill: parent
-                anchors.verticalCenter: parent.verticalCenter
-                property string validatedText: ""
-                id: textInput
-                text: valueLoader.value["value"] ? valueLoader.value["value"].toString() : translate.tr("k_na")
-                selectByMouse: true // Make text selectable
-                verticalAlignment: Text.AlignVCenter
-                onTextChanged: {
-                    console.log("Text changed to: " + textInput.text);
-                    if (textInput.text !== textInput.validatedText) {
-                        textInput.validatedText = textInput.text;
-                        tableRowChanged(valueLoader.value["value"]);
-                    }
-                }
-                onActiveFocusChanged: {
-                    if (activeFocus) {
-                    } else {
-                        if (textInput.text !== textInput.validatedText) {
-                            textInput.text = "Test";
-                            // Notify any listeners that the value has changed
-                            valueLoader.value["value"] = textInput.text;
-                            tableRowChanged(valueLoader.value["value"]);
-
+                anchors.margins: Style.smallMargin
+                
+                Rectangle {
+                    color: Style.fieldBackgroundColor
+                    border.color: Style.borderColor
+                    border.width: Style.borderWidth
+                    radius: Style.borderRadius
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    
+                    TextInput {
+                        id: textInput
+                        property string validatedText: ""
+                        
+                        anchors.fill: parent
+                        anchors.margins: Style.defaultPadding
+                        text: valueLoader.value["value"] ? valueLoader.value["value"].toString() : translate.tr("k_na")
+                        selectByMouse: true
+                        verticalAlignment: Text.AlignVCenter
+                        color: Style.textColor
+                        font.family: Style.fontFamily
+                        font.pixelSize: Style.fontSizeDefault
+                        
+                        onTextChanged: {
+                            if (textInput.text !== textInput.validatedText) {
+                                textInput.validatedText = textInput.text;
+                                valueLoader.value["value"] = textInput.text;
+                                tableRowChanged(valueLoader.value["value"]);
+                            }
                         }
-                            
+                        
+                        onActiveFocusChanged: {
+                            if (!activeFocus && textInput.text !== textInput.validatedText) {
+                                textInput.validatedText = textInput.text;
+                                valueLoader.value["value"] = textInput.text;
+                                tableRowChanged(valueLoader.value["value"]);
+                            }
+                        }
                     }
                 }
-
-                Component.onCompleted: {
-                    valueLoader.value["value"] = textInput.text;
-                    tableRow.height = 50;
-
-                    valueChanged.connect(function() {
-                        tableRowChanged(valueLoader.value["value"]);
-                    });
-                }
+            }
+            
+            Component.onCompleted: {
+                tableRow.height = Style.table.rowHeight;
             }
         }
     }
@@ -221,9 +265,7 @@ Rectangle {
 
 
 
-    }
-
-    Component {
+    }    Component {
         id: booleanComponent
 
         Boolean {
@@ -240,23 +282,34 @@ Rectangle {
             }
         }
     }
-
+    
     Component {
         id: drugComponent
-
-        DrugCell {
-            drug: valueLoader.value
-            editable: tableRow.editable
+        Rectangle {
+            color: Style.fieldBackgroundColor
+            border.color: Style.borderColor
+            border.width: Style.borderWidth
+            radius: Style.borderRadius
             Layout.fillWidth: true
-            Component.onCompleted: {
-                tableRow.height = 100;
+            Layout.fillHeight: true
 
-                valueChanged.connect(function() {
-                    tableRowChanged(drug);
-                });
+            DrugCell {
+                id: drugCellInstance
+                anchors.fill: parent
+                anchors.margins: Style.smallPadding
+                drug: valueLoader.value
+                editable: tableRow.editable
+                Layout.fillWidth: true
+                
+                Component.onCompleted: {
+                    tableRow.height = Style.table.rowHeight;
+
+                    valueChanged.connect(function() {
+                        tableRowChanged(drug);
+                    });
+                }
             }
         }
-
     }
 
     Component {
@@ -287,7 +340,7 @@ Rectangle {
             bloodPressure: valueLoader.value
             Layout.fillWidth: true
             Component.onCompleted: {
-                tableRow.height = 50;
+                tableRow.height = 100;
 
                 valueChanged.connect(function() {
                     tableRowChanged(bloodPressure);
@@ -321,7 +374,7 @@ Rectangle {
             statins: valueLoader.value.dict
             Layout.fillWidth: true
             Component.onCompleted: {
-                tableRow.height = 150;
+                tableRow.height = 350;
 
                 valueChanged.connect(function() {
                     tableRowChanged(statins);
@@ -355,7 +408,7 @@ Rectangle {
             value: valueLoader.value.dict
             Layout.fillWidth: true
             Component.onCompleted: {
-                tableRow.height = 100;
+                tableRow.height = 150;
 
                 valueChanged.connect(function() {
                     tableRowChanged(value);
@@ -373,7 +426,7 @@ Rectangle {
             embolicVascularOcclusion: valueLoader.value.dict
             Layout.fillWidth: true
             Component.onCompleted: {
-                tableRow.height = 50;
+                tableRow.height = 125;
 
                 tableRowChanged(embolicVascularOcclusion);
             }
@@ -388,7 +441,7 @@ Rectangle {
             dict: valueLoader.value.dict
             editable: tableRow.editable
             Component.onCompleted: {
-                tableRow.height = 100;
+                tableRow.height = 300;
 
                 valueChanged.connect(function() {
                     tableRowChanged(dict);

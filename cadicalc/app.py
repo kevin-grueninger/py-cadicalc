@@ -4,10 +4,10 @@ import sys
 from typing import Any, Self
 
 import ujson
-from PySide6.QtQml import QQmlApplicationEngine, qmlRegisterType
+from PySide6.QtQml import QQmlApplicationEngine, qmlRegisterType, qmlRegisterSingletonType
 from PySide6.QtWidgets import QApplication
 
-from . import file, gui, resource
+from . import file, gui, resource, style
 
 
 class ListHandler(logging.Handler):
@@ -43,6 +43,17 @@ class App:
     def _register_qml_types(self, _type: type, name: str) -> None:
         """Register QML types."""
         qmlRegisterType(_type, "Cadicalc", 1, 0, name)  # type: ignore
+
+    def _register_style_singleton(self) -> None:
+        """Register the Style singleton type with QML."""
+        from PySide6.QtQml import qmlRegisterSingletonType
+        from PySide6.QtCore import QUrl
+        
+        # Register the Style singleton
+        qmlRegisterSingletonType(
+            QUrl.fromLocalFile("resources/gui/Style.qml"),
+            "Gui", 1, 0, "Style"
+        )
 
     def _load_resources(self) -> None:
         """Load resources for the application."""
@@ -104,6 +115,11 @@ class App:
 
     def __init__(self, bridges: dict[str, gui.Bridge]):
         assert self._instance is None, "Only one app instance allowed"
+        # Set the application style to Basic for a light, neutral appearance
+        from PySide6.QtQuickControls2 import QQuickStyle
+
+        QQuickStyle.setStyle("Basic")
+
         self.app: QApplication = QApplication(sys.argv)
         self.engine = QQmlApplicationEngine()
         self.bridges: dict[str, Any] = bridges
@@ -112,6 +128,7 @@ class App:
         self.bridges |= {"logModel": log_model}
         self._register_context_properties(properties=self.bridges)
         self._load_resources()
+        self._register_style_singleton()
         App._instance = self
 
     @classmethod

@@ -3,39 +3,162 @@ import QtQuick 2.15
 import QtQuick.Controls 2.15
 import QtQuick.Layouts 2.15
 
-ComboBox {
-    id: enumComponent
-
+Rectangle {
+    id: enumWrapper
+    
     property var enumValue
-    // Property to track the actual selected value independent of translation
     property string storedValue: ""
-    // Track the model items independent of display text
     property var valueMap: ({})
 
     signal valueChanged(var value)
-
+    
+    color: Style.backgroundColor
+    
     function sortModel(model) {
         if (model && model.length > 0)
             model.sort(function(a, b) {
                 return a.localeCompare(b);
             });
     }
-
-    onModelChanged: {
-        if (model && model.length > 0) {
-            sortModel(model);
+    
+    ColumnLayout {
+        spacing: Style.smallMargin
+        anchors.fill: parent
+        anchors.margins: Style.smallMargin
+        
+        Rectangle {
+            color: Style.panel.backgroundColor
+            border.color: Style.panel.borderColor
+            border.width: Style.panel.borderWidth
+            radius: Style.panel.borderRadius
+            Layout.fillWidth: true
+            Layout.fillHeight: true
             
-            // Rebuild the value map when the model changes
-            valueMap = {};
-            for (var i = 0; i < model.length; i++) {
-                // Store the raw value as key to handle both translated and untranslated values
-                valueMap[model[i]] = model[i];
+            ComboBox {
+                id: enumComponent
+                anchors.fill: parent
+                anchors.margins: Style.smallMargin
+                
+                model: enumValue && enumValue["variants"] ? enumValue["variants"].concat([translate.tr("k_na")]) : []
+                font.family: Style.fontFamily
+                font.pixelSize: Style.fontSizeDefault
+                  // Style customization
+                contentItem: Text {
+                    leftPadding: Style.smallPadding
+                    text: enumComponent.displayText
+                    font: enumComponent.font
+                    color: Style.comboBox.textColor
+                    verticalAlignment: Text.AlignVCenter
+                    elide: Text.ElideRight
+                }
+                
+                indicator: Canvas {
+                    id: canvas
+                    x: enumComponent.width - width - Style.smallPadding
+                    y: enumComponent.height / 2 - height / 2
+                    width: 12
+                    height: 8
+                    contextType: "2d"
+
+                    Connections {
+                        target: enumComponent
+                        function onPressedChanged() { canvas.requestPaint(); }
+                    }
+
+                    onPaint: {
+                        context.reset();
+                        context.moveTo(0, 0);
+                        context.lineTo(width, 0);
+                        context.lineTo(width / 2, height);
+                        context.closePath();
+                        context.fillStyle = enumComponent.enabled 
+                            ? Style.comboBox.arrowColor
+                            : Style.comboBox.arrowColorDisabled;
+                        context.fill();
+                    }
+                }
+                
+                // Fix binding loop by using a custom background with fixed properties
+                background: Rectangle {
+                    color: {
+                        if (!enumComponent.enabled) {
+                            return Style.comboBox.backgroundColorDisabled;
+                        } else if (enumComponent.pressed) {
+                            return Style.comboBox.backgroundColorPressed;
+                        } else {
+                            return Style.comboBox.backgroundColor;
+                        }
+                    }
+                    border.color: {
+                        if (!enumComponent.enabled) {
+                            return Style.comboBox.borderColorDisabled;
+                        } else if (enumComponent.pressed) {
+                            return Style.comboBox.borderColorFocus;
+                        } else if (enumComponent.hovered) {
+                            return Style.comboBox.borderColorHover;
+                        } else {
+                            return Style.comboBox.borderColor;
+                        }
+                    }
+                    border.width: Style.comboBox.borderWidth
+                    radius: Style.comboBox.borderRadius
+                    // Don't bind to combobox width/height to avoid binding loop
+                    anchors.fill: parent
+                }
+                
+                // Style the popup
+                popup: Popup {
+                    y: enumComponent.height
+                    width: enumComponent.width
+                    implicitHeight: contentItem.implicitHeight
+                    padding: 1
+
+                    contentItem: ListView {
+                        clip: true
+                        implicitHeight: Math.min(contentHeight, Style.comboBox.dropdownMaxHeight)
+                        model: enumComponent.popup.visible ? enumComponent.delegateModel : null
+                        currentIndex: enumComponent.highlightedIndex
+
+                        ScrollIndicator.vertical: ScrollIndicator { }
+                    }
+
+                    background: Rectangle {
+                        color: Style.backgroundColor
+                        border.color: Style.borderColor
+                        border.width: Style.borderWidth
+                        radius: Style.borderRadius
+                    }
+                }
+                
+                onModelChanged: {
+                    if (model && model.length > 0) {
+                        sortModel(model);
+                        
+                        // Rebuild the value map when the model changes
+                        valueMap = {};
+                        for (var i = 0; i < model.length; i++) {
+                            valueMap[model[i]] = model[i];
+                        }
+                    }
+                }
+                
+                onCurrentIndexChanged: {
+                    if (model.length === 0 || currentIndex < 0)
+                        return;
+
+                    // Update stored value when user changes selection
+                    storedValue = model[currentIndex];
+                    
+                    if (enumValue && enumValue.value !== undefined)
+                        enumValue["value"] = storedValue;
+                    else if (enumValue)
+                        enumValue["value"] = storedValue;
+                        
+                    valueChanged(enumValue);
+                }
             }
         }
     }
-    
-    anchors.fill: parent
-    model: enumValue && enumValue["variants"] ? enumValue["variants"].concat([translate.tr("k_na")]) : []
     
     Component.onCompleted: {
         // Initialize the stored value from the enum value
@@ -46,49 +169,34 @@ ComboBox {
         }
         
         // Set the initial index
-        var idx = model.indexOf(storedValue);
+        var idx = enumComponent.model.indexOf(storedValue);
         if (idx >= 0) {
-            currentIndex = idx;
+            enumComponent.currentIndex = idx;
         } else {
             // Try with spaces replaced by underscores and vice versa
             var altValue = storedValue.indexOf("_") >= 0 ? 
                 storedValue.replace(/_/g, " ") : 
                 storedValue.replace(/ /g, "_");
                 
-            idx = model.indexOf(altValue);
+            idx = enumComponent.model.indexOf(altValue);
             if (idx >= 0) {
-                currentIndex = idx;
+                enumComponent.currentIndex = idx;
                 storedValue = altValue; // Update stored value to match what's in the model
             } else {
                 // Fall back to N/A or first item
-                currentIndex = model.indexOf(translate.tr("k_na"));
-                if (currentIndex < 0 && model.length > 0)
-                    currentIndex = 0;
+                enumComponent.currentIndex = enumComponent.model.indexOf(translate.tr("k_na"));
+                if (enumComponent.currentIndex < 0 && enumComponent.model.length > 0)
+                    enumComponent.currentIndex = 0;
                 
                 // Update stored value to match the selection
-                if (currentIndex >= 0)
-                    storedValue = model[currentIndex];
+                if (enumComponent.currentIndex >= 0)
+                    storedValue = enumComponent.model[enumComponent.currentIndex];
             }
         }
         
         valueChanged(enumValue);
     }
     
-    onCurrentIndexChanged: {
-        if (model.length === 0 || currentIndex < 0)
-            return;
-
-        // Update stored value when user changes selection
-        storedValue = model[currentIndex];
-        
-        if (enumValue && enumValue.value !== undefined)
-            enumValue["value"] = storedValue;
-        else if (enumValue)
-            enumValue["value"] = storedValue;
-            
-        valueChanged(enumValue);
-    }
-
     Connections {
         function onLanguageChanged() {
             // Store selected value before model change
@@ -96,40 +204,40 @@ ComboBox {
             
             // Update model with new translations
             if (enumValue && enumValue["variants"])
-                model = enumValue["variants"].concat([translate.tr("k_na")]);
+                enumComponent.model = enumValue["variants"].concat([translate.tr("k_na")]);
             else
-                model = [];
+                enumComponent.model = [];
                 
             // Try multiple approaches to restore the previous selection
             var newIndex = -1;
             
             // 1. Try exact match
-            newIndex = model.indexOf(previousValue);
+            newIndex = enumComponent.model.indexOf(previousValue);
             
             // 2. Try with spaces/underscores replaced
             if (newIndex < 0) {
                 var altValue = previousValue.indexOf("_") >= 0 ? 
                     previousValue.replace(/_/g, " ") : 
                     previousValue.replace(/ /g, "_");
-                newIndex = model.indexOf(altValue);
+                newIndex = enumComponent.model.indexOf(altValue);
             }
             
             // 3. Special case for N/A
             if (newIndex < 0) {
                 if (previousValue === translate.tr("k_na", "en") || 
                     previousValue === translate.tr("k_na", "de")) {
-                    newIndex = model.indexOf(translate.tr("k_na"));
+                    newIndex = enumComponent.model.indexOf(translate.tr("k_na"));
                 }
             }
             
             // Set index if found, otherwise use first item
             if (newIndex >= 0) {
-                currentIndex = newIndex;
+                enumComponent.currentIndex = newIndex;
                 // Update stored value to match the new model
-                storedValue = model[currentIndex];
-            } else if (model.length > 0) {
-                currentIndex = 0;
-                storedValue = model[0];
+                storedValue = enumComponent.model[enumComponent.currentIndex];
+            } else if (enumComponent.model.length > 0) {
+                enumComponent.currentIndex = 0;
+                storedValue = enumComponent.model[0];
             }
         }
 

@@ -12,6 +12,7 @@ Rectangle {
     width: parent.width
     height: parent.height
     anchors.horizontalCenter: parent.horizontalCenter
+    color: Style.backgroundColor
 
     ScrollView {
         id: scrollView
@@ -24,25 +25,29 @@ Rectangle {
 
         ColumnLayout {
             width: scrollView.width
-            spacing: 10
+            spacing: Style.defaultMargin
 
             TText {
                 Layout.alignment: Qt.AlignHCenter
                 key: "k_patient_data_view"
                 font.bold: true
-                font.pointSize: 16
+                font.pixelSize: Style.fontSizeTitle
+                color: Style.textColor
             }
 
             Rectangle {
                 width: parent.width
-                height: 30
+                height: Style.largeMargin
                 color: "transparent"
             }
 
             GridLayout {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
+                Layout.margins: Style.defaultMargin
                 columns: 2
+                columnSpacing: Style.defaultMargin
+                rowSpacing: Style.smallMargin
 
                 Repeater {
                     model: patientDataModel
@@ -55,8 +60,9 @@ Rectangle {
                         Layout.preferredWidth: table.width * 0.3
                         key: model.name
                         font.bold: true
+                        font.pixelSize: Style.fontSizeDefault
+                        color: Style.textColor
                     }
-
                 }
 
                 Repeater {
@@ -70,6 +76,7 @@ Rectangle {
                         Layout.preferredWidth: table.width * 0.7
                         name: model.name
                         value: model.value
+                        
                         Component.onCompleted: {
                             tableRow.tableRowChanged.connect(function(value) {
                                 var field_name = model.name.substring(2, model.name.length);
@@ -80,19 +87,14 @@ Rectangle {
                             });
                         }
                     }
-
                 }
-
             }
 
             // Spacer at the bottom
             Item {
                 Layout.fillWidth: true
-                Layout.preferredHeight: 200
+                Layout.preferredHeight: Style.defaultComponentHeight * 4
             }
-
         }
-
     }
-
 }

@@ -1,8 +1,12 @@
+import "." as Gui
+import "./Base" as Base
 import QtQuick 2.15
 import QtQuick.Controls 2.15
 import QtQuick.Layouts 2.15
 
-Item {
+Rectangle {
+    id: rectangle
+
     property var cholesterol
     property alias hdl: hdl.text
     property alias ldl: ldl.text
@@ -10,73 +14,90 @@ Item {
 
     signal valueChanged(var value)
 
-    Layout.fillWidth: true
+    color: Style.backgroundColor
+    anchors.fill: parent
     Component.onCompleted: {
-        tableRow.height = 50;
-        hdl.onTextChanged.connect(function() {
+        hdl.textChanged.connect(function() {
             cholesterol.hdl.value = hdl.text;
             valueChanged(cholesterol);
         });
-        ldl.onTextChanged.connect(function() {
+        ldl.textChanged.connect(function() {
             cholesterol.ldl.value = ldl.text;
             valueChanged(cholesterol);
         });
-        total.onTextChanged.connect(function() {
+        total.textChanged.connect(function() {
             cholesterol.total.value = total.text;
             valueChanged(cholesterol);
         });
     }
 
     ColumnLayout {
-        Layout.fillWidth: true
+        spacing: Style.defaultMargin
+        anchors.fill: parent
+        anchors.margins: Style.defaultPadding
 
-        RowLayout {
+        Rectangle {
+            color: Style.panel.backgroundColor
+            border.color: Style.panel.borderColor
+            border.width: Style.panel.borderWidth
+            radius: Style.panel.borderRadius
             Layout.fillWidth: true
+            Layout.preferredHeight: cholesterolGrid.implicitHeight + Style.defaultMargin
 
-            TText {
-                key: "k_cholesterol_hdl"
-                font.bold: true
-            }
+            GridLayout {
+                id: cholesterolGrid
 
-            TextField {
-                id: hdl
+                anchors.fill: parent
+                anchors.margins: Style.defaultPadding
+                columns: 2
+                rowSpacing: Style.smallMargin
+                columnSpacing: Style.defaultMargin
 
-                text: cholesterol.hdl.value
-                Layout.fillWidth: true
-            }
+                TText {
+                    key: "k_cholesterol_hdl"
+                    font.bold: true
+                    color: Style.textColor
+                    Layout.fillWidth: false
+                    Layout.preferredWidth: 150
+                }
 
-        }
+                Base.TextField {
+                    id: hdl
 
-        RowLayout {
-            Layout.fillWidth: true
+                    text: cholesterol.hdl.value
+                    Layout.fillWidth: true
+                }
 
-            TText {
-                key: "k_cholesterol_ldl"
-                font.bold: true
-            }
+                TText {
+                    key: "k_cholesterol_ldl"
+                    font.bold: true
+                    color: Style.textColor
+                    Layout.fillWidth: false
+                    Layout.preferredWidth: 150
+                }
 
-            TextField {
-                id: ldl
+                Base.TextField {
+                    id: ldl
 
-                text: cholesterol.ldl.value
-                Layout.fillWidth: true
-            }
+                    text: cholesterol.ldl.value
+                    Layout.fillWidth: true
+                }
 
-        }
+                TText {
+                    key: "k_cholesterol_total"
+                    font.bold: true
+                    color: Style.textColor
+                    Layout.fillWidth: false
+                    Layout.preferredWidth: 150
+                }
 
-        RowLayout {
-            Layout.fillWidth: true
+                Base.TextField {
+                    id: total
 
-            TText {
-                key: "k_cholesterol_total"
-                font.bold: true
-            }
+                    text: cholesterol.total.value
+                    Layout.fillWidth: true
+                }
 
-            TextField {
-                id: total
-
-                text: cholesterol.total.value
-                Layout.fillWidth: true
             }
 
         }

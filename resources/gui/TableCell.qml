@@ -10,8 +10,9 @@ Rectangle {
 
     signal valueChanged(string value)
 
-    border.color: "#000000"
-    border.width: 1
+    color: Style.table.backgroundColor
+    border.color: Style.table.borderColor
+    border.width: Style.table.borderWidth
 
     MouseArea {
         anchors.fill: parent
@@ -46,10 +47,20 @@ Rectangle {
             id: textInput
 
             text: cell.text
-            selectByMouse: true // Make text selectable
-            color: color
-            font.bold: cell.fontBold
+            selectByMouse: true
+            color: Style.textColor
+            font {
+                family: Style.fontFamily
+                pixelSize: Style.fontSizeDefault
+                bold: cell.fontBold
+            }
             verticalAlignment: Text.AlignVCenter
+            
+            background: Rectangle {
+                color: Style.fieldBackgroundColor
+                radius: Style.borderRadius / 2
+            }
+            
             Component.onCompleted: {
                 textInput.textChanged.connect(function() {
                     cell.text = textInput.text;
@@ -68,9 +79,13 @@ Rectangle {
         Text {
             id: textDisplay
 
-            color: color
+            color: Style.textColor
             text: cell.text
-            font.bold: cell.fontBold
+            font {
+                family: Style.fontFamily
+                pixelSize: Style.fontSizeDefault
+                bold: cell.fontBold
+            }
             verticalAlignment: Text.AlignVCenter
 
             MouseArea {

@@ -2,6 +2,8 @@ import QtQuick 2.15
 import QtQuick.Controls 2.15
 import QtQuick.Dialogs
 import QtQuick.Layouts 2.15
+import "." as Gui
+import "./Base" as Base
 
 // TODO fix main content layout
 ApplicationWindow {
@@ -22,11 +24,11 @@ ApplicationWindow {
     visible: true
     width: 800
     height: 600
-    title: "Cadicalc"
-
+    title: "Cadicalc"    
     Rectangle {
         id: mainContent
 
+        color: Style.backgroundColor
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top
@@ -41,12 +43,12 @@ ApplicationWindow {
             anchors.top: parent.top
             anchors.bottom: buttonBar.top
             source: "PatientInfo.qml"
-        }
-
-        Rectangle {
+        }        Rectangle {
             id: buttonBar
-
-            color: "lightgrey"
+            color: Style.panel.backgroundColor
+            border.color: Style.panel.borderColor
+            border.width: Style.panel.borderWidth
+            radius: Style.panel.borderRadius
             anchors.bottom: parent.bottom
             width: parent.width
             height: parent.width > 400 ? 50 : 150
@@ -57,8 +59,7 @@ ApplicationWindow {
                 anchors.fill: parent
                 columns: parent.width > 400 ? 5 : 1
                 rows: parent.width > 400 ? 1 : 5
-
-                Button {
+                Base.Button {
                     id: patientInfoButton
 
                     objectName: "patientInfoButton"
@@ -68,16 +69,15 @@ ApplicationWindow {
                         patientLoader.source = "PatientInfo.qml";
                     }
 
-                    TText {
+                    contentItem: TText {
                         anchors.centerIn: parent
                         key: "k_patient_info"
                     }
-
                 }
 
                 // Either load the patient info button or the create patient button
                 // depending whether a patient is loaded or not
-                Button {
+                Base.Button {
                     id: patientTableButton
 
                     visible: patientDataModel.is_loaded
@@ -87,16 +87,14 @@ ApplicationWindow {
                         patientLoader.source = "PatientTable.qml";
                     }
 
-                    TText {
+                    contentItem: TText {
                         anchors.centerIn: parent
                         key: "k_patient_data"
                     }
-
                 }
 
-                Button {
+                Base.Button {
                     // Use Connections to handle the loaded signal instead of assigning to onLoaded
-
                     id: createPatientButton
 
                     Layout.fillWidth: true
@@ -108,23 +106,21 @@ ApplicationWindow {
 
                     Connections {
                         target: patientLoader
-                        onLoaded: {
+                        function onLoaded() {
                             if (patientLoader.item && patientLoader.item.patientCreated)
                                 patientLoader.item.patientCreated.connect(function() {
                                 patientLoader.source = "PatientInfo.qml";
                             });
-
                         }
                     }
 
-                    TText {
+                    contentItem: TText {
                         anchors.centerIn: parent
                         key: "k_create_patient"
                     }
-
                 }
 
-                Button {
+                Base.Button {
                     id: graphButton
 
                     Layout.fillWidth: true
@@ -133,14 +129,13 @@ ApplicationWindow {
                         patientLoader.source = "Graph.qml";
                     }
 
-                    TText {
+                    contentItem: TText {
                         anchors.centerIn: parent
                         key: "k_graph"
                     }
-
                 }
 
-                Button {
+                Base.Button {
                     id: clinicalDataButton
 
                     objectName: "clinicalDataButton"
@@ -151,14 +146,13 @@ ApplicationWindow {
                         patientLoader.source = "Table.qml";
                     }
 
-                    TText {
+                    contentItem: TText {
                         anchors.centerIn: parent
                         key: "k_clinical_data"
                     }
-
                 }
 
-                Button {
+                Base.Button {
                     id: rulesButton
 
                     Layout.fillWidth: true
@@ -167,17 +161,13 @@ ApplicationWindow {
                         patientLoader.source = "Rules.qml";
                     }
 
-                    TText {
+                    contentItem: TText {
                         anchors.centerIn: parent
                         key: "k_rules"
                     }
-
                 }
-
             }
-
         }
-
     }
 
     LogConsole {
@@ -230,17 +220,9 @@ ApplicationWindow {
 
     }
 
-    SelectLanguage {
-        id: selectLanguageButton
-
-        objectName: "selectLanguageButton"
-        anchors.right: parent.right
-        anchors.top: parent.top
-        width: 50
-        height: 50
-    }
-
     menuBar: MenuBar {
+        id: mainMenuBar
+
         Menu {
             id: fileMenu
 
@@ -252,80 +234,45 @@ ApplicationWindow {
                 }
 
                 target: translate
-            }
-
-            MenuItem {
+            }            Base.MenuItem {
+                textKey: "k_save_file"
                 onTriggered: {
                     saveDialog.open();
                 }
-
-                TText {
-                    anchors.centerIn: parent
-                    key: "k_save_file"
-                }
-
             }
 
-            MenuItem {
+            Base.MenuItem {
+                textKey: "k_open_file"
                 onTriggered: {
                     openDialog.open();
                 }
-
-                TText {
-                    anchors.centerIn: parent
-                    key: "k_open_file"
-                }
-
-            }
-
-            MenuItem {
+            }            Base.MenuItem {
+                textKey: "k_create_patient"
                 onTriggered: {
                     mainWindow.showCreatePatient();
                 }
-
-                TText {
-                    anchors.centerIn: parent
-                    key: "k_create_patient"
-                }
-
             }
 
-            MenuItem {
+            Base.MenuItem {
+                textKey: "k_close_file"
                 onTriggered: {
                     mainBridge.close_file();
                 }
-
-                TText {
-                    anchors.centerIn: parent
-                    key: "k_close_file"
-                }
-
             }
 
-            MenuItem {
+            Base.MenuItem {
+                textKey: "k_print"
                 onTriggered: {
                     mainBridge.print_file();
                 }
-
-                TText {
-                    anchors.centerIn: parent
-                    key: "k_print"
-                }
-
             }
 
-            MenuItem {
+            Base.MenuItem {
+                textKey: "k_quit"
                 onTriggered: {
                     mainBridge.exit();
                 }
-
-                TText {
-                    anchors.centerIn: parent
-                    key: "k_quit"
-                }
-
             }
-
         }
 
         Menu {
@@ -339,20 +286,11 @@ ApplicationWindow {
                 }
 
                 target: translate
-            }
-
-            MenuItem {
+            }            Base.MenuItem {
+                textKey: "k_settings"
                 onTriggered: {
                 }
-
-                // Implement Settings Submenu functionality
-                TText {
-                    anchors.centerIn: parent
-                    key: "k_settings"
-                }
-
             }
-
         }
 
         Menu {
@@ -366,35 +304,35 @@ ApplicationWindow {
                 }
 
                 target: translate
-            }
-
-            MenuItem {
-                // Implement Help Page functionality
-
+            }            Base.MenuItem {
+                textKey: "k_help_page"
                 onTriggered: {
                 }
-
-                TText {
-                    anchors.centerIn: parent
-                    key: "k_help_page"
-                }
-
             }
 
-            MenuItem {
+            Base.MenuItem {
+                textKey: "k_about"
                 onTriggered: {
                 }
-
-                // Implement About Page functionality
-                TText {
-                    anchors.centerIn: parent
-                    key: "k_about"
-                }
-
             }
 
+            Base.MenuItem {
+                id: languageMenuItem
+
+                contentItem: Item {
+                    implicitWidth: 40
+                    implicitHeight: 30
+
+                    SelectLanguage {
+                        id: selectLanguageButton
+
+                        width: 40
+                        height: 30
+                        anchors.centerIn: parent
+                        objectName: "selectLanguageButton"
+                    }
+                }
+            }
         }
-
     }
-
 }
