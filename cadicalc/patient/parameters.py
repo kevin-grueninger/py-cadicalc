@@ -1,0 +1,408 @@
+"""Data class for storing a patient's medical data parameters."""
+
+import inspect
+import logging
+import typing
+from dataclasses import dataclass
+from datetime import date
+from enum import Enum
+from typing import Any, Optional, Type, Union
+
+import tomlkit
+import tomlkit.toml_document
+
+from .. import country, util
+from .medical_data import (
+    AntiplateletTherapy,
+    BloodPressure,
+    Cholesterol,
+    Diuretics,
+    Dob,
+    EmbolicVascularOcclusion,
+    Ethnicity,
+    HeartInsufficiency,
+    Height,
+    Sex,
+    SmokingStatus,
+    Statins,
+    Weight,
+)
+
+
+@dataclass
+class Parameters:
+    """Class for handling parameters from a CSV file.
+
+    The Attributes are the parameters that are used to calculate the risk of a patient.
+    These get validated post initialization.
+    """
+
+    dob: Dob
+    sex: Sex
+    # The region the patient lives in
+    region: country.Region
+    # Height in cm
+    height: Height
+    # Weight in kg
+    weight: Weight
+    # Body mass index in kg/m^2
+    # calculated from weight and height
+    # the lowest range is 10, the highest is 200
+    # a value below 10 is considered incompatible with life
+    # the highest value recorded is 186, we add a bit of a buffer
+    # for new record attempts
+    bmi: int
+
+    ethnicity: Optional[Ethnicity]
+    smoking_status: SmokingStatus
+    arterial_hypertension: Optional[bool]
+    blood_pressure: BloodPressure
+    diabetis_mellitus: Optional[bool]
+    alcohol_consumption: Optional[bool]
+    # Months since the first cardio-vascular event
+    time_since_first_event: int  # months since
+    coronary_heart_disease: Optional[bool]
+    myokardial_infarction: Optional[bool]
+    heart_insufficiency: Optional[HeartInsufficiency]
+    lvef: int  # in percent
+    atrial_fibrillation: Optional[bool]
+    pavk: Optional[bool]
+    embolic_vascular_occlusion: Optional[EmbolicVascularOcclusion]
+    # has a stroke occured
+    stroke: Optional[bool]
+    tia: Optional[bool]
+    cerebral_hemorrhage: Optional[bool]
+    aortic_plaques: Optional[bool]
+    abdominal_aortic_aneurysm: Optional[bool]
+    pulmonary_embolism: Optional[bool]
+    previous_bleeding: Optional[bool]  # or tendency to bleed
+    chronic_kidney_insufficiency: Optional[bool]
+    chronic_lung_disease: Optional[bool]
+    chronic_liver_disease: Optional[bool]
+    cardiac_device_implantation: Optional[bool]
+    antiplatelet_therapy: AntiplateletTherapy
+    ace_inhibitor: util.Drug
+    angiotensin_receptor_blocker: util.Drug
+    mineralocorticoid_receptor_antagonist: util.Drug
+    sacubitril_valsartan: util.Drug
+    sglt_inhibitor: util.Drug
+    beta_blocker: util.Drug
+    diuretics: Diuretics
+    calcium_channel_blocker: util.Drug
+    statins: Optional[Statins]
+    ezetimibe: int  # in mg/d
+    pcsk9_inhibitor: util.Drug
+    sodium: int  # in mmol/l
+    creatinine: int  # in µmol/L, mg/dl
+    egfr: int  # mL/min/1,73m2
+    cystatin_c: int  #  (replacement for GDF-15), [mg/L]
+    gdf_15: int  # ng/L
+    total_bilirubin: int  # mg/dL
+    alt: int  # U/L
+    ast: int  # U/L
+    troponin_t_hs_ctnt: int  # pg/mL
+    nt_probnp: int  # ng/L
+    st2: int  # ng/mL
+    hs_crp: int  # mg/dL
+    cholesterol: Cholesterol
+    hemoglobin: int  # g/dL
+
+    def __str__(self) -> str:
+        """Return the parameters as a string."""
+        return "\n".join(
+            # pylint: disable=no-member
+            [f"{key} = {value}" for key, value in self.__dataclass_fields__.items()]
+        )
+
+    def as_string(self) -> str:
+        """Return the parameters as a string for Toml Serialization."""
+        return str(self)
+
+    @staticmethod
+    def _extract_union_types(t: Type) -> tuple[Type, ...]:
+        """Extract union types from a type annotation."""
+        origin: Type
+        if (origin := typing.get_origin(t)) is not None:  # type: ignore
+            if origin == Union:
+                return t.__args__
+        return (t,)
+
+    @staticmethod
+    def _handle_exact_match(field_type: Type, value: Any) -> bool:  # noqa: ANN401
+        """Check if the value's type exactly matches the field type."""
+        return value.__class__ is field_type or (
+            hasattr(field_type, "__supertype__") and isinstance(value, field_type.__supertype__)
+        )
+
+    @staticmethod
+    def _handle_optional(field_type: Type) -> bool:
+        """Check if the field type is Optional."""
+        return util.get_optional_type(field_type) is not None
+
+    @staticmethod
+    def _handle_constructible(field_type: Type, value: Any) -> bool:  # noqa: ANN401
+        """Check if the value can be constructed from the field type."""
+        return any(
+            isinstance(value, Parameters._extract_union_types(t.__class__))
+            for t in typing.get_args(field_type) or (field_type,)
+        )
+
+    @staticmethod
+    def _resolve_newtype(field_type: type) -> type:
+        """Recursively resolve NewType wrappers to their underlying type."""
+        while hasattr(field_type, "__supertype__"):
+            field_type = field_type.__supertype__
+        return field_type
+
+    @staticmethod
+    def _parse_field_toml(
+        field_name: str,
+        field_type: type,
+        value: Any,  # noqa: ANN401
+        parameters: dict,
+    ) -> None:
+        """Parse a field from a TOML dictionary."""
+        try:
+            # 1. Handle Optional wrapper:
+            optional_inner_type = util.get_optional_type(field_type)
+            if optional_inner_type is not None:
+                if value is None or value == "Unknown":  # "Unknown" is a convention
+                    parameters[field_name] = None
+                else:
+                    # Recursively parse the inner type.
+                    temp_params = {}
+                    Parameters._parse_field_toml(
+                        field_name, optional_inner_type, value, temp_params
+                    )
+                    parameters[field_name] = temp_params.get(field_name)
+                return
+
+            # For non-Optional types from here:
+            effective_type = Parameters._resolve_newtype(field_type)
+
+            # 2. If value is already an instance of the effective_type
+            if isinstance(value, effective_type):
+                parameters[field_name] = value
+                return
+
+            # 3. Attempt from_toml on effective_type
+            if hasattr(effective_type, "from_toml") and callable(effective_type.from_toml):
+                parameters[field_name] = effective_type.from_toml(value)
+                return
+
+            # 4. Handle Enums using effective_type
+            if inspect.isclass(effective_type) and issubclass(effective_type, Enum):
+                try:
+                    parameters[field_name] = effective_type(value)  # Try by value
+                except ValueError:
+                    if (
+                        isinstance(value, str) and value in effective_type.__members__
+                    ):  # Try by name
+                        parameters[field_name] = effective_type[value]
+                    else:
+                        # Add original value to error for clarity
+                        raise ValueError(
+                            f"Cannot convert '{value!r}' to Enum {effective_type.__name__}"
+                        )
+                return
+
+            # 5. Handle construction from dict for dataclass-like types using effective_type
+            if (
+                isinstance(value, dict)
+                and inspect.isclass(effective_type)
+                and hasattr(effective_type, "__init__")
+            ):
+                try:
+                    parameters[field_name] = effective_type(**value)
+                    return
+                except (
+                    TypeError
+                ):  # If **kwargs fails, try single dict argument if constructor allows
+                    try:
+                        sig = inspect.signature(effective_type.__init__)
+                        if len(sig.parameters) == 2:  # __init__(self, arg)
+                            parameters[field_name] = effective_type(value)
+                            return
+                    except (TypeError, ValueError) as e_single_arg:
+                        logging.debug(
+                            f"Constructing {effective_type.__name__} with single dict arg failed: {e_single_arg}"
+                        )
+                    # If both attempts fail for dict, let it fall through or raise specific error
+                    # For now, falling through might allow other rules or lead to a more generic error.
+
+            # 6. Basic type conversion (int, str, float, bool) using effective_type
+            if effective_type in (int, float, str, bool) and not isinstance(value, effective_type):
+                parameters[field_name] = effective_type(value)
+                return
+
+            # 7. General single-argument constructor for effective_type (if not dict and not basic type already handled)
+            if not isinstance(value, dict) and effective_type not in (int, float, str, bool):
+                if hasattr(effective_type, "__init__"):  # Ensure it's a class with __init__
+                    try:
+                        sig = inspect.signature(effective_type.__init__)
+                        if len(sig.parameters) == 2:  # __init__(self, arg)
+                            parameters[field_name] = effective_type(value)
+                            return
+                    except (TypeError, ValueError, AttributeError) as e_direct_constr:
+                        logging.debug(
+                            f"Direct construction {effective_type.__name__}({value!r}) failed: {e_direct_constr}"
+                        )
+
+            # 8. If no rule matched and value was not None (and field still not in parameters):
+            if value is not None and field_name not in parameters:
+                logging.error(
+                    f"Field '{field_name}' (type {field_type.__name__}, effective {effective_type.__name__}) "
+                    f"could not be parsed from value '{value!r}' of type {type(value).__name__} using available rules."
+                )
+            # If value is None for a required field, parameters[field_name] remains unset.
+            # The loop at the end of from_toml will set it to None, and Parameters(**parameters) will fail. This is intended.
+
+        except Exception as e:
+            current_effective_type_name = (
+                effective_type.__name__ if "effective_type" in locals() else field_type.__name__
+            )
+            detailed_error_msg = (
+                f"Error parsing field '{field_name}' (declared type {field_type.__name__}, "
+                f"attempted with type {current_effective_type_name}) "
+                f"from value '{value!r}' (type {type(value).__name__}): {e!s}"
+            )
+            logging.error(detailed_error_msg)
+            # Preserve original exception type if it's ValueError, otherwise wrap in new ValueError
+            if isinstance(e, ValueError):
+                e.args = (detailed_error_msg,) + tuple(
+                    arg for arg in e.args[1:] if isinstance(arg, str)
+                )
+                raise
+            raise ValueError(detailed_error_msg) from e
+
+    @staticmethod
+    def from_toml(toml_data: dict[str, Any]) -> "Parameters":
+        """Create a Parameters instance from a TOML dictionary.
+
+        Args:
+            toml_data: The TOML data to parse into a Parameters object
+
+        Returns:
+            A Parameters instance
+
+        Raises:
+            ValueError: If there is an error parsing the TOML data
+        """
+        parameters: dict[str, Any] = {}
+
+        for field in Parameters.__dataclass_fields__.values():
+            field_name = field.name
+            field_type = field.type
+            value = toml_data.get(field_name)
+
+            # Special check for AntiplateletTherapy and Diuretics to ensure the correct data is used
+            if field_name == "antiplatelet_therapy" and value:
+                # Validate it contains AntiplateletTherapy fields
+                required_fields = [
+                    "aspirin_plus_dual_antiplatelet",
+                    "aspirin_plus_low_dose_doac",
+                    "aspirin",
+                    "marcumar_falithrom",
+                ]
+                missing_fields = [f for f in required_fields if f not in value]
+                if missing_fields:
+                    error_msg = (
+                        f"Field 'antiplatelet_therapy' is missing required subfields: "
+                        f"{', '.join(missing_fields)}. Check if the correct data structure "
+                        f"is being used."
+                    )
+                    logging.error(error_msg)
+                    raise ValueError(error_msg)
+
+            if field_name == "diuretics" and value:
+                # Validate it contains Diuretics fields
+                required_fields = [
+                    "loop_diuretics",
+                    "torasemide",
+                    "furosemide",
+                    "thiazide_diuretics",
+                ]
+                missing_fields = [f for f in required_fields if f not in value]
+                if missing_fields:
+                    error_msg = (
+                        f"Field 'diuretics' is missing required subfields: "
+                        f"{', '.join(missing_fields)}. Check if the correct data structure "
+                        f"is being used."
+                    )
+                    logging.error(error_msg)
+                    raise ValueError(error_msg)
+
+            if field_type.__name__ == "Optional":
+                if value == "Unknown":
+                    value = None
+
+            try:
+                Parameters._parse_field_toml(field_name, field_type, value, parameters)
+            except ValueError as e_val:  # Catch specific ValueError from _parse_field_toml
+                # _parse_field_toml is expected to raise a ValueError that already includes field_name and type.
+                # Log with context and re-raise the already well-formatted ValueError.
+                logging.error(f"Validation failed for field '{field_name}' in TOML data: {e_val!s}")
+                raise  # Re-raise e_val
+            except Exception as e_other:  # Catch other unexpected errors during parsing
+                error_msg = (
+                    f"Unexpected error parsing field '{field_name}' from TOML data: {e_other!s}"
+                )
+                logging.error(error_msg)
+                raise ValueError(error_msg) from e_other
+
+        plist = Parameters.__dataclass_fields__.keys()
+
+        # check all missing fields
+        # if they are optional, they will be set to None
+        for field in plist:
+            if field not in parameters:
+                parameters[field] = None
+
+        if any((x not in parameters for x in plist)):
+            logging.error(
+                msg := "Some fields are not in the dataclass fields: {}".format(
+                    ", ".join(set(plist) - set(parameters.keys()))
+                ),
+            )
+            raise ValueError(msg)
+
+        try:
+            ret = Parameters(**parameters)
+            # now run the validators
+            # TODO implement validators from global store
+            return ret
+        except Exception as e:
+            error_msg = f"Error creating Parameters object: {e!s}"
+            logging.error(error_msg)
+            raise ValueError(error_msg) from e
+
+    def as_toml(self) -> dict[str, util.TomlType]:
+        """Return the parameters as a TOML dictionary."""
+        doc = tomlkit.toml_document.TOMLDocument()
+        for key, value in self.__dict__.items():
+            # Special handling for Dob/Date: always serialize as tomlkit.date
+            if key == "dob" and hasattr(value, "as_toml") and callable(value.as_toml):
+                # Parse the string to a tomlkit date
+                doc.add(key, tomlkit.date(value.as_toml()))
+            elif isinstance(value, util.tomlconvertible):
+                doc.add(key, tomlkit.item(value))
+            elif hasattr(value, "as_toml") and callable(value.as_toml):
+                toml_value = value.as_toml()
+                assert isinstance(toml_value, util.tomlconvertible), "Value must be a toml item"
+                doc.add(key, tomlkit.item(toml_value))
+            else:
+                logging.warning(
+                    "Value `%s` of field `%s` not supported, trying to add as string",
+                    value,
+                    key,
+                )
+                doc.add(key, tomlkit.item(str(value)))
+
+        return dict(doc.items())
+
+    def as_value_dict(self) -> dict[str, Any]:
+        """Return the parameters as a dictionary of values."""
+        return dict(self.__dict__.items())
+
+
+ParameterValue = int | float | str | date | bool

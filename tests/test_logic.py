@@ -6,7 +6,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from cadicalc.logic import Score, bcn_bio, chads_vasc, smart
-from cadicalc.medical_data import Sex
+from cadicalc.patient import Sex
 
 
 @pytest.fixture

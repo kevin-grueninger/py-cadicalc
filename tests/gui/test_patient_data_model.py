@@ -10,7 +10,7 @@ from PySide6.QtCore import QModelIndex, Qt
 
 from cadicalc.country import Region
 from cadicalc.gui import PatientDataModel
-from cadicalc.medical_data import Dob
+from cadicalc.patient.medical_data.demographics import Dob
 from cadicalc.translate import Language
 
 

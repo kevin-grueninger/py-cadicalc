@@ -7,6 +7,7 @@ from PySide6.QtGui import QDrag, QDropEvent
 from PySide6.QtQuick import QQuickItem, QQuickWindow
 
 import cadicalc.resource as resource
+from cadicalc import gui
 from cadicalc.app import App, create_gui_bridges
 from cadicalc.config import Config
 from cadicalc.file import import_patient_data

@@ -8,8 +8,7 @@ from typing import Literal, NamedTuple, Optional
 
 from . import patient, resource
 from .country import Region
-from .medical_data import Sex
-from .parameters import Parameters
+from .patient import Parameters, Sex
 
 SmartReachParams = NamedTuple(
     "SmartReachParams",

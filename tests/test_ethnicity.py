@@ -7,7 +7,7 @@ ethnicity data and can convert it to different formats, such as TOML.
 
 import pytest
 
-from cadicalc.medical_data import Ethnicity
+from cadicalc.patient import Ethnicity
 
 
 def test_ethnicity_from_toml_valid():

@@ -12,7 +12,8 @@ from typing import get_args, get_origin
 import aenum
 from PySide6.QtCore import QObject, Slot
 
-from .. import parameters, patient, resource, util
+from .. import resource, util
+from ..patient import Parameters, Patient
 from .core import Bridge, _dict_to_data
 
 
@@ -33,7 +34,7 @@ class CreatePatientBridge(Bridge, QObject):
             patient_name = "New Patient"
 
             # Create a Patient with default values
-            new_patient = patient.Patient.default_patient()
+            new_patient = Patient.default_patient()
             params = new_patient.parameters
 
             # Update parameters with data from the form (if provided)
@@ -42,7 +43,7 @@ class CreatePatientBridge(Bridge, QObject):
                 field = field_name[2:] if field_name.startswith("k_") else field_name
 
                 # Skip if the field doesn't exist in Parameters
-                if field not in parameters.Parameters.__dataclass_fields__ and field != "name":
+                if field not in Parameters.__dataclass_fields__ and field != "name":
                     logging.warning(f"Skipping unknown field: {field}")
                     continue
 
@@ -57,8 +58,8 @@ class CreatePatientBridge(Bridge, QObject):
 
                 # Convert value from QML format back to Python type
                 try:
-                    if field in parameters.Parameters.__dataclass_fields__:
-                        field_type = parameters.Parameters.__dataclass_fields__[field].type
+                    if field in Parameters.__dataclass_fields__:
+                        field_type = Parameters.__dataclass_fields__[field].type
                         converted_value = _dict_to_data(field_value, expected_type=field_type)
                         if converted_value is not None:
                             setattr(params, field, converted_value)
@@ -92,17 +93,13 @@ class CreatePatientBridge(Bridge, QObject):
     def get_patient_fields(self) -> list:
         """Get the field names of the patient attributes."""
         return [
-            f"k_{field}"
-            for field in patient.Patient.__dataclass_fields__.keys()
-            if field != "parameters"
+            f"k_{field}" for field in Patient.__dataclass_fields__.keys() if field != "parameters"
         ]
 
     @Slot(result="QStringList")  # type: ignore
     def get_medical_fields(self) -> list:
         """Get the field names of the parameter attributes."""
-        parameter_fields = [
-            f"k_{field}" for field in parameters.Parameters.__dataclass_fields__.keys()
-        ]
+        parameter_fields = [f"k_{field}" for field in Parameters.__dataclass_fields__.keys()]
 
         return parameter_fields
 
@@ -134,13 +131,13 @@ class CreatePatientBridge(Bridge, QObject):
         This focuses on returning the correct type structure without pre-filling values.
         """
         # First check if it's a patient field
-        if field in patient.Patient.__dataclass_fields__ and field != "parameters":
-            field_type = patient.Patient.__dataclass_fields__[field].type
+        if field in Patient.__dataclass_fields__ and field != "parameters":
+            field_type = Patient.__dataclass_fields__[field].type
             return self._create_type_info_from_field_type(field, field_type)
 
         # Then check if it's a parameter field
-        elif field in parameters.Parameters.__dataclass_fields__:
-            field_type = parameters.Parameters.__dataclass_fields__[field].type
+        elif field in Parameters.__dataclass_fields__:
+            field_type = Parameters.__dataclass_fields__[field].type
             return self._create_type_info_from_field_type(field, field_type)
 
         # Fallback for unrecognized fields

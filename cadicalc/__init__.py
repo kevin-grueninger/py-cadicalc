@@ -13,11 +13,11 @@ from . import (
     graph,
     gui,
     logic,
-    medical_data,
-    parameters,
     patient,
     resource,
+    translate,
     util,
+    validators,
 )
 
 __all__ = [
@@ -27,9 +27,9 @@ __all__ = [
     "graph",
     "gui",
     "logic",
-    "medical_data",
-    "parameters",
     "patient",
     "resource",
+    "translate",
     "util",
+    "validators",
 ]

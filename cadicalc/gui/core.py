@@ -19,7 +19,8 @@ from PySide6.QtCore import (
 
 from .. import util
 from ..country import Region
-from ..medical_data import Dob
+from ..patient import Dob
+from ..patient.medical_data.demographics import Date
 from ..util import (
     AsDict,
     SimpleTableType,
@@ -62,7 +63,7 @@ def _handle_enum(data: Union[Enum, aenum.Enum]) -> dict[str, Any]:  # type: igno
     }
 
 
-def _handle_date(data: Union[date, Dob]) -> dict[str, Any]:
+def _handle_date(data: Union[date, Dob, Date]) -> dict[str, Any]:
     """Handle date and Dob types."""
     return {
         "value": {
@@ -117,7 +118,7 @@ def _data_to_dict(data: Any, name: str, type_hint: Optional[Type] = None) -> dic
         return _handle_enum(data)
 
     # Handle date types
-    if isinstance(data, (date, Dob)):
+    if isinstance(data, (date, Date)):
         return _handle_date(data)
 
     # Handle list types
@@ -267,7 +268,7 @@ def _dict_to_data(data: dict | str | bool | int | float, expected_type=None):
             )
 
         elif qt_type == "BloodPressure":
-            from ..medical_data import BloodPressure
+            from ..patient import BloodPressure
 
             dict_data = data.get("dict", {})
             return BloodPressure(
@@ -276,7 +277,7 @@ def _dict_to_data(data: dict | str | bool | int | float, expected_type=None):
             )
 
         elif qt_type == "Cholesterol":
-            from ..medical_data import Cholesterol
+            from ..patient import Cholesterol
 
             dict_data = data.get("dict", {})
             return Cholesterol(
@@ -286,7 +287,7 @@ def _dict_to_data(data: dict | str | bool | int | float, expected_type=None):
             )
 
         elif qt_type == "Statins":
-            from ..medical_data import Statins
+            from ..patient import Statins
 
             dict_data = data.get("dict", {})
             return Statins(

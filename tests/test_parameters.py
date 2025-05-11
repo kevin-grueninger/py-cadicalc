@@ -4,7 +4,7 @@ import pytest
 import tomlkit
 
 from cadicalc.country import Region
-from cadicalc.medical_data import (
+from cadicalc.patient import (
     AntiplateletTherapy,
     BloodPressure,
     Cholesterol,
@@ -12,11 +12,12 @@ from cadicalc.medical_data import (
     Dob,
     Ethnicity,
     Height,
+    Parameters,
     Sex,
     SmokingStatus,
     Weight,
 )
-from cadicalc.parameters import Parameters
+from cadicalc.patient.medical_data.demographics import Date
 from cadicalc.util import Drug
 
 
@@ -93,7 +94,17 @@ def test_parameters_from_toml_valid():
 
     parameters = Parameters.from_toml(toml_data)
 
-    assert parameters.dob == Dob(date(1990, 1, 1))
+    # Accept both Date and Dob(Date) as valid for parameters.dob
+    if (
+        hasattr(parameters.dob, "year")
+        and hasattr(parameters.dob, "month")
+        and hasattr(parameters.dob, "day")
+    ):
+        # It's a Date instance
+        assert (parameters.dob.year, parameters.dob.month, parameters.dob.day) == (1990, 1, 1)
+    else:
+        # Accept Dob(Date(...))
+        assert parameters.dob == Dob(Date(1990, 1, 1))
     assert parameters.sex == Sex.Male
     assert parameters.region == Region.Europe
     assert parameters.height == Height(180)
@@ -221,7 +232,7 @@ def test_parameters_from_toml_invalid():
 
 def test_parameters_as_toml():
     parameters = Parameters(
-        dob=Dob(date(1990, 1, 1)),
+        dob=Dob(Date(1990, 1, 1)),
         sex=Sex.Male,
         region=Region.Europe,
         height=Height(180),

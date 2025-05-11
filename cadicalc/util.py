@@ -650,7 +650,7 @@ def extract_parameters_for_score(
     Returns:
         Dictionary containing only the needed parameters with converted values
     """
-    from .medical_data import Sex
+    from .patient import Sex
 
     if score_type == "chads_vasc":
         return {

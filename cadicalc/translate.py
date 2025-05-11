@@ -131,7 +131,7 @@ class TranslationTable:
 
 def load_keys() -> dict:
     """Load the static keys from class definitions."""
-    from . import parameters as p
+    from .patient import parameters as p
 
     param_keys = {k: {} for k in p.Parameters.__dataclass_fields__}
 

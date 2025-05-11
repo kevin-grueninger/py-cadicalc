@@ -20,8 +20,8 @@ from PySide6.QtCore import (
     Slot,
 )
 
-from .. import logic, parameters, resource, translate, util
-from ..patient import Patient
+from .. import logic, resource, translate, util
+from ..patient import Parameters, Patient
 from ..util import (
     SimpleTableType,
 )
@@ -84,7 +84,7 @@ class PatientDataModel(Bridge, QAbstractListModel):
                     return None
                 patient_parameter = self._patient.parameters.__dict__[key]
                 # Safely get the origin type name
-                field_type = parameters.Parameters.__dataclass_fields__[key].type
+                field_type = Parameters.__dataclass_fields__[key].type
                 try:
                     origin_type = field_type.__name__
                 except AttributeError:
@@ -92,10 +92,8 @@ class PatientDataModel(Bridge, QAbstractListModel):
                     origin_type = str(field_type)
 
                 child_type = None
-                if get_origin(parameters.Parameters.__dataclass_fields__[key].type) is Union:
-                    child_type = util.get_optional_type(
-                        parameters.Parameters.__dataclass_fields__[key].type
-                    )
+                if get_origin(Parameters.__dataclass_fields__[key].type) is Union:
+                    child_type = util.get_optional_type(Parameters.__dataclass_fields__[key].type)
                 table_data = _data_to_dict(patient_parameter, origin_type, child_type)
                 return table_data
             case self.TypeRole:
@@ -152,7 +150,7 @@ class PatientDataModel(Bridge, QAbstractListModel):
             from .core import _dict_to_data
 
             field_value = _dict_to_data(
-                value, expected_type=parameters.Parameters.__dataclass_fields__[field].type
+                value, expected_type=Parameters.__dataclass_fields__[field].type
             )  # type: ignore
         except Exception as e:
             logging.warning(f"Failed to convert value for field `{field}`: {e}")

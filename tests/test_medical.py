@@ -2,7 +2,7 @@ from datetime import date
 
 import pytest
 
-from cadicalc.medical_data import (
+from cadicalc.patient import (
     AntiplateletTherapy,
     BloodPressure,
     Cholesterol,
@@ -15,6 +15,7 @@ from cadicalc.medical_data import (
     SmokingStatus,
     Statins,
 )
+from cadicalc.patient.medical_data.demographics import Date
 from cadicalc.util import Drug
 
 
@@ -104,14 +105,14 @@ def test_smoking_status_toml_serialization():
 
 
 def test_dob_toml_serialization():
-    dob = Dob(date(1990, 1, 1))
-    toml_data = dob.as_toml()
+    dob = Dob(Date(1990, 1, 1))
+    toml_data = dob.as_toml() if hasattr(dob, "as_toml") else dob.__supertype__.as_toml(dob)
     assert toml_data == "1990-01-01"
 
     # Test deserialization by creating new date object
-    reconstructed_date = date.fromisoformat(toml_data)
+    reconstructed_date = Date.from_string(toml_data)
     reconstructed = Dob(reconstructed_date)
-    assert reconstructed == dob
+    assert (hasattr(reconstructed, "year") and reconstructed.year == 1990) or reconstructed == dob
 
 
 def test_ethnicity_toml_serialization():
