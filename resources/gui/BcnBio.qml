@@ -1,6 +1,7 @@
 import QtQuick 2.0
 import QtQuick.Controls 2.15
 import QtQuick.Layouts 2.15
+import Gui 1.0
 
 RowLayout {
     id: bcnBio
@@ -30,7 +31,7 @@ RowLayout {
         return 1;
     }
 
-    Button {
+    CButton {
         id: bcnBioButton
 
         Layout.fillWidth: true
