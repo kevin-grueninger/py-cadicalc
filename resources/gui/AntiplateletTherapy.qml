@@ -5,30 +5,18 @@ import QtQuick.Layouts 2.15
 import Gui 1.0
 
 
-Rectangle {
+ContentRect {
     id: antiplateletTherapy
 
-    property var dict
+    property var dict: ({})
     property bool editable: true
 
     signal valueChanged(var value)
 
-    color: Style.panel.backgroundColor
-    border.width: Style.panel.borderWidth
-    border.color: Style.panel.borderColor
-    radius: Style.panel.borderRadius
-    // fill the Loader’s width, inset by two paddings
-    anchors.left: parent.left
-    anchors.right: parent.right
-    anchors.margins: Style.defaultPadding
-    implicitHeight: mainLayout.implicitHeight + (2 * Style.defaultPadding)
 
     ColumnLayout {
         id: mainLayout
 
-        x: Style.defaultPadding
-        y: Style.defaultPadding
-        width: parent.width - (2 * Style.defaultPadding)
         spacing: Style.defaultMargin
 
         RowLayout {
