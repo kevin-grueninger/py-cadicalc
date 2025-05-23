@@ -32,7 +32,15 @@ def run_cadicalc() -> None:
 
     if not app.engine.rootObjects():
         sys.exit(-1)
-    sys.exit(app.app.exec())
+    exit_code = app.app.exec()
+    if exit_code == 0:
+        logging.info("Application exited successfully.")
+    else:
+        logging.error("Application exited with error code %d", exit_code)
+
+    # clean up resources and shutdown
+
+    sys.exit(exit_code)
 
 
 def ensure_config(
@@ -157,7 +165,6 @@ def main() -> None:
 
         # Register GUI resources
         manager.add_resource("gui/main", "resources/gui/Main.qml")
-        manager.add_resource("gui/topbar", "resources/gui/Topbar.qml")
 
         manager.add_later(
             "data/text/display",
