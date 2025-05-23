@@ -35,26 +35,26 @@ from .medical_data import (
 from .parameters import Parameters
 
 __all__ = [
-    # Core
-    "Patient",
-    # Parameters
-    "Parameters",
+    # Medications
+    "AntiplateletTherapy",
     # Basic medical data
     "BloodPressure",
     "Cholesterol",
-    "Height",
-    "Weight",
-    # Medications
-    "AntiplateletTherapy",
     "Diuretics",
-    "Statins",
+    "Dob",
+    "EmbolicVascularOcclusion",
+    "Ethnicity",
     "Ezetimibe",
     # Conditions
     "HeartInsufficiency",
-    "EmbolicVascularOcclusion",
+    "Height",
+    # Parameters
+    "Parameters",
+    # Core
+    "Patient",
     # Demographics
     "Sex",
-    "Ethnicity",
     "SmokingStatus",
-    "Dob",
+    "Statins",
+    "Weight",
 ]

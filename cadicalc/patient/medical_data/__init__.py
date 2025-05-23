@@ -14,22 +14,22 @@ from .demographics import Dob, Ethnicity, Sex, SmokingStatus
 from .medications import AntiplateletTherapy, Diuretics, Ezetimibe, Statins
 
 __all__ = [
+    # Medications
+    "AntiplateletTherapy",
     # Basic medical data
     "BloodPressure",
     "Cholesterol",
-    "Height",
-    "Weight",
-    # Medications
-    "AntiplateletTherapy",
     "Diuretics",
-    "Statins",
+    "Dob",
+    "EmbolicVascularOcclusion",
+    "Ethnicity",
     "Ezetimibe",
     # Conditions
     "HeartInsufficiency",
-    "EmbolicVascularOcclusion",
+    "Height",
     # Demographics
     "Sex",
-    "Ethnicity",
     "SmokingStatus",
-    "Dob",
+    "Statins",
+    "Weight",
 ]

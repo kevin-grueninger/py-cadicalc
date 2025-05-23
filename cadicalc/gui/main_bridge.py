@@ -9,8 +9,10 @@ from pathlib import Path
 
 from PySide6.QtCore import QObject, QUrl, Slot
 
-from .. import file, resource, util
+from .. import file, resource, translate, util
 from ..patient import Patient
+from ..patient.parameters import Parameters
+from ..translate import translate_text
 from .core import Bridge
 
 
@@ -161,6 +163,20 @@ class MainBridge(Bridge, QObject):
             filtered_clinical_keys.append(key)
 
         return filtered_clinical_keys
+
+    @Slot(str, result="QStringList")  # type: ignore
+    def search(self, text: str) -> list[str]:
+        """Search for clinical keys matching the given text."""
+        keys = [translate_text(f"k_{key}") for key in Parameters.__dataclass_fields__.keys()]
+        matches = util.fuzzy_match(
+            text,
+            keys,
+            threshold=0.5,
+            best_n=10,
+        )
+        if not matches:
+            return []
+        return matches if isinstance(matches, list) else [matches]
 
 
 class TopbarBridge(Bridge, QObject):
