@@ -1,9 +1,8 @@
+import Gui 1.0
 import QtQuick 2.15
 import QtQuick.Controls 2.15
 import QtQuick.Dialogs
 import QtQuick.Layouts 2.15
-import "." as Gui
-import "./Base" as Base
 
 // TODO fix main content layout
 ApplicationWindow {
@@ -24,7 +23,8 @@ ApplicationWindow {
     visible: true
     width: 800
     height: 600
-    title: "Cadicalc"    
+    title: "Cadicalc"
+
     Rectangle {
         id: mainContent
 
@@ -43,8 +43,11 @@ ApplicationWindow {
             anchors.top: parent.top
             anchors.bottom: buttonBar.top
             source: "PatientInfo.qml"
-        }        Rectangle {
+        }
+
+        Rectangle {
             id: buttonBar
+
             color: Style.panel.backgroundColor
             border.color: Style.panel.borderColor
             border.width: Style.panel.borderWidth
@@ -59,7 +62,8 @@ ApplicationWindow {
                 anchors.fill: parent
                 columns: parent.width > 400 ? 5 : 1
                 rows: parent.width > 400 ? 1 : 5
-                Base.Button {
+
+                Button {
                     id: patientInfoButton
 
                     objectName: "patientInfoButton"
@@ -73,11 +77,12 @@ ApplicationWindow {
                         anchors.centerIn: parent
                         key: "k_patient_info"
                     }
+
                 }
 
                 // Either load the patient info button or the create patient button
                 // depending whether a patient is loaded or not
-                Base.Button {
+                Button {
                     id: patientTableButton
 
                     visible: patientDataModel.is_loaded
@@ -91,9 +96,10 @@ ApplicationWindow {
                         anchors.centerIn: parent
                         key: "k_patient_data"
                     }
+
                 }
 
-                Base.Button {
+                Button {
                     // Use Connections to handle the loaded signal instead of assigning to onLoaded
                     id: createPatientButton
 
@@ -105,22 +111,25 @@ ApplicationWindow {
                     }
 
                     Connections {
-                        target: patientLoader
                         function onLoaded() {
                             if (patientLoader.item && patientLoader.item.patientCreated)
                                 patientLoader.item.patientCreated.connect(function() {
                                 patientLoader.source = "PatientInfo.qml";
                             });
+
                         }
+
+                        target: patientLoader
                     }
 
                     contentItem: TText {
                         anchors.centerIn: parent
                         key: "k_create_patient"
                     }
+
                 }
 
-                Base.Button {
+                Button {
                     id: graphButton
 
                     Layout.fillWidth: true
@@ -133,9 +142,10 @@ ApplicationWindow {
                         anchors.centerIn: parent
                         key: "k_graph"
                     }
+
                 }
 
-                Base.Button {
+                Button {
                     id: clinicalDataButton
 
                     objectName: "clinicalDataButton"
@@ -150,9 +160,10 @@ ApplicationWindow {
                         anchors.centerIn: parent
                         key: "k_clinical_data"
                     }
+
                 }
 
-                Base.Button {
+                Button {
                     id: rulesButton
 
                     Layout.fillWidth: true
@@ -165,9 +176,13 @@ ApplicationWindow {
                         anchors.centerIn: parent
                         key: "k_rules"
                     }
+
                 }
+
             }
+
         }
+
     }
 
     LogConsole {
@@ -234,45 +249,50 @@ ApplicationWindow {
                 }
 
                 target: translate
-            }            Base.MenuItem {
+            }
+
+            CMenuItem {
                 textKey: "k_save_file"
                 onTriggered: {
                     saveDialog.open();
                 }
             }
 
-            Base.MenuItem {
+            CMenuItem {
                 textKey: "k_open_file"
                 onTriggered: {
                     openDialog.open();
                 }
-            }            Base.MenuItem {
+            }
+
+            CMenuItem {
                 textKey: "k_create_patient"
                 onTriggered: {
                     mainWindow.showCreatePatient();
                 }
             }
 
-            Base.MenuItem {
+            CMenuItem {
                 textKey: "k_close_file"
                 onTriggered: {
                     mainBridge.close_file();
                 }
             }
 
-            Base.MenuItem {
+            CMenuItem {
                 textKey: "k_print"
                 onTriggered: {
                     mainBridge.print_file();
                 }
             }
 
-            Base.MenuItem {
+            CMenuItem {
                 textKey: "k_quit"
                 onTriggered: {
                     mainBridge.exit();
                 }
             }
+
         }
 
         Menu {
@@ -286,11 +306,14 @@ ApplicationWindow {
                 }
 
                 target: translate
-            }            Base.MenuItem {
+            }
+
+            CMenuItem {
                 textKey: "k_settings"
                 onTriggered: {
                 }
             }
+
         }
 
         Menu {
@@ -304,19 +327,21 @@ ApplicationWindow {
                 }
 
                 target: translate
-            }            Base.MenuItem {
+            }
+
+            CMenuItem {
                 textKey: "k_help_page"
                 onTriggered: {
                 }
             }
 
-            Base.MenuItem {
+            CMenuItem {
                 textKey: "k_about"
                 onTriggered: {
                 }
             }
 
-            Base.MenuItem {
+            CMenuItem {
                 id: languageMenuItem
 
                 contentItem: Item {
@@ -331,8 +356,13 @@ ApplicationWindow {
                         anchors.centerIn: parent
                         objectName: "selectLanguageButton"
                     }
+
                 }
+
             }
+
         }
+
     }
+
 }

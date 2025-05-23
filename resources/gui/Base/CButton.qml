@@ -1,8 +1,7 @@
 // Button.qml - A styled button component
 import QtQuick 2.15
 import QtQuick.Controls 2.15
-import ".." as Gui
-import "../"
+import Gui 1.0
 
 Button {
     id: baseButton

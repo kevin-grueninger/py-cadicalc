@@ -2,6 +2,7 @@ import Cadicalc 1.0
 import QtQuick 2.15
 import QtQuick.Controls 2.15
 import QtQuick.Layouts 2.15
+import Gui 1.0
 
 Rectangle {
     id: cell

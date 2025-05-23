@@ -1,6 +1,6 @@
 import QtQuick 2.15
 import QtQuick.Controls 2.15
-import "." as Gui
+import ".." as Gui
 
 // StyleLoader is responsible for loading style definitions from styles.toml
 // and applying them to the Style singleton

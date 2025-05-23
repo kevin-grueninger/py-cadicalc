@@ -1,22 +1,23 @@
 import Cadicalc 1.0
+import Gui 1.0
 import QtQuick 2.15
 import QtQuick.Layouts 2.15
-
-import Gui 1.0
-
 
 ContentRect {
     id: antiplateletTherapy
 
-    property var dict: ({})
+    property var dict: ({
+    })
     property bool editable: true
 
     signal valueChanged(var value)
 
-
     ColumnLayout {
         id: mainLayout
 
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
         spacing: Style.defaultMargin
 
         RowLayout {
@@ -35,7 +36,6 @@ ContentRect {
                 Layout.fillWidth: true
                 Layout.minimumHeight: Style.inputFieldHeight
                 text: dict.aspirin_plus_dual_antiplatelet.value
-
             }
 
         }

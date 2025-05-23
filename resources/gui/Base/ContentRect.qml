@@ -7,8 +7,10 @@ Rectangle {
 
     default property alias data: container.data
 
-    anchors.left:   parent.left
-    anchors.right:  parent.right
+    property bool fillParentWidth: true
+
+    anchors.left:   fillParentWidth ? parent.left : undefined
+    anchors.right:  fillParentWidth ? parent.right : undefined
 
     implicitHeight: container.childrenRect.height + (2 * Style.defaultPadding)
 

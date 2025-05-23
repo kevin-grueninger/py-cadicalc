@@ -7,6 +7,10 @@ Rectangle {
     property string text: ""
     property bool editable: false
     property bool fontBold: false
+    property string fontFamily: Style.fontFamily
+    property int fontPixelSize: Style.fontSizeDefault
+    property string fontColor: Style.textColor
+    property int verticalAlignment: Text.AlignVCenter
 
     signal valueChanged(string value)
 
@@ -50,11 +54,11 @@ Rectangle {
             selectByMouse: true
             color: Style.textColor
             font {
-                family: Style.fontFamily
-                pixelSize: Style.fontSizeDefault
+                family: cell.fontFamily
+                pixelSize: cell.fontPixelSize
                 bold: cell.fontBold
             }
-            verticalAlignment: Text.AlignVCenter
+            verticalAlignment: cell.verticalAlignment
             
             background: Rectangle {
                 color: Style.fieldBackgroundColor
@@ -82,11 +86,11 @@ Rectangle {
             color: Style.textColor
             text: cell.text
             font {
-                family: Style.fontFamily
-                pixelSize: Style.fontSizeDefault
+                family: cell.fontFamily
+                pixelSize: cell.fontPixelSize
                 bold: cell.fontBold
             }
-            verticalAlignment: Text.AlignVCenter
+            verticalAlignment: cell.verticalAlignment
 
             MouseArea {
                 anchors.fill: parent

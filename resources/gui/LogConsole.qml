@@ -1,6 +1,7 @@
 import QtQuick 2.15
 import QtQuick.Controls 2.15
 import "." as Gui
+import "./Style"
 
 Rectangle {
     id: logConsole    // Properties for styling

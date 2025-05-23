@@ -1,14 +1,13 @@
-import "." as Gui
-import "./Base" as Base
+import Gui 1.0
 import QtQuick 2.15
 import QtQuick.Controls 2.15
 import QtQuick.Layouts 2.15
 
-Rectangle {
+ContentRect {
     id: drugCell
 
     property var drug
-    property bool editable: false
+    property bool editable: true
     property int columns: 2
     property int rows: 1
 
@@ -17,7 +16,7 @@ Rectangle {
     color: "transparent"
     border.width: 0
     width: parent.width
-    height: parent.height
+    implicitHeight: Math.max(mainLayout.implicitHeight, 50)
 
     GridLayout {
         id: mainLayout
@@ -35,19 +34,25 @@ Rectangle {
             Layout.alignment: Qt.AlignVCenter
         }
 
-        Base.TextField {
+        TextField {
             id: nameField
 
+            objectName: "nameField"
             Layout.fillWidth: true
             Layout.preferredHeight: Style.inputFieldHeight
-            text: drug.name ? drug.name.value : translate.tr("k_na")
-            readOnly: !editable
-            onEditingFinished: {
+            text: (drug && drug.name && typeof drug.name.value !== "undefined") ? drug.name.value : translate.tr("k_na")
+            enabled: editable
+        }
+
+        Connections {
+            function onEditingFinished() {
                 if (drug.name) {
-                    drug.name.value = text;
+                    drug.name.value = nameField.text;
                     drugCell.valueChanged(drug);
                 }
             }
+
+            target: nameField
         }
 
         // Dosage
@@ -59,19 +64,25 @@ Rectangle {
             Layout.alignment: Qt.AlignVCenter
         }
 
-        Base.TextField {
+        TextField {
             id: dosageField
 
+            objectName: "dosageField"
             Layout.fillWidth: true
             Layout.preferredHeight: Style.inputFieldHeight
-            text: drug.dosage ? drug.dosage.value.toString() : translate.tr("k_na")
-            readOnly: !editable
-            onEditingFinished: {
+            text: (drug && drug.dosage && typeof drug.dosage.value !== "undefined") ? String(drug.dosage.value) : translate.tr("k_na")
+            enabled: editable
+        }
+
+        Connections {
+            function onEditingFinished() {
                 if (drug.dosage) {
-                    drug.dosage.value = text;
+                    drug.dosage.value = dosageField.text;
                     drugCell.valueChanged(drug);
                 }
             }
+
+            target: dosageField
         }
 
         // Producer
@@ -83,19 +94,25 @@ Rectangle {
             Layout.alignment: Qt.AlignVCenter
         }
 
-        Base.TextField {
+        TextField {
             id: producerField
 
+            objectName: "producerField"
             Layout.fillWidth: true
             Layout.preferredHeight: Style.inputFieldHeight
-            text: drug.producer ? drug.producer.value : translate.tr("k_na")
-            readOnly: !editable
-            onEditingFinished: {
+            text: (drug && drug.producer && typeof drug.producer.value !== "undefined") ? drug.producer.value : translate.tr("k_na")
+            enabled: editable
+        }
+
+        Connections {
+            function onEditingFinished() {
                 if (drug.producer) {
-                    drug.producer.value = text;
+                    drug.producer.value = producerField.text;
                     drugCell.valueChanged(drug);
                 }
             }
+
+            target: producerField
         }
 
     }

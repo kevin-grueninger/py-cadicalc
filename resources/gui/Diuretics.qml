@@ -1,9 +1,9 @@
+import Gui 1.0
 import QtQuick 2.15
 import QtQuick.Controls 2.15
 import QtQuick.Layouts 2.15
-import "." as Gui
 
-Rectangle {
+ContentRect {
     id: rectangle
 
     property var diuretics
@@ -11,164 +11,117 @@ Rectangle {
 
     signal valueChanged(var value)
 
-    color: Style.backgroundColor
     ColumnLayout {
+        id: innerLayout
+
         spacing: Style.defaultMargin
-        anchors.fill: parent
-        anchors.margins: Style.defaultPadding
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
 
-        // Outer rounded rectangle container with gray background
-        Rectangle {
-            color: Style.panel.backgroundColor
-            border.color: Style.panel.borderColor
-            border.width: Style.panel.borderWidth
-            radius: Style.panel.borderRadius
+        RowLayout {
             Layout.fillWidth: true
-            Layout.preferredHeight: innerLayout.implicitHeight + Style.defaultMargin
-              ColumnLayout {
-                id: innerLayout
-                anchors.fill: parent
-                anchors.margins: Style.defaultPadding
-                spacing: Style.defaultMargin
-                
-                // Loop Diuretics switch
-                GridLayout {
-                    columns: 2
-                    Layout.fillWidth: true
-                    columnSpacing: Style.smallMargin
-                    
-                    TText {
-                        key: "k_loop_diuretics"
-                        font.bold: true
-                        color: Style.textColor
-                        Layout.fillWidth: false
-                        Layout.preferredWidth: 125
-                    }
-                    
-                    Boolean {
-                        booleanValue: diuretics.loop_diuretics
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: 50
-                        Component.onCompleted: {
-                            onValueChanged.connect(function() {
-                                diuretics.loop_diuretics = booleanValue;
-                                rectangle.valueChanged(diuretics);
-                            });
-                        }
-                    }
-                }
 
-                // Torasemide group
-                GridLayout {
-                    columns: 2
-                    Layout.fillWidth: true
-                    columnSpacing: 8
-                    
-                    TText {
-                        key: "k_torasemide"
-                        font.bold: true
-                        Layout.fillWidth: false
-                        Layout.preferredWidth: 125
-                    }
-                    
-                    Rectangle {
-                        color: "#ffffff"
-                        border.color: "#cccccc"
-                        border.width: 1
-                        radius: 4
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: 50
-                        
-                        DrugCell {
-                            drug: diuretics.torasemide
-                            editable: editable
-                            rows: 1
-                            columns: 6
-                            anchors.fill: parent
-                            anchors.margins: 4
-                            Component.onCompleted: {
-                                onValueChanged.connect(function() {
-                                    rectangle.valueChanged(diuretics);
-                                });
-                            }
-                        }
-                    }
-                }
+            TText {
+                key: "k_loop_diuretics"
+                font.bold: true
+                color: Style.textColor
+                Layout.preferredWidth: 125
+            }
 
-                // Furosemide group
-                GridLayout {
-                    columns: 2
-                    Layout.fillWidth: true
-                    columnSpacing: 8
-                    
-                    TText {
-                        key: "k_furosemide"
-                        font.bold: true
-                        Layout.fillWidth: false
-                        Layout.preferredWidth: 125
-                    }
-                    
-                    Rectangle {
-                        color: "#ffffff"
-                        border.color: "#cccccc"
-                        border.width: 1
-                        radius: 4
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: 50
-                        
-                        DrugCell {
-                            drug: diuretics.furosemide
-                            editable: editable
-                            rows: 1
-                            columns: 6
-                            anchors.fill: parent
-                            anchors.margins: 4
-                            Component.onCompleted: {
-                                onValueChanged.connect(function() {
-                                    rectangle.valueChanged(diuretics);
-                                });
-                            }
-                        }
-                    }
-                }
+            Boolean {
+                id: loopDiureticsBool
+                fillParentWidth: false
 
-                // Thiazide Diuretics group
-                GridLayout {
-                    columns: 2
-                    Layout.fillWidth: true
-                    columnSpacing: 8
-                    
-                    TText {
-                        key: "k_thiazide_diuretics"
-                        font.bold: true
-                        Layout.fillWidth: false
-                        Layout.preferredWidth: 125
-                    }
-                    
-                    Rectangle {
-                        color: "#ffffff"
-                        border.color: "#cccccc" 
-                        border.width: 1
-                        radius: 4
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: 50
-                        
-                        DrugCell {
-                            drug: diuretics.thiazide_diuretics
-                            editable: editable
-                            rows: 1
-                            columns: 6
-                            anchors.fill: parent
-                            anchors.margins: 4
-                            Component.onCompleted: {
-                                onValueChanged.connect(function() {
-                                    rectangle.valueChanged(diuretics);
-                                });
-                            }
-                        }
-                    }
+                booleanValue: diuretics.loop_diuretics // Sets initial state
+                onValueChanged: function(value) {
+                    // CORRECTED: Formal parameter
+                    diuretics.loop_diuretics = value;
+                    rectangle.valueChanged(diuretics);
                 }
             }
+
         }
+
+        RowLayout {
+            Layout.fillWidth: true
+
+            TText {
+                key: "k_torasemide"
+                font.bold: true
+                Layout.preferredWidth: 125
+            }
+
+            DrugCell {
+                id: torasemideDrugCell
+
+                fillParentWidth: false
+                drug: diuretics.torasemide
+                editable: editable
+                rows: 1
+                columns: 6
+                Component.onCompleted: {
+                    onValueChanged.connect(function() {
+                        rectangle.valueChanged(diuretics);
+                    });
+                }
+            }
+
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+
+            TText {
+                key: "k_furosemide"
+                font.bold: true
+                Layout.fillWidth: false
+                Layout.preferredWidth: 125
+            }
+
+            DrugCell {
+                id: furosemideDrugCell
+
+                fillParentWidth: false
+                drug: diuretics.furosemide
+                editable: editable
+                rows: 1
+                columns: 6
+                Component.onCompleted: {
+                    onValueChanged.connect(function() {
+                        rectangle.valueChanged(diuretics);
+                    });
+                }
+            }
+
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+
+            TText {
+                key: "k_thiazide_diuretics"
+                font.bold: true
+                Layout.preferredWidth: 125
+            }
+
+            DrugCell {
+                id: thiazideDrugCell
+
+                fillParentWidth: false
+                drug: diuretics.thiazide_diuretics
+                editable: editable
+                rows: 1
+                columns: 6
+                Component.onCompleted: {
+                    onValueChanged.connect(function() {
+                        rectangle.valueChanged(diuretics);
+                    });
+                }
+            }
+
+        }
+
     }
+
 }

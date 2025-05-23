@@ -91,7 +91,7 @@ Rectangle {
                 height: implicitHeight
                 columns: (parent.width > 400) ? 4 : 1
 
-                Button {
+                CButton {
                     Layout.fillWidth: true
                     height: scoreButtons.columns > 1 ? 30 : 200
                     clip: true
@@ -113,7 +113,7 @@ Rectangle {
                     Layout.fillWidth: true
                 }
 
-                Button {
+                CButton {
                     height: scoreButtons.columns > 1 ? 30 : 200
                     clip: true
                     Layout.fillWidth: true
@@ -130,7 +130,7 @@ Rectangle {
 
                 }
 
-                Button {
+                CButton {
                     height: scoreButtons.columns > 1 ? 30 : 200
                     clip: true
                     Layout.fillWidth: true

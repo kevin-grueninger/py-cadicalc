@@ -1,105 +1,90 @@
-import "." as Gui
-import "./Base" as Base
+import Gui 1.0
 import QtQuick 2.15
 import QtQuick.Controls 2.15
 import QtQuick.Layouts 2.15
 
-Rectangle {
-    id: rectangle
+ContentRect {
+    id: cholesterolComponent
 
     property var cholesterol
-    property alias hdl: hdl.text
-    property alias ldl: ldl.text
-    property alias total: total.text
+    property alias hdl: hdlField.text
+    property alias ldl: ldlField.text
+    property alias total: totalField.text
 
     signal valueChanged(var value)
 
-    color: Style.backgroundColor
-    anchors.fill: parent
     Component.onCompleted: {
-        hdl.textChanged.connect(function() {
-            cholesterol.hdl.value = hdl.text;
-            valueChanged(cholesterol);
+        hdlField.textChanged.connect(function() {
+            cholesterol.hdl.value = hdlField.text;
+            cholesterolComponent.valueChanged(cholesterol);
         });
-        ldl.textChanged.connect(function() {
-            cholesterol.ldl.value = ldl.text;
-            valueChanged(cholesterol);
+        ldlField.textChanged.connect(function() {
+            cholesterol.ldl.value = ldlField.text;
+            cholesterolComponent.valueChanged(cholesterol);
         });
-        total.textChanged.connect(function() {
-            cholesterol.total.value = total.text;
-            valueChanged(cholesterol);
+        totalField.textChanged.connect(function() {
+            cholesterol.total.value = totalField.text;
+            cholesterolComponent.valueChanged(cholesterol);
         });
     }
 
-    ColumnLayout {
-        spacing: Style.defaultMargin
-        anchors.fill: parent
-        anchors.margins: Style.defaultPadding
+    GridLayout {
+        id: cholesterolGrid
 
-        Rectangle {
-            color: Style.panel.backgroundColor
-            border.color: Style.panel.borderColor
-            border.width: Style.panel.borderWidth
-            radius: Style.panel.borderRadius
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
+
+        columns: 2
+        rowSpacing: Style.smallMargin
+        columnSpacing: Style.defaultMargin
+
+        TText {
+            key: "k_cholesterol_hdl"
+            font.bold: true
+            color: Style.textColor
+            Layout.fillWidth: false
+            Layout.preferredWidth: 150
+        }
+
+        CTextField {
+            id: hdlField
+
+            text: cholesterol.hdl.value
             Layout.fillWidth: true
-            Layout.preferredHeight: cholesterolGrid.implicitHeight + Style.defaultMargin
+            Layout.minimumHeight: Style.inputFieldHeight
+        }
 
-            GridLayout {
-                id: cholesterolGrid
+        TText {
+            key: "k_cholesterol_ldl"
+            font.bold: true
+            color: Style.textColor
+            Layout.fillWidth: false
+            Layout.preferredWidth: 150
+        }
 
-                anchors.fill: parent
-                anchors.margins: Style.defaultPadding
-                columns: 2
-                rowSpacing: Style.smallMargin
-                columnSpacing: Style.defaultMargin
+        CTextField {
+            id: ldlField
 
-                TText {
-                    key: "k_cholesterol_hdl"
-                    font.bold: true
-                    color: Style.textColor
-                    Layout.fillWidth: false
-                    Layout.preferredWidth: 150
-                }
+            text: cholesterol.ldl.value
+            Layout.fillWidth: true
+            Layout.minimumHeight: Style.inputFieldHeight
+        }
 
-                Base.TextField {
-                    id: hdl
+        TText {
+            key: "k_cholesterol_total"
+            font.bold: true
+            color: Style.textColor
+            Layout.fillWidth: false
+            Layout.preferredWidth: 150
+        }
 
-                    text: cholesterol.hdl.value
-                    Layout.fillWidth: true
-                }
+        CTextField {
+            id: totalField
 
-                TText {
-                    key: "k_cholesterol_ldl"
-                    font.bold: true
-                    color: Style.textColor
-                    Layout.fillWidth: false
-                    Layout.preferredWidth: 150
-                }
-
-                Base.TextField {
-                    id: ldl
-
-                    text: cholesterol.ldl.value
-                    Layout.fillWidth: true
-                }
-
-                TText {
-                    key: "k_cholesterol_total"
-                    font.bold: true
-                    color: Style.textColor
-                    Layout.fillWidth: false
-                    Layout.preferredWidth: 150
-                }
-
-                Base.TextField {
-                    id: total
-
-                    text: cholesterol.total.value
-                    Layout.fillWidth: true
-                }
-
-            }
-
+            text: cholesterol.total.value
+            Layout.fillWidth: true
+            Layout.minimumHeight: Style.inputFieldHeight
         }
 
     }

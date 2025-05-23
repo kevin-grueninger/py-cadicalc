@@ -1,1 +1,62 @@
-singleton Style 1.0 Style.qml
+module Gui
+
+# Component declarations
+AntiplateletTherapy 1.0 AntiplateletTherapy.qml
+BcnBio 1.0 BcnBio.qml
+BloodPressure 1.0 BloodPressure.qml
+Border 1.0 Border.qml
+ChadsVasc 1.0 ChadsVasc.qml
+Cholesterol 1.0 Cholesterol.qml
+CreatePatient 1.0 CreatePatient.qml
+DatePicker 1.0 DatePicker.qml
+DatePickerToggle 1.0 DatePickerToggle.qml
+Diuretics 1.0 Diuretics.qml
+DrugCell 1.0 DrugCell.qml
+EmbolicVascularOcclusion 1.0 EmbolicVascularOcclusion.qml
+EnumComponent 1.0 EnumComponent.qml
+GaugeGraph 1.0 GaugeGraph.qml
+Graph 1.0 Graph.qml
+HeartInsufficiency 1.0 HeartInsufficiency.qml
+HelpOverlay 1.0 HelpOverlay.qml
+HorizontalBarGraph 1.0 HorizontalBarGraph.qml
+LogConsole 1.0 LogConsole.qml
+Main 1.0 Main.qml
+MonthGrid 1.0 MonthGrid.qml
+MultiLineCell 1.0 MultiLineCell.qml
+PatientGeneralInfo 1.0 PatientGeneralInfo.qml
+PatientInfo 1.0 PatientInfo.qml
+PatientTable 1.0 PatientTable.qml
+Profile 1.0 Profile.qml
+RadarCanvas 1.0 RadarCanvas.qml
+RadarGraph 1.0 RadarGraph.qml
+RBarGraph 1.0 RBarGraph.qml
+Rule 1.0 Rule.qml
+Rules 1.0 Rules.qml
+SelectLanguage 1.0 SelectLanguage.qml
+Smart 1.0 Smart.qml
+Smart2 1.0 Smart2.qml
+Statins 1.0 Statins.qml
+Table 1.0 Table.qml
+TableCell 1.0 TableCell.qml
+TableRow 1.0 TableRow.qml
+ThemeSwitch 1.0 ThemeSwitch.qml
+TimePicker 1.0 TimePicker.qml
+Topbar 1.0 topbar.qml
+TrafficLight 1.0 TrafficLight.qml
+TText 1.0 TText.qml
+Tuple 1.0 Tuple.qml
+
+CButton 1.0 Base/CButton.qml
+CCheckBox 1.0 Base/CCheckBox.qml
+CMenuItem 1.0 Base/CMenuItem.qml
+RadioButton 1.0 Base/RadioButton.qml
+SearchBar 1.0 Base/SearchBar.qml
+CTextField 1.0 Base/CTextField.qml
+ContentRect 1.0 Base/ContentRect.qml
+CComboBox 1.0 Base/CComboBox.qml
+
+SimpleValueComponent 1.0   Atoms/SimpleValueComponent.qml
+StringComponent 1.0   Atoms/StringComponent.qml
+TriState 1.0   Atoms/TriState.qml
+Boolean 1.0 Atoms/Boolean.qml
+CPopup 1.0 Atoms/CPopup.qml

@@ -4,6 +4,9 @@ import QtQuick 2.15
 import QtQuick.Controls 2.15
 import QtQuick.Layouts 2.15
 
+import Gui 1.0
+
+
 Rectangle {
     id: table
 
@@ -11,8 +14,9 @@ Rectangle {
 
     width: parent.width
     height: parent.height
-    anchors.horizontalCenter: parent.horizontalCenter
+    // anchors.horizontalCenter: parent.horizontalCenter
     color: Style.backgroundColor
+
 
     ScrollView {
         id: scrollView
@@ -35,10 +39,10 @@ Rectangle {
                 color: Style.textColor
             }
 
-            Rectangle {
-                width: parent.width
-                height: Style.largeMargin
-                color: "transparent"
+            // Spacer at the top
+            Item {
+                Layout.fillWidth: true
+                Layout.preferredHeight: Style.defaultComponentHeight * 4
             }
 
             GridLayout {
@@ -63,6 +67,7 @@ Rectangle {
                         font.pixelSize: Style.fontSizeDefault
                         color: Style.textColor
                     }
+
                 }
 
                 Repeater {
@@ -76,18 +81,19 @@ Rectangle {
                         Layout.preferredWidth: table.width * 0.7
                         name: model.name
                         value: model.value
-                        
                         Component.onCompleted: {
                             tableRow.tableRowChanged.connect(function(value) {
                                 var field_name = model.name.substring(2, model.name.length);
                                 var result = patientDataModel.setField(field_name, value);
-                                if (!result.isValid) {
+                                if (!result.isValid)
                                     tableRow.validationError(result);
-                                }
+
                             });
                         }
                     }
+
                 }
+
             }
 
             // Spacer at the bottom
@@ -95,6 +101,9 @@ Rectangle {
                 Layout.fillWidth: true
                 Layout.preferredHeight: Style.defaultComponentHeight * 4
             }
+
         }
+
     }
+
 }

@@ -1,63 +1,71 @@
-import "." as Gui
-import "./Base" as Base
+import Gui 1.0
 import QtQuick 2.15
 import QtQuick.Controls 2.15
 import QtQuick.Layouts 2.15
 
-Rectangle {
+ContentRect {
     id: evoComponent
 
     property var embolicVascularOcclusion
 
     signal valueChanged(var value)
 
-    color: Style.panel.backgroundColor
-    border.color: Style.panel.borderColor
-    border.width: Style.panel.borderWidth
-    radius: Style.panel.borderRadius
-    Layout.fillWidth: true
-    Layout.preferredHeight: evoGrid.implicitHeight + Style.defaultMargin
-
-    GridLayout {
+    ColumnLayout {
         id: evoGrid
 
-        anchors.fill: parent
-        anchors.margins: Style.defaultPadding
-        columns: 2
-        rowSpacing: Style.smallMargin
-        columnSpacing: Style.defaultMargin
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
+        spacing: Style.smallMargin
 
-        TText {
-            key: "k_embolic_vascular_occlusion_peripheral"
-            font.bold: true
-            color: Style.textColor
-            Layout.fillWidth: false
-            Layout.preferredWidth: 150        }
-
-        Gui.Boolean {
-            booleanValue: embolicVascularOcclusion.peripheral.data
+        RowLayout {
             Layout.fillWidth: true
-            Layout.preferredHeight: 50
-            onValueChanged: {
-                embolicVascularOcclusion.peripheral.data = value;
-                evoComponent.valueChanged(embolicVascularOcclusion.peripheral.data);
+
+            TText {
+                key: "k_embolic_vascular_occlusion_peripheral"
+                font.bold: true
+                color: Style.textColor
+                Layout.preferredWidth: 150
             }
+
+            Boolean {
+                id: peripheralBool
+
+                fillParentWidth: false
+                booleanValue: !!(embolicVascularOcclusion && embolicVascularOcclusion.peripheral && embolicVascularOcclusion.peripheral.data)
+                onValueChanged: function(newValue) {
+                    if (embolicVascularOcclusion && embolicVascularOcclusion.peripheral) {
+                        embolicVascularOcclusion.peripheral.data = newValue;
+                        evoComponent.valueChanged(embolicVascularOcclusion);
+                    }
+                }
+            }
+
         }
 
-        TText {
-            key: "k_embolic_vascular_occlusion_cerebro_vascular"
-            font.bold: true
-            Layout.fillWidth: false
-            Layout.preferredWidth: 150        }
-
-        Gui.Boolean {
-            booleanValue: embolicVascularOcclusion.cerebro_vascular.data
+        RowLayout {
             Layout.fillWidth: true
-            Layout.preferredHeight: 50
-            onValueChanged: {
-                embolicVascularOcclusion.cerebro_vascular.data = value;
-                evoComponent.valueChanged(embolicVascularOcclusion.cerebro_vascular.data);
+
+            TText {
+                key: "k_embolic_vascular_occlusion_cerebro_vascular"
+                font.bold: true
+                color: Style.textColor
+                Layout.preferredWidth: 150
             }
+
+            Boolean {
+                id: cerebroVascularBool
+
+                fillParentWidth: false
+                booleanValue: !!(embolicVascularOcclusion && embolicVascularOcclusion.cerebro_vascular && embolicVascularOcclusion.cerebro_vascular.data)
+                onValueChanged: function(newValue) {
+                    if (embolicVascularOcclusion && embolicVascularOcclusion.cerebro_vascular) {
+                        embolicVascularOcclusion.cerebro_vascular.data = newValue;
+                        evoComponent.valueChanged(embolicVascularOcclusion);
+                    }
+                }
+            }
+
         }
 
     }
