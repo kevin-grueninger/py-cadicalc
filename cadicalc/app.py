@@ -6,7 +6,8 @@ import sys
 from typing import Any, Self
 
 import ujson
-from PySide6.QtQml import QQmlApplicationEngine, qmlRegisterType
+from PySide6.QtCore import QUrl
+from PySide6.QtQml import QQmlApplicationEngine, qmlRegisterSingletonType, qmlRegisterType
 from PySide6.QtWidgets import QApplication
 
 from . import file, resource
@@ -63,13 +64,15 @@ class App:
 
     def _register_style_singleton(self) -> None:
         """Register the Style singleton type with QML."""
-        from PySide6.QtCore import QUrl
-        from PySide6.QtQml import qmlRegisterSingletonType
 
         # Register the Style singleton
         qmlRegisterSingletonType(
-            QUrl.fromLocalFile("resources/gui/Style.qml"), "Gui", 1, 0, "Style"
-        )
+            QUrl.fromLocalFile("resources/gui/Style/Style.qml"),
+            "Gui",  # type: ignore
+            1,
+            0,
+            "Style",  # type: ignore
+        )  # type: ignore
 
     def _load_resources(self) -> None:
         """Load resources for the application."""
@@ -130,6 +133,11 @@ class App:
         """Register QML types."""
         qmlRegisterType(_type, "Cadicalc", 1, 0, name)  # type: ignore
 
+    def _register_qml_modules(self) -> None:
+        """Register QML modules."""
+        self.engine.addImportPath("resources/gui/")
+
+
     def __init__(self, bridges: dict[str, Bridge]):
         assert self._instance is None, "Only one app instance allowed"
         # Set the application style to Basic for a light, neutral appearance
@@ -144,6 +152,11 @@ class App:
         _log_list, log_model, _ = setup_logging_handler()
         self.bridges |= {"logModel": log_model}
         self._register_context_properties(properties=self.bridges)
+        self._register_qml_modules()
+
+        # TODO: Figure out how to register this as part of the other modules
+        qmlRegisterType(QUrl.fromLocalFile("resources/gui/TText.qml"), "Gui", 1, 0, "TText")  # type: ignore
+
         self._load_resources()
         self._register_style_singleton()
         App._instance = self

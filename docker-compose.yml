@@ -47,3 +47,15 @@ services:
     command: ["bash"]
     volumes:
       - .:/opt/cadicalc
+
+# Build windows executable
+  build-windows:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: cadicalc:0.1
+    container_name: cadicalc_windows
+    working_dir: /opt/cadicalc
+    volumes:
+      - .:/opt/cadicalc
+    command: ["bash", "-c", "cd /opt/cadicalc && pyiinstaller --onefile --windowed --add-data 'cadicalc:cadicalc' cadicalc.py --add-data 'resources:resources' --distpath /opt/cadicalc/dist"]
