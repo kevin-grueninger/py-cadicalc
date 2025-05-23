@@ -14,6 +14,7 @@ from ..patient import Patient
 from ..patient.parameters import Parameters
 from ..translate import translate_text
 from .core import Bridge
+from cadicalc import patient
 
 
 class MainBridge(Bridge, QObject):
@@ -97,6 +98,36 @@ class MainBridge(Bridge, QObject):
     def print_file(self) -> None:
         """Print the file using the system's print dialog."""
         logging.debug("Print file")
+
+    @Slot(str, QUrl)  # type: ignore
+    def export_file(self, format: str, destination: QUrl) -> None:
+        """Export the file using the system's export dialog."""
+        from ..file import save_csv
+
+        logging.debug("Export file")
+
+        filename: str = destination.toLocalFile()
+        match format.lower():
+            case "pdf":
+                logging.debug("Exporting to PDF")
+            case "csv":
+                logging.debug("Exporting to CSV")
+
+                patient = resource.ResourceManager.instance()["data/patient"]
+                if patient is None:
+                    logging.warning("No patient data to export.")
+                    return
+                assert isinstance(patient, Patient), "Patient data is not a Patient instance."
+                patient_dict = util.object_to_dict(patient)
+                if patient_dict is None or not isinstance(patient_dict, dict):
+                    logging.warning("Failed to convert patient data to dict.")
+                    return
+                flattened = util.flatten_preserve_keys(patient_dict)
+                save_csv(flattened, filename)
+            case "xlsx":
+                logging.debug("Exporting to XLSX")
+            case _:
+                logging.warning("Unknown export format: %s", format)
 
     @Slot()
     def exit(self) -> None:

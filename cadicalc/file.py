@@ -4,10 +4,11 @@ import logging
 import os
 import zipfile
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 from enum import Enum
 from os import PathLike
 from pathlib import Path
+from types import NoneType
 from typing import NewType, Optional, ValuesView
 
 import tomlkit as toml
@@ -484,3 +485,31 @@ def load_rule_text():
             rm.add_resource(
                 "data/rules/display", resource.Resource([str(rule) for rule in parsed_rules])
             )
+
+
+def save_csv(
+    data: list[tuple[str, (str | int | float | bool | date | datetime | NoneType)]]
+    | dict[str, (str | int | float | bool | date | datetime | NoneType)],
+    filename: str,
+    delimiter: str = ",",
+) -> None:
+    """Save data to a CSV file."""
+    import csv
+    from pathlib import Path
+
+    try:
+        with open(Path(filename), mode="w", newline="") as file:
+            writer = csv.writer(file, delimiter=delimiter)
+            if isinstance(data, dict):
+                for key, value in data.items():
+                    writer.writerow([key, value])
+            else:
+                for row in data:
+                    writer.writerow(row)
+        logging.info("Saved data to `%s`.", filename)
+    except OSError as e:
+        logging.error("Error saving data to `%s`.", filename)
+        raise e
+    except Exception as e:
+        logging.error("Error saving data to `%s`.", filename)
+        raise e

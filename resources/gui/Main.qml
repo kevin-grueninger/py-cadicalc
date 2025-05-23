@@ -287,9 +287,27 @@ ApplicationWindow {
             }
 
             CMenuItem {
+                textKey: "k_export"
+                onTriggered: {
+                    exportDialog.open();
+                }
+
+                SaveDialog {
+                    id: exportDialog
+
+                    title: translate.tr("k_export")
+                    onAccepted: {
+                        mainBridge.export_file(exportDialog.selectedNameFilter.extensions[0], exportDialog.selectedFile);
+                    }
+                }
+
+            }
+
+            CMenuItem {
                 textKey: "k_quit"
                 onTriggered: {
                     mainBridge.exit();
+                    mainWindow.close();
                 }
             }
 
@@ -361,6 +379,22 @@ ApplicationWindow {
 
             }
 
+        }
+
+    }
+
+    component SaveDialog: FileDialog {
+        id: saveDialog
+
+        nameFilters: ["CSV (*.csv)", "Excel (*.xlsx)", "PDF (*.pdf)"]
+        fileMode: FileDialog.SaveFile
+
+        Connections {
+            function onLanguageChanged() {
+                saveDialog.title = translate.tr("k_export");
+            }
+
+            target: translate
         }
 
     }

@@ -71,9 +71,9 @@ marcumar_falithrom = ""
 
 [diuretics]
 loop_diuretics = false
-torasemide = {name = "Unknown", dosage = "Unknown", producer = "Unknown"}
-furosemide = {name = "Unknown", dosage = "Unknown", producer = "Unknown"}
-thiazide_diuretics = {name = "Unknown", dosage = "Unknown", producer = "Unknown"}
+torasemide =         {}
+furosemide =         {}
+thiazide_diuretics = {}
 
 [statins]
 fluvastatin = []

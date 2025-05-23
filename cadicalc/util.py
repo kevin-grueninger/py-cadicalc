@@ -29,7 +29,7 @@ class AsDict:
 
     def as_dict(self) -> dict[str, Any]:
         """Return the dataclass as a dictionary."""
-        return self.__dict__
+        return {k: object_to_dict(v) for k, v in self.__dict__.items()}
 
 
 SimpleTableType = Union[str, int, float, bool, date, datetime, Enum, aenum.Enum, NoneType]
@@ -63,6 +63,19 @@ def flatten_dict_to_list(d: dict) -> list:
             flattened_list.extend(flatten_dict_to_list(v))
         else:
             flattened_list.append(v)
+    return flattened_list
+
+
+def flatten_preserve_keys(d: dict) -> list:
+    """Flatten a dictionary to a list of values recursively, preserving keys as dot notation."""
+    flattened_list = []
+    for k, v in d.items():
+        if isinstance(v, dict):
+            flattened_list.extend(
+                flatten_preserve_keys({f"{k}.{sub_k}": sub_v for sub_k, sub_v in v.items()})
+            )
+        else:
+            flattened_list.append((k, v))
     return flattened_list
 
 
@@ -917,3 +930,31 @@ def get_smart_keys() -> list[str]:
     return [
         # TODO: Add the keys for the SMART score
     ]
+
+
+def _is_newtype_instance(value, newtype) -> bool:
+    # Check if newtype is a NewType by looking for __supertype__
+    if hasattr(newtype, "__supertype__"):
+        return isinstance(value, newtype.__supertype__)
+    return False
+
+
+def object_to_dict(obj: Any) -> "dict | str | int | float | bool | date | datetime | Dob | None":
+    """Convert an object to a dictionary."""
+    from .patient.medical_data.demographics import Dob
+
+    if isinstance(obj, (int, float, str, bool, date, datetime, NoneType)):
+        return obj
+    if isinstance(obj, Enum):
+        return obj.value
+    if _is_newtype_instance(obj, Dob):
+        return obj
+
+    if isinstance(obj, list):
+        return {str(i): object_to_dict(v) for i, v in enumerate(obj)}
+    if isinstance(obj, dict):
+        return {k: object_to_dict(v) for k, v in obj.items()}
+    if isinstance(obj, object):
+        return {k: object_to_dict(v) for k, v in obj.__dict__.items() if not k.startswith("_")}
+
+    return {}
