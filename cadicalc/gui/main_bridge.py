@@ -14,7 +14,6 @@ from ..patient import Patient
 from ..patient.parameters import Parameters
 from ..translate import translate_text
 from .core import Bridge
-from cadicalc import patient
 
 
 class MainBridge(Bridge, QObject):

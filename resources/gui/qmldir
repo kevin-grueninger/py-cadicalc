@@ -45,6 +45,7 @@ Topbar 1.0 topbar.qml
 TrafficLight 1.0 TrafficLight.qml
 TText 1.0 TText.qml
 Tuple 1.0 Tuple.qml
+Report 1.0 Report.qml
 
 CButton 1.0 Base/CButton.qml
 CCheckBox 1.0 Base/CCheckBox.qml
@@ -54,9 +55,9 @@ SearchBar 1.0 Base/SearchBar.qml
 CTextField 1.0 Base/CTextField.qml
 ContentRect 1.0 Base/ContentRect.qml
 CComboBox 1.0 Base/CComboBox.qml
+ABSwitch 1.0 Base/ABSwitch.qml
 
 SimpleValueComponent 1.0   Atoms/SimpleValueComponent.qml
 StringComponent 1.0   Atoms/StringComponent.qml
-TriState 1.0   Atoms/TriState.qml
 Boolean 1.0 Atoms/Boolean.qml
 CPopup 1.0 Atoms/CPopup.qml

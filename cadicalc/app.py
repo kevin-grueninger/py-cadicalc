@@ -127,6 +127,7 @@ class App:
         """Register all bridge instances with QML engine."""
         for name, prop in properties.items():
             self.engine.rootContext().setContextProperty(name, prop)
+            logging.debug(f"Registered context property: {name}")
 
     def register_qml_types(self, _type: type, name: str) -> None:
         """Register QML types."""
