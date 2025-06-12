@@ -1,0 +1,123 @@
+# SMART-REACH Score Calculation Rules
+# Estimated Life Expectancy Without Recurrent Cardiovascular Events in Patients With Vascular Disease
+# Reference: https://doi.org/10.1161/JAHA.118.009217
+
+# Parameter validation rules
+age_valid: age >= 18 and age <= 100
+sex_valid: sex == 0 or sex == 1  # 0 = Male, 1 = Female
+systolic_bp_valid: systolic_bp >= 80 and systolic_bp <= 250
+cholesterol_total_valid: cholesterol_total > 0
+creatinine_valid: creatinine > 0
+nyha_stage_valid: nyha_stage >= 0 and nyha_stage <= 4
+
+# Boolean parameter validation
+smoking_valid: smoking == 0 or smoking == 1
+diabetes_mellitus_valid: diabetes_mellitus == 0 or diabetes_mellitus == 1
+atrial_fibrillation_valid: atrial_fibrillation == 0 or atrial_fibrillation == 1
+congestive_hf_valid: congestive_hf == 0 or congestive_hf == 1
+
+# Geographic region validation (assuming numeric encoding)
+geographic_region_valid: geographic_region >= 0 and geographic_region <= 2
+
+# CARDIOVASCULAR MODEL COMPONENTS
+# Coefficients from cardiovascular_model function
+
+# Demographics
+cv_male_component: (sex == 0) * 0.072
+cv_smoking_component: smoking * 0.4309
+
+# Medical conditions
+cv_diabetes_component: diabetes_mellitus * 0.4357
+
+# Blood pressure (linear and quadratic terms)
+cv_systolic_bp_linear: systolic_bp * (-0.0281)
+cv_systolic_bp_squared: (systolic_bp * systolic_bp) * 0.0001
+
+# Cholesterol (linear and quadratic terms)
+cv_cholesterol_linear: cholesterol_total * (-0.3671)
+cv_cholesterol_squared: (cholesterol_total * cholesterol_total) * 0.0356
+
+# Kidney function
+cv_creatinine_component: creatinine * 0.0061
+
+# NYHA stage (categorical)
+cv_nyha_2_component: (nyha_stage == 2) * 0.3176
+cv_nyha_3_component: (nyha_stage == 3) * 0.2896
+
+# Cardiac conditions
+cv_atrial_fib_component: atrial_fibrillation * 0.2143
+cv_chf_component: congestive_hf * 0.4447
+
+# Geographic adjustments (assuming 0=Netherlands, 1=USA, 2=Other)
+cv_netherlands_adjustment: (geographic_region == 0) * (-0.1232)
+cv_usa_adjustment: (geographic_region == 1) * 0.1552
+
+# Total cardiovascular model score
+cardiovascular_model_score: cv_male_component + cv_smoking_component + cv_diabetes_component + cv_systolic_bp_linear + cv_systolic_bp_squared + cv_cholesterol_linear + cv_cholesterol_squared + cv_creatinine_component + cv_nyha_2_component + cv_nyha_3_component + cv_atrial_fib_component + cv_chf_component + cv_netherlands_adjustment + cv_usa_adjustment
+
+# NON-CARDIOVASCULAR MODEL COMPONENTS
+# Coefficients from non_cardiovascular_model function
+
+# Demographics (includes age for non-CV model)
+ncv_male_component: (sex == 0) * 0.5986
+ncv_smoking_age_interaction: smoking * (4.2538 - age * 0.0486)
+
+# Medical conditions
+ncv_diabetes_component: diabetes_mellitus * 0.4065
+
+# Physiological parameters
+ncv_systolic_bp_component: systolic_bp * (-0.0074)
+ncv_cholesterol_component: cholesterol_total * (-0.003)
+
+# Kidney function (linear and quadratic)
+ncv_creatinine_linear: creatinine * (-0.0189)
+ncv_creatinine_squared: (creatinine * creatinine) * 0.0001
+
+# NYHA stage
+ncv_nyha_2_component: (nyha_stage == 2) * 0.1442
+ncv_nyha_3_component: (nyha_stage == 3) * 0.5694
+
+# Cardiac conditions
+ncv_atrial_fib_component: atrial_fibrillation * 0.3212
+ncv_chf_component: congestive_hf * 0.2061
+
+# Geographic adjustments
+ncv_netherlands_adjustment: (geographic_region == 0) * (-0.1232)
+ncv_usa_adjustment: (geographic_region == 1) * 0.4134
+
+# Constant term
+ncv_constant: 0.0001
+
+# Total non-cardiovascular model score
+non_cardiovascular_model_score: ncv_male_component + ncv_smoking_age_interaction + ncv_diabetes_component + ncv_systolic_bp_component + ncv_cholesterol_component + ncv_creatinine_linear + ncv_creatinine_squared + ncv_nyha_2_component + ncv_nyha_3_component + ncv_atrial_fib_component + ncv_chf_component + ncv_netherlands_adjustment + ncv_usa_adjustment + ncv_constant
+
+# COMPOSITE RISK SCORES
+# Higher score indicates higher risk
+
+# Combined cardiovascular and non-cardiovascular risk
+total_risk_score: cardiovascular_model_score + non_cardiovascular_model_score
+
+# Risk stratification based on combined scores
+low_risk: total_risk_score < 1.0
+moderate_risk: total_risk_score >= 1.0 and total_risk_score < 2.0
+high_risk: total_risk_score >= 2.0
+very_high_risk: total_risk_score >= 3.0
+
+# Clinical decision support rules
+high_cv_risk: cardiovascular_model_score >= 1.5
+high_non_cv_risk: non_cardiovascular_model_score >= 1.5
+
+# Special population considerations
+elderly_high_risk: age >= 75 and total_risk_score >= 1.5
+diabetes_high_risk: diabetes_mellitus == 1 and total_risk_score >= 1.2
+heart_failure_risk: congestive_hf == 1 and nyha_stage >= 3
+
+# Geographic risk modifiers
+european_population: geographic_region == 0
+us_population: geographic_region == 1
+other_population: geographic_region == 2
+
+# Treatment optimization flags
+needs_intensive_monitoring: very_high_risk == 1
+suitable_for_preventive_therapy: moderate_risk == 1 or high_risk == 1
+requires_specialist_referral: very_high_risk == 1 or heart_failure_risk == 1

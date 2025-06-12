@@ -1,0 +1,52 @@
+# CHA₂DS₂-VASc Score Calculation Rules
+# Refining Clinical Risk Stratification for Predicting Stroke and Thromboembolism in Atrial Fibrillation
+# Reference: https://doi.org/10.1378/chest.09-1584
+
+# Parameter validation rules
+age_valid: age >= 0 and age <= 120
+sex_valid: sex == 0 or sex == 1  # 0 = Male, 1 = Female
+
+# Individual risk factor scoring rules
+# Each rule evaluates to 0 or 1 based on condition
+
+# Congestive heart failure (1 point)
+chf_score: congestive_heart_failure
+
+# Hypertension (1 point)  
+hypertension_score: arterial_hypertension
+
+# Age ≥75 (1 point) - matches current implementation
+age_75_plus_score: age >= 75
+
+# Diabetes mellitus (1 point)
+diabetes_score: diabetes_mellitus
+
+# Stroke/TIA/Thromboembolism history (2 points)
+stroke_score: stroke * 2
+
+# Vascular disease (1 point)
+vascular_disease_score: vascular_disease
+
+# Age 65-74 (1 point) - only if not already 75+
+age_65_to_74_score: age >= 65 and age < 75
+
+# Sex category - Female (1 point)
+female_score: sex == 1
+
+# Total CHA₂DS₂-VASc score calculation
+# Sum all individual components
+total_score: chf_score + hypertension_score + age_75_plus_score + diabetes_score + stroke_score + vascular_disease_score + age_65_to_74_score + female_score
+
+# Risk stratification rules
+low_risk: total_score == 0
+intermediate_risk: total_score == 1
+high_risk: total_score >= 2
+
+# Validation rules for score bounds
+score_valid: total_score >= 0 and total_score <= 9
+
+# Additional clinical context rules
+very_high_risk: total_score >= 6
+prior_stroke_risk: stroke == true
+elderly_risk: age >= 75
+multiple_risk_factors: (chf_score + hypertension_score + diabetes_score + vascular_disease_score) >= 2

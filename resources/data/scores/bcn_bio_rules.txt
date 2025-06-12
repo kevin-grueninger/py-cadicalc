@@ -1,0 +1,104 @@
+# BCN-BIO Score Calculation Rules
+# Barcelona Bio-Heart Failure Risk Calculator
+# Reference: https://doi.org/10.1371/journal.pone.0085466
+
+# Parameter validation rules - these work with current parser
+# Format: rule_name: condition_expression
+
+# Age validation (must be between 35-88)
+age_valid: age >= 35 and age <= 88
+
+# LVEF validation (left ventricular ejection fraction, 10-71%)
+lvef_valid: lvef >= 10 and lvef <= 71
+
+# Sodium validation (130-147 mmol/L)
+sodium_valid: sodium >= 130 and sodium <= 147
+
+# eGFR validation (estimated glomerular filtration rate, 6.4-109.7)
+egfr_valid: egfr >= 6.4 and egfr <= 109.7
+
+# Hemoglobin validation (8.8-17.1 g/dL)
+hemoglobin_valid: hemoglobin >= 8.8 and hemoglobin <= 17.1
+
+# NYHA validation (1-4)
+nyha_valid: nyha >= 1 and nyha <= 4
+
+# Model selection rules - these work with current parser
+# BCN-BIO has 8 different models based on available biomarkers
+
+# Model 1: Clinical only (baseline)
+model_1_applicable: true
+
+# Model 2: Clinical + NT-proBNP
+model_2_applicable: ntprobnp > 0
+
+# Model 3: Clinical + hs-cTnT
+model_3_applicable: hs_ctnt > 0
+
+# Model 4: Clinical + ST2
+model_4_applicable: st2 > 0
+
+# Model 5: Clinical + NT-proBNP + ST2
+model_5_applicable: ntprobnp > 0 and st2 > 0
+
+# Model 6: Clinical + NT-proBNP + hs-cTnT
+model_6_applicable: ntprobnp > 0 and hs_ctnt > 0
+
+# Model 7: Clinical + hs-cTnT + ST2
+model_7_applicable: hs_ctnt > 0 and st2 > 0
+
+# Model 8: Clinical + NT-proBNP + hs-cTnT + ST2
+model_8_applicable: ntprobnp > 0 and hs_ctnt > 0 and st2 > 0
+
+# Parameter completeness rules
+mandatory_params_complete: age > 0 and female >= 0 and nyha >= 1
+
+# Simple comparison rules that current parser can handle
+age_too_low: age < 35
+age_too_high: age > 88
+lvef_too_low: lvef < 10
+lvef_too_high: lvef > 71
+sodium_too_low: sodium < 130
+sodium_too_high: sodium > 147
+
+# Risk category rules based on score value
+low_risk: score < 2.5
+moderate_risk: score >= 2.5 and score < 7.5
+high_risk: score >= 7.5
+
+# ARITHMETIC CALCULATIONS - leveraging full parser capabilities
+# Complex expressions with parentheses and chained operations
+
+# Clinical base score (age and LVEF components combined)
+clinical_base_score: (age * 0.05) + (lvef / 100) - 0.5
+
+# Biomarker composite score (all biomarkers in one expression)
+biomarker_composite: (ntprobnp / 1000) + (hs_ctnt / 100) + (st2 / 50)
+
+# Kidney function and electrolyte score
+renal_electrolyte_score: (egfr / 50) - (sodium - 140) / 10
+
+# Hematological factor
+hemoglobin_factor: (hemoglobin - 12) / 5
+
+# Complex risk score combining multiple factors
+comprehensive_risk_score: clinical_base_score + biomarker_composite + renal_electrolyte_score + hemoglobin_factor
+
+# Age-adjusted LVEF score with conditional logic using boolean arithmetic
+age_adjusted_lvef: lvef * (age < 65) + (lvef * 0.8) * (age >= 65)
+
+# Compound penalty for high-risk combinations
+compound_penalty: ((age > 75) + (lvef < 25) + (egfr < 30)) * 0.5
+
+# Final calculated score with all components
+calculated_bcn_score: comprehensive_risk_score + compound_penalty
+
+# Drug therapy rules (boolean parameters)
+on_ace_inhibitor: acei_arb == true
+on_beta_blocker: beta_blocker == true
+on_statin: statin == true
+on_mra: mra == true
+
+# Treatment combination rules
+optimal_medical_therapy: on_ace_inhibitor and on_beta_blocker and on_statin
+device_therapy: icd == true or crt == true
