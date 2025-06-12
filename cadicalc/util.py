@@ -24,6 +24,13 @@ import tomlkit
 import tomlkit.items
 
 
+class Validate:
+    """Base class for validated classes."""
+
+    def is_valid(self) -> bool:
+        raise NotImplementedError("Subclasses must implement validate method.")
+
+
 class AsDict:
     """Mixin class for dataclasses to convert to a dictionary."""
 
@@ -377,7 +384,7 @@ class Drug(AsDict):
             if "value" in value and isinstance(value["value"], (dict, str)):
                 if isinstance(value["value"], str):
                     # If it's a string value, recursively parse it
-                    if value["value"].lower() in ["unknown", "none", "", "false", "null"]:
+                    if str(value["value"]).lower() in ["unknown", "none", "", "false", "null"]:
                         return Drug(None, None, None)
                     return Drug(name=value["value"], dosage=None, producer=None)
                 else:

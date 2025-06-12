@@ -225,6 +225,7 @@ def _dict_to_data(data: dict | str | bool | int | float, expected_type=None):
 
             try:
                 # Try to create an enum from the value
+                assert enum_type is not None, "Enum type cannot be None"
                 return enum_type(enum_value)
             except (ValueError, TypeError):
                 logging.warning(f"Could not convert {enum_value} to {enum_type}")
@@ -236,6 +237,7 @@ def _dict_to_data(data: dict | str | bool | int | float, expected_type=None):
                 from datetime import date
 
                 date_str = data.get("value")
+                assert date_str is not None, "Date value cannot be None"
                 # Expected format is ISO: YYYY-MM-DD
                 year, month, day = map(int, date_str.split("-"))
                 return date(year, month, day)

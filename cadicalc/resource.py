@@ -176,7 +176,7 @@ def later_load_file(filename: str) -> str:
         return file.read()
 
 
-def csv_as_list(content: str, delimiter=",") -> list:
+def csv_as_list(content: str, delimiter: str = ",") -> list:
     """Split file content by lines and commas (default csv)."""
     return [line.split(delimiter) for line in content.replace("\r", "").split("\n")]
 

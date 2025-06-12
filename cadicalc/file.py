@@ -15,10 +15,9 @@ import tomlkit as toml
 import tomlkit.items
 import ujson as json
 
-from cadicalc import rules
-
 from . import config, patient, resource, util
-from .rules import Boolean, Number
+from .parsers import rules
+from .parsers.rules import Boolean, Number
 from .validators import register_validator
 
 

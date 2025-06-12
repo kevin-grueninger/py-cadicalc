@@ -13,11 +13,11 @@ from typing import Any, NewType
 import tomlkit
 import tomlkit.items
 
-from ... import util
+from ... import util, validators
 
 
 @dataclass
-class BloodPressure(util.AsDict):
+class BloodPressure(util.AsDict, util.Validate):
     """Blood pressure of a patient. in mmHg."""
 
     systolic: int
@@ -38,6 +38,11 @@ class BloodPressure(util.AsDict):
     def from_toml(table: dict[str, Any]) -> "BloodPressure":
         """Convert a dict of toml data to BloodPressure."""
         return BloodPressure(**table)
+
+    def is_valid(self) -> bool:
+        return validators.validate_field("systolic", self.systolic) and validators.validate_field(
+            "diastolic", self.diastolic
+        )
 
 
 @dataclass

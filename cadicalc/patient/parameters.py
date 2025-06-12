@@ -404,5 +404,19 @@ class Parameters:
         """Return the parameters as a dictionary of values."""
         return dict(self.__dict__.items())
 
+    def from_address(self, address: str) -> Any:
+        """Get parameter by dot delimited address."""
+        parts = address.split(".")
+        current = getattr(self, parts[0], None)
+        if current is None:
+            raise AttributeError(f"Parameter '{parts[0]}' not found in Parameters.")
+
+        for part in parts[1:]:
+            if hasattr(current, part):
+                current = getattr(current, part)
+            else:
+                raise AttributeError(f"Parameter '{part}' not found in '{parts[0]}'.")
+        return current
+
 
 ParameterValue = int | float | str | date | bool
