@@ -1,6 +1,6 @@
 from typing import Any
 
-from cadicalc.rules import (
+from cadicalc.parsers.parser_definitions import (
     Boolean,
     Expression,
     Identifier,
@@ -9,12 +9,17 @@ from cadicalc.rules import (
     Rule,
     SiUnit,
     TimeUnit,
+    UnaryExpression,
     Unit,
-    digits,
     evaluate_expression,
+)
+from cadicalc.parsers.rules import (
+    digits,
     expression,
     identifier,
     number,
+    resolve_expression,
+    # resolve_unary_operator,
     # number_with_unit,
     rule,
     rules,
@@ -190,9 +195,59 @@ def test_compound_expressions():
 
 
 def test_unit_preservation():
-    from cadicalc.rules import _handle_number_operands
+    from cadicalc.parsers.parser_definitions import _handle_number_operands
 
     a = Number(number=123.0, unit=Unit(SiUnit(None, "m")))
     b = Number(number=456.0, unit=Unit(SiUnit(None, "m")))
     result = _handle_number_operands("+", a, b)
     assert result == Number(number=579.0, unit=Unit(SiUnit(None, "m")))
+
+
+def test_unary_operator_parsing():
+    # Test unary operators with numbers
+    def _check_unary_expression(val, expected_op, expected_type, expected_value):
+        val = val.a  # resolve_expression will return an Expression
+        assert isinstance(val, UnaryExpression)
+        operand = val.operand
+        op = val.op
+        assert op == expected_op
+        assert isinstance(operand, expected_type)
+        if isinstance(operand, Number):
+            assert operand.number == expected_value
+        elif isinstance(operand, Boolean):
+            assert operand.val == expected_value
+
+    # Note that the number parser usually handles signed integers correctly,
+    val = resolve_expression(["-", Number(number=5, unit=None)])
+    _check_unary_expression(val, "-", Number, 5.0)
+
+    val = resolve_expression(["+", Number(number=5, unit=None)])
+    _check_unary_expression(val, "+", Number, 5.0)
+
+    val = resolve_expression(["!", Boolean(val=True)])
+    _check_unary_expression(val, "!", Boolean, True)
+
+    val = resolve_expression(["~", Boolean(val=True)])
+    _check_unary_expression(val, "~", Boolean, True)
+
+
+def test_mixed_unary_expression():
+    # Test unary expressions with units
+    expr = "-5kg + 10kg"
+    val = expression.parse_string(expr).as_list()[0]
+    assert isinstance(val.a, UnaryExpression)
+    assert val.a.op == "-"
+    assert isinstance(val.a.operand, Number)
+    assert isinstance(val.b, Number)
+    assert val.b.number == 10.0
+
+    test_string = "x: -5kg + 10kg"
+    val = rule.parse_string(test_string).as_list()[0]
+    assert isinstance(val, Rule)
+    assert val.ident == Identifier("x")
+
+    assert isinstance(val.expr, Expression)
+    val = val.expr
+    assert isinstance(val.a, UnaryExpression)
+    assert val.a.op == "-"
+    assert isinstance(val.a.operand, Number)

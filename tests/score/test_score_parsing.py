@@ -64,45 +64,116 @@ def test_score_parsing_from_production_files(file_path):
     "text, context, expected",
     [
         # Simple valid cases
-        ("a: (a >= 18) and (a <= 100)\n", {"a": 25}, True),
-        ("a: (a >= 80) and (a <= 250)\n", {"a": 120}, True),
-        ("a: 80 <= a <= 250\n", {"a": 300}, False),
+        ("age: (age >= 18) and (age <= 100)\n", {"age": 25}, True),
+        ("bp: (bp >= 80) and (bp <= 250)\n", {"bp": 120}, True),
+        ("bp: 80 <= bp <= 250\n", {"bp": 300}, False),
         # Edge cases
-        ("a: (a >= 18) and (a <= 100)\n", {"a": 18}, True),
-        ("a: (a >= 18) and (a <= 100)\n", {"a": 100}, True),
-        ("a: (a >= 18) and (a <= 100)\n", {"a": 17}, False),
-        ("a: (a >= 18) and (a <= 100)\n", {"a": 101}, False),
+        ("age_min: (age_min >= 18) and (age_min <= 100)\n", {"age_min": 18}, True),
+        ("age_max: (age_max >= 18) and (age_max <= 100)\n", {"age_max": 100}, True),
+        (
+            "age_below_min: (age_below_min >= 18) and (age_below_min <= 100)\n",
+            {"age_below_min": 17},
+            False,
+        ),
+        (
+            "age_above_max: (age_above_max >= 18) and (age_above_max <= 100)\n",
+            {"age_above_max": 101},
+            False,
+        ),
         # Mixed logical operators
-        ("a: (a >= 18) and (a <= 100) or (a == 150)\n", {"a": 150}, True),
-        ("a: (a >= 18) and (a <= 100) or (a == 150)\n", {"a": 50}, True),
-        ("a: (a >= 18) and (a <= 100) or (a == 150)\n", {"a": 200}, False),
+        (
+            "age_or_special: (age_or_special >= 18) and (age_or_special <= 100) or (age_or_special == 150)\n",
+            {"age_or_special": 150},
+            True,
+        ),
+        (
+            "age_valid: (age_valid >= 18) and (age_valid <= 100) or (age_valid == 150)\n",
+            {"age_valid": 50},
+            True,
+        ),
+        (
+            "age_invalid: (age_invalid >= 18) and (age_invalid <= 100) or (age_invalid == 150)\n",
+            {"age_invalid": 200},
+            False,
+        ),
         # Nested conditions
-        ("a: ((a >= 18) and (a <= 100)) and (a % 2 == 0)\n", {"a": 50}, True),
-        ("a: ((a >= 18) and (a <= 100)) and (a % 2 == 0)\n", {"a": 51}, False),
-        ("a: ((a >= 18) and (a <= 100)) and (a % 2 == 0)\n", {"a": 101}, False),
+        (
+            "even_age: ((even_age >= 18) and (even_age <= 100)) and (even_age % 2 == 0)\n",
+            {"even_age": 50},
+            True,
+        ),
+        (
+            "odd_age: ((odd_age >= 18) and (odd_age <= 100)) and (odd_age % 2 == 0)\n",
+            {"odd_age": 51},
+            False,
+        ),
+        (
+            "age_too_high: ((age_too_high >= 18) and (age_too_high <= 100)) and (age_too_high % 2 == 0)\n",
+            {"age_too_high": 101},
+            False,
+        ),
         # Multiple parameters
-        ("a: (a >= 18) and (b <= 50)\n", {"a": 25, "b": 40}, True),
-        ("a: (a >= 18) and (b <= 50)\n", {"a": 25, "b": 60}, False),
-        ("a: (a >= 18) and (b <= 50)\n", {"a": 17, "b": 40}, False),  # Complex expressions
-        ("a: (a + b >= 100) and (a - b <= 50)\n", {"a": 70, "b": 30}, True),
-        ("a: (a + b >= 100) and (a - b <= 50)\n", {"a": 70, "b": 40}, True),
-        ("a: (a + b >= 100) and (a - b <= 50)\n", {"a": 50, "b": 50}, True),
+        ("result: (age >= 18) and (bp <= 50)\n", {"age": 25, "bp": 40}, True),
+        ("result: (age >= 18) and (bp <= 50)\n", {"age": 25, "bp": 60}, False),
+        (
+            "result: (age >= 18) and (bp <= 50)\n",
+            {"age": 17, "bp": 40},
+            False,
+        ),  # Complex expressions
+        (
+            "sum_diff: (value1 + value2 >= 100) and (value1 - value2 <= 50)\n",
+            {"value1": 70, "value2": 30},
+            True,
+        ),
+        (
+            "sum_diff: (value1 + value2 >= 100) and (value1 - value2 <= 50)\n",
+            {"value1": 70, "value2": 40},
+            True,
+        ),
+        (
+            "sum_diff: (value1 + value2 >= 100) and (value1 - value2 <= 50)\n",
+            {"value1": 50, "value2": 50},
+            True,
+        ),
         # Edge cases with zero and negatives
-        ("a: (a >= 0) and (a <= 10)\n", {"a": 0}, True),
-        ("a: (a >= 0) and (a <= 10)\n", {"a": 10}, True),
-        ("a: (a >= 0) and (a <= 10)\n", {"a": -1}, False),
-        ("a: (a >= 0) and (a <= 10)\n", {"a": 11}, False),
+        ("zero_min: (zero_min >= 0) and (zero_min <= 10)\n", {"zero_min": 0}, True),
+        ("max_value: (max_value >= 0) and (max_value <= 10)\n", {"max_value": 10}, True),
+        ("negative: (negative >= 0) and (negative <= 10)\n", {"negative": -1}, False),
+        ("above_limit: (above_limit >= 0) and (above_limit <= 10)\n", {"above_limit": 11}, False),
         # Floating-point numbers
-        ("a: (a >= 0.5) and (a <= 1.5)\n", {"a": 1.0}, True),
-        ("a: (a >= 0.5) and (a <= 1.5)\n", {"a": 0.4}, False),
-        ("a: (a >= 0.5) and (a <= 1.5)\n", {"a": 1.6}, False),
+        ("decimal: (decimal >= 0.5) and (decimal <= 1.5)\n", {"decimal": 1.0}, True),
+        (
+            "decimal_low: (decimal_low >= 0.5) and (decimal_low <= 1.5)\n",
+            {"decimal_low": 0.4},
+            False,
+        ),
+        (
+            "decimal_high: (decimal_high >= 0.5) and (decimal_high <= 1.5)\n",
+            {"decimal_high": 1.6},
+            False,
+        ),
         # Invalid context
-        ("a: (a >= 18) and (a <= 100)\n", {}, False),
-        ("a: (a >= 18) and (a <= 100)\n", {"b": 50}, False),
+        (
+            "missing_param: (missing_param >= 18) and (missing_param <= 100)\n",
+            {},
+            ValueError("Missing parameters for rule missing_param: ['missing_param']"),
+        ),
+        (
+            "wrong_param: (wrong_param >= 18) and (wrong_param <= 100)\n",
+            {"other_param": 50},
+            ValueError("Missing parameters for rule wrong_param: ['wrong_param']"),
+        ),
     ],
 )
 def test_score_application(text: str, context: dict, expected: bool) -> None:
     """Test application of Score object."""
     score = score_from_text(text)
-    result = score.evaluate(context)
-    assert result["a"].value is expected
+    try:
+        result = score.evaluate(context)
+        rule_name = text.split(":", 1)[0].strip()
+        assert result[rule_name].value is expected
+    except ValueError as e:
+        if isinstance(expected, ValueError):
+            assert str(e) == str(expected)
+        else:
+            pytest.fail(f"Unexpected ValueError: {e}")

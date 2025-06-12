@@ -490,6 +490,21 @@ def _handle_binary_operation(
     return Expression(a, op, b)  # type: ignore
 
 
+def _has_unresolvable_identifiers(
+    # TODO: fix to prevent kwargs key collision with __value
+    __value: Number | Boolean | Identifier | Expression,
+    **kwargs: Number | Boolean | Identifier | Expression,
+) -> bool:
+    if isinstance(__value, Identifier):
+        return __value.ident not in kwargs
+    if isinstance(__value, Expression):
+        # Recursively check if the expression contains unresolvable identifiers
+        return _has_unresolvable_identifiers(__value.a) or (
+            __value.b is not None and _has_unresolvable_identifiers(__value.b)
+        )
+    return False  # If there are unresolvable identifiers, return Boolean(False)
+
+
 def evaluate_expression(
     expr: Expression | Number | Boolean | Identifier | ParseResults,
     **kwargs: Number | Boolean | Identifier | Expression,
@@ -498,15 +513,11 @@ def evaluate_expression(
     # Handle ParseResults from pyparsing - convert to proper Expression objects
     if hasattr(expr, "as_list"):  # This is a ParseResults object
         # TODO investigate when ParseResults are passed here
-        raise ValueError(
-            "Received a ParseResults object, which should not be passed directly."
-        )
+        raise ValueError("Received a ParseResults object, which should not be passed directly.")
 
     # Defensive check for unexpected types
     if not isinstance(expr, (Expression, Number, Boolean, Identifier)):
-        raise TypeError(
-            f"Received unexpected type: {type(expr)} with value: {expr!r}"
-        )
+        raise TypeError(f"Received unexpected type: {type(expr)} with value: {expr!r}")
 
     if isinstance(expr, (Number, Boolean)):
         return expr
@@ -529,18 +540,8 @@ def evaluate_expression(
     b = evaluate_expression(expr.b, **kwargs)
     op = expr.op  # Check if we have unresolvable identifiers (missing from kwargs)
 
-    def has_unresolvable_identifiers(value: Number | Boolean | Identifier | Expression) -> bool:
-        if isinstance(value, Identifier):
-            return value.ident not in kwargs
-        if isinstance(value, Expression):
-            # Recursively check if the expression contains unresolvable identifiers
-            return has_unresolvable_identifiers(value.a) or (
-                value.b is not None and has_unresolvable_identifiers(value.b)
-            )
-        return False  # If there are unresolvable identifiers, return Boolean(False)
-
     # This means the rule fails when required parameters are missing
-    if has_unresolvable_identifiers(a) or has_unresolvable_identifiers(b):
+    if _has_unresolvable_identifiers(a, **kwargs) or _has_unresolvable_identifiers(b, **kwargs):
         return Boolean(False)
 
     # If both operands are Numbers or Booleans, apply the operation

@@ -89,6 +89,9 @@ def apply_rules(
         # filter out parameters that are not defined in the rule function
         _params = {k: v for k, v in _params.items() if v is not None}
         logging.debug("Applying rule %s with parameters: %s", rule.identifier, _params)
+        # check if all parameters are present
+        if not all(param in _params for param in rule.parameters):
+            raise ValueError(f"Missing parameters for rule {rule.identifier}: {rule.parameters}")
         _s = rule(**_params)
         state.update({rule.identifier: _s})
 
@@ -150,9 +153,9 @@ class Score:
         """Evaluate the score with the given context."""
         # convert context values to Parser-compatible types
         for key, value in context.items():
-            assert isinstance(
-                value, (int, float)
-            ), f"Expected int or float for {key}, got {type(value)}"
+            assert isinstance(value, (int, float)), (
+                f"Expected int or float for {key}, got {type(value)}"
+            )
             try:
                 context[key] = create_number_or_boolean(value)
             except ValueError:
