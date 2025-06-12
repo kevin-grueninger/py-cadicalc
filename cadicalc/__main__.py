@@ -124,7 +124,8 @@ def main() -> None:
 
     logging.basicConfig(
         filename=args.log_file,
-        level=args.log_level if args.log_level else logging.DEBUG,  # TODO set to INFO in production
+        # TODO set to INFO in production
+        level=args.log_level if args.log_level else logging.DEBUG,
     )
     logger = logging.getLogger()
 
@@ -178,6 +179,10 @@ def main() -> None:
             .then(resource.later_load_file)
             .then(ujson.loads),
         )
+
+        # load external resources
+        # file.load_external_scores()  # replaced by background loading
+        file.load_external_scores_background()
 
         # Register Validators
         file.load_rules()

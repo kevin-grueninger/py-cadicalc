@@ -1,0 +1,139 @@
+# ABC-AF Bleeding Score Calculation Rules
+# Age, Biomarkers, Clinical History - Atrial Fibrillation Bleeding Risk Score  
+# Reference: https://doi.org/10.1016/S0140-6736(16)00741-8
+# Reference: https://doi.org/10.1161/CIRCULATIONAHA.120.053100
+# Supplement: https://www.ahajournals.org/action/downloadSupplement?doi=10.1161%2FCIRCULATIONAHA.120.053100&file=Supplement_2104_20_final.pdf#subsection.2.1
+
+# PARAMETERS USED IN THIS SCORE:
+# age: int                         # Patient age in years
+# previous_bleeding: bool          # Prior bleeding history (0 = No, 1 = Yes)  
+# ln_troponin_t: float             # Natural logarithm of Troponin T (ng/L)
+# ln_gdf_15: float                 # Natural logarithm of GDF-15 (ng/L)
+# hemoglobin: int                  # Hemoglobin in g/dL
+# doac_treatment: bool             # Direct oral anticoagulant treatment (0 = No, 1 = Yes)
+# vitamin_k_antagonist: bool       # Vitamin K antagonist treatment (0 = No, 1 = Yes)
+# aspirin_treatment: bool          # Aspirin treatment (0 = No, 1 = Yes)
+# clopidogrel_treatment: bool      # Clopidogrel treatment (0 = No, 1 = Yes)
+
+# Parameter validation rules
+age_valid: age >= 0 and age <= 120
+hemoglobin_valid: hemoglobin > 0
+
+# Boolean parameter validation
+previous_bleeding_valid: previous_bleeding == 0 or previous_bleeding == 1
+
+# Treatment validation
+doac_treatment_valid: doac_treatment == 0 or doac_treatment == 1
+vitamin_k_antagonist_valid: vitamin_k_antagonist == 0 or vitamin_k_antagonist == 1
+aspirin_treatment_valid: aspirin_treatment == 0 or aspirin_treatment == 1
+clopidogrel_treatment_valid: clopidogrel_treatment == 0 or clopidogrel_treatment == 1
+
+# ABC-AF Bleeding Model Components
+# A = Prior Bleeding × 0.2611 + Age × 0.02168 + ln(Troponin T) × 0.4095 + ln(GDF-15) × 0.4134 - Hemoglobin × 0.08541
+
+# Prior bleeding component
+prior_bleeding_component: previous_bleeding * 0.2611
+
+# Age component  
+age_component: age * 0.02168
+
+# Biomarker components (using pre-calculated log values)
+ln_troponin_component: ln_troponin_t * 0.4095
+ln_gdf15_component: ln_gdf_15 * 0.4134
+
+# Hemoglobin component (negative coefficient)
+hemoglobin_component: hemoglobin * (-0.08541)
+
+# Total linear predictor A
+linear_predictor_a: prior_bleeding_component + age_component + ln_troponin_component + ln_gdf15_component + hemoglobin_component
+
+# Treatment-specific adjustments
+# For original ABC-AF (DOAC/vitamin K antagonists)
+doac_vka_treatment: doac_treatment == 1 or vitamin_k_antagonist == 1
+
+# For recalibrated ABC-AF (Aspirin/Aspirin + Clopidogrel)
+aspirin_based_treatment: aspirin_treatment == 1 or clopidogrel_treatment == 1
+
+# Linear predictor calculation based on treatment
+# Original model: LP = A - 4.667
+original_lp: linear_predictor_a - 4.667
+
+# Recalibrated model: LP = 0.19965 + 1.2579 × LP (for aspirin-based treatment)
+recalibrated_lp: 0.19965 + (1.2579 * original_lp)
+
+# Select appropriate LP based on treatment
+# Using boolean arithmetic for conditional selection
+final_lp: (doac_vka_treatment * original_lp) + (aspirin_based_treatment * recalibrated_lp)
+
+# Baseline survival function values
+# For DOAC/vitamin K antagonists: S₀(365) = 0.9766
+s0_doac_vka: 0.9766
+
+# For Aspirin/Aspirin + Clopidogrel: S₀(365) = 0.9914
+s0_aspirin: 0.9914
+
+# Select appropriate S₀ based on treatment
+baseline_survival: (doac_vka_treatment * s0_doac_vka) + (aspirin_based_treatment * s0_aspirin)
+
+# Risk calculation approximation
+# Original: 1-year Risk = (1 - S₀(365)^exp(LP)) × 100
+# Since we can't use exp() or power functions, we'll use polynomial approximations
+
+# Polynomial approximation for exp(LP) when LP is small
+# exp(x) ≈ 1 + x + x²/2 + x³/6 for small x
+exp_lp_approx: 1 + final_lp + (final_lp * final_lp) * 0.5 + (final_lp * final_lp * final_lp) * 0.1667
+
+# Approximation for S₀^exp(LP) ≈ S₀ * exp(LP * ln(S₀))
+# Since ln(0.9766) ≈ -0.0237 and ln(0.9914) ≈ -0.0086
+ln_s0_doac_vka: -0.0237
+ln_s0_aspirin: -0.0086
+
+# Select appropriate ln(S₀)
+ln_baseline_survival: (doac_vka_treatment * ln_s0_doac_vka) + (aspirin_based_treatment * ln_s0_aspirin)
+
+# Calculate power approximation: S₀^exp(LP) ≈ exp(exp(LP) * ln(S₀))
+power_exponent: exp_lp_approx * ln_baseline_survival
+survival_power_approx: 1 + power_exponent + (power_exponent * power_exponent) * 0.5
+
+# Final 1-year bleeding risk percentage
+# Risk = (1 - survival_power_approx) × 100
+bleeding_risk_decimal: 1 - survival_power_approx
+bleeding_risk_percentage: bleeding_risk_decimal * 100
+
+# Ensure risk is positive (approximation might give negative values)
+final_bleeding_risk: (bleeding_risk_percentage > 0) * bleeding_risk_percentage
+
+# Risk stratification based on bleeding risk percentage
+low_bleeding_risk: final_bleeding_risk < 2.0
+moderate_bleeding_risk: final_bleeding_risk >= 2.0 and final_bleeding_risk < 5.0
+high_bleeding_risk: final_bleeding_risk >= 5.0
+very_high_bleeding_risk: final_bleeding_risk >= 8.0
+
+# Clinical decision support rules
+anticoagulation_caution: high_bleeding_risk == 1 or very_high_bleeding_risk == 1
+close_monitoring_needed: moderate_bleeding_risk == 1
+consider_treatment_change: very_high_bleeding_risk == 1
+
+# Treatment optimization flags
+optimal_doac_treatment: doac_treatment == 1 and final_bleeding_risk < 5.0
+suboptimal_aspirin_treatment: aspirin_based_treatment == 1 and high_bleeding_risk == 1
+biomarker_guided_therapy: (ln_troponin_component + ln_gdf15_component) > 1.0
+
+# Special population considerations
+elderly_high_risk: age >= 75 and final_bleeding_risk >= 3.0
+biomarker_elevated_risk: (ln_troponin_component > 0.5) or (ln_gdf15_component > 0.5)
+prior_bleeding_high_risk: previous_bleeding == 1 and final_bleeding_risk >= 2.0
+anemia_risk: hemoglobin < 10 and final_bleeding_risk >= 2.0
+
+# Model applicability rules
+biomarkers_available: ln_troponin_t > 0 and ln_gdf_15 > 0
+treatment_specified: doac_vka_treatment == 1 or aspirin_based_treatment == 1
+model_applicable: biomarkers_available == 1 and treatment_specified == 1
+
+# Validation rules
+risk_score_valid: final_bleeding_risk >= 0 and final_bleeding_risk <= 50
+linear_predictor_valid: final_lp >= -10 and final_lp <= 10
+
+# Combined bleeding and stroke risk assessment (when used with ABC-AF Stroke)
+balanced_risk_profile: final_bleeding_risk < 3.0 and doac_vka_treatment == 1
+needs_risk_reassessment: very_high_bleeding_risk == 1 and doac_vka_treatment == 1

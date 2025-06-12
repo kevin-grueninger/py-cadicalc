@@ -23,6 +23,8 @@ from .parser_definitions import (
     rules_to_functions,
 )
 
+pp.ParserElement.enablePackrat()
+
 # pp.enable_all_warnings()
 
 

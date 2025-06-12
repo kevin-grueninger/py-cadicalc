@@ -1,0 +1,129 @@
+# ABC-AF Stroke Score Calculation Rules
+# Age, Biomarkers, Clinical History - Atrial Fibrillation Stroke Risk Score
+# Reference: https://doi.org/10.1093/eurheartj/ehw054
+# Reference: https://doi.org/10.1161/CIRCULATIONAHA.120.053100
+# Online calculator: https://www.ucr.uu.se/en/services/abc-risk-calculators
+
+# PARAMETERS USED IN THIS SCORE:
+# age: int                         # Patient age in years
+# stroke: bool                     # Prior stroke (0 = No, 1 = Yes)
+# tia: bool                        # Prior transient ischemic attack (0 = No, 1 = Yes)
+# ln_troponin_t: float             # Natural logarithm of Troponin T (ng/L)
+# ln_nt_probnp: float              # Natural logarithm of NT-proBNP (ng/L)
+# doac_treatment: bool             # Direct oral anticoagulant treatment (0 = No, 1 = Yes)
+# vitamin_k_antagonist: bool       # Vitamin K antagonist treatment (0 = No, 1 = Yes)
+# aspirin_treatment: bool          # Aspirin treatment (0 = No, 1 = Yes)
+# clopidogrel_treatment: bool      # Clopidogrel treatment (0 = No, 1 = Yes)
+
+# Boolean parameter validation
+stroke_valid: stroke == 0 or stroke == 1
+tia_valid: tia == 0 or tia == 1
+
+## Treatment validation 
+doac_treatment_valid: doac_treatment == 0 or doac_treatment == 1
+vitamin_k_antagonist_valid: vitamin_k_antagonist == 0 or vitamin_k_antagonist == 1
+aspirin_treatment_valid: aspirin_treatment == 0 or aspirin_treatment == 1
+clopidogrel_treatment_valid: clopidogrel_treatment == 0 or clopidogrel_treatment == 1
+
+# ABC-AF Stroke Model Components
+# A = Prior Stroke/TIA × 0.8331 + Age × 0.007488 + ln(Troponin T) × 0.2139 + ln(NT-proBNP) × 0.2879
+
+# Prior stroke/TIA component (combining stroke and TIA using existing parameters)
+prior_stroke_tia: stroke == 1 or tia == 1
+prior_stroke_component: prior_stroke_tia * 0.8331
+
+# Age component
+age_component: age * 0.007488
+
+# Biomarker components (using pre-calculated log values)
+ln_troponin_component: ln_troponin_t * 0.2139
+ln_ntprobnp_component: ln_nt_probnp * 0.2879
+
+# Total linear predictor A
+linear_predictor_a: prior_stroke_component + age_component + ln_troponin_component + ln_ntprobnp_component
+
+# Treatment-specific adjustments
+# For original ABC-AF (DOAC/vitamin K antagonists)
+doac_vka_treatment: doac_treatment == 1 or vitamin_k_antagonist == 1
+
+# For recalibrated ABC-AF (Aspirin/Aspirin + Clopidogrel)
+aspirin_based_treatment: aspirin_treatment == 1 or clopidogrel_treatment == 1
+
+# Linear predictor calculation based on treatment
+# Original model: LP = A - 3.286
+original_lp: linear_predictor_a - 3.286
+
+# Recalibrated model: LP = 0.25627 + 1.0426 × LP (for aspirin-based treatment)
+recalibrated_lp: 0.25627 + (1.0426 * original_lp)
+
+# Select appropriate LP based on treatment
+# Using boolean arithmetic for conditional selection
+final_lp: (doac_vka_treatment * original_lp) + (aspirin_based_treatment * recalibrated_lp)
+
+# Baseline survival function values
+# For DOAC/vitamin K antagonists: S₀(365) = 0.9863
+s0_doac_vka: 0.9863
+
+# For Aspirin/Aspirin + Clopidogrel: S₀(365) = 0.9673
+s0_aspirin: 0.9673
+
+# Select appropriate S₀ based on treatment
+baseline_survival: (doac_vka_treatment * s0_doac_vka) + (aspirin_based_treatment * s0_aspirin)
+
+# Risk calculation approximation
+# Original: 1-year Risk = (1 - S₀(365)^exp(LP)) × 100
+# Since we can't use exp() or power functions, we'll use polynomial approximations
+
+# Polynomial approximation for exp(LP) when LP is small
+# exp(x) ≈ 1 + x + x²/2 + x³/6 for small x
+exp_lp_approx: 1 + final_lp + (final_lp * final_lp) * 0.5 + (final_lp * final_lp * final_lp) * 0.1667
+
+# Approximation for S₀^exp(LP) ≈ S₀ * exp(LP * ln(S₀))
+# Since ln(0.9863) ≈ -0.0138 and ln(0.9673) ≈ -0.0332
+ln_s0_doac_vka: -0.0138
+ln_s0_aspirin: -0.0332
+
+# Select appropriate ln(S₀)
+ln_baseline_survival: (doac_vka_treatment * ln_s0_doac_vka) + (aspirin_based_treatment * ln_s0_aspirin)
+
+# Calculate power approximation: S₀^exp(LP) ≈ exp(exp(LP) * ln(S₀))
+power_exponent: exp_lp_approx * ln_baseline_survival
+survival_power_approx: 1 + power_exponent + (power_exponent * power_exponent) * 0.5
+
+# Final 1-year stroke risk percentage
+# Risk = (1 - survival_power_approx) × 100
+stroke_risk_decimal: 1 - survival_power_approx
+stroke_risk_percentage: stroke_risk_decimal * 100
+
+# Ensure risk is positive (approximation might give negative values)
+final_stroke_risk: (stroke_risk_percentage > 0) * stroke_risk_percentage
+
+# Risk stratification based on stroke risk percentage
+low_stroke_risk: final_stroke_risk < 1.0
+moderate_stroke_risk: final_stroke_risk >= 1.0 and final_stroke_risk < 3.0
+high_stroke_risk: final_stroke_risk >= 3.0
+very_high_stroke_risk: final_stroke_risk >= 5.0
+
+# Clinical decision support rules
+anticoagulation_recommended: high_stroke_risk == 1 or very_high_stroke_risk == 1
+close_monitoring_needed: moderate_stroke_risk == 1
+consider_treatment_change: very_high_stroke_risk == 1
+
+# Treatment optimization flags
+optimal_doac_treatment: doac_treatment == 1 and high_stroke_risk == 1
+suboptimal_aspirin_treatment: aspirin_based_treatment == 1 and high_stroke_risk == 1
+biomarker_guided_therapy: (ln_troponin_component + ln_ntprobnp_component) > 1.0
+
+# Special population considerations
+elderly_high_risk: age >= 75 and final_stroke_risk >= 2.0
+biomarker_elevated_risk: (ln_troponin_component > 0.5) or (ln_ntprobnp_component > 0.5)
+prior_event_high_risk: prior_stroke_tia == 1 and final_stroke_risk >= 1.5
+
+# Model applicability rules
+biomarkers_available: ln_troponin_t > 0 and ln_nt_probnp > 0
+treatment_specified: doac_vka_treatment == 1 or aspirin_based_treatment == 1
+model_applicable: biomarkers_available == 1 and treatment_specified == 1
+
+# Validation rules
+risk_score_valid: final_stroke_risk >= 0 and final_stroke_risk <= 50
+linear_predictor_valid: final_lp >= -10 and final_lp <= 10

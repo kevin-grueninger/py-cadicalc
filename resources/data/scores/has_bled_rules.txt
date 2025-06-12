@@ -1,0 +1,106 @@
+# HAS-BLED Score Calculation Rules
+# Hypertension, Abnormal renal/liver function, Stroke, Bleeding history or predisposition, Labile international normalized ratio, Elderly, Drugs/alcohol concomitantly
+# Reference: https://doi.org/10.1378/chest.10-0134
+# Online calculator: https://www.chadsvasc.org/
+
+# PARAMETERS USED IN THIS SCORE:
+# age: int                         # Patient age in years
+# systolic_blood_pressure: int     # Systolic blood pressure in mmHg (from blood_pressure.systolic)
+# inr: float                       # International normalized ratio
+# arterial_hypertension: bool      # Hypertension diagnosis (0 = No, 1 = Yes)
+# chronic_kidney_insufficiency: bool # Abnormal renal function (0 = No, 1 = Yes)
+# chronic_liver_disease: bool      # Abnormal liver function (0 = No, 1 = Yes)
+# stroke: bool                     # Prior stroke history (0 = No, 1 = Yes)
+# previous_bleeding: bool          # History of major bleeding or predisposition (0 = No, 1 = Yes)
+# labile_inr: bool                 # Labile/unstable INR (0 = No, 1 = Yes)
+# antiplatelet_therapy: bool       # Antiplatelet agents, NSAIDs (0 = No, 1 = Yes)
+# alcohol_consumption: bool        # Alcohol abuse ≥8 drinks/week (0 = No, 1 = Yes)
+
+# Parameter validation rules
+age_valid: age >= 0 and age <= 120
+systolic_blood_pressure_valid: systolic_blood_pressure >= 80 and systolic_blood_pressure <= 250
+inr_valid: inr >= 0 and inr <= 10
+
+# Boolean parameter validation
+arterial_hypertension_valid: arterial_hypertension == 0 or arterial_hypertension == 1
+chronic_kidney_insufficiency_valid: chronic_kidney_insufficiency == 0 or chronic_kidney_insufficiency == 1
+chronic_liver_disease_valid: chronic_liver_disease == 0 or chronic_liver_disease == 1
+stroke_valid: stroke == 0 or stroke == 1
+previous_bleeding_valid: previous_bleeding == 0 or previous_bleeding == 1
+labile_inr_valid: labile_inr == 0 or labile_inr == 1
+antiplatelet_therapy_valid: antiplatelet_therapy == 0 or antiplatelet_therapy == 1
+alcohol_consumption_valid: alcohol_consumption == 0 or alcohol_consumption == 1
+
+# Individual HAS-BLED components (each worth 1 point)
+
+# H - Hypertension (systolic BP > 160 mmHg)
+hypertension_score: arterial_hypertension
+
+# A - Abnormal renal function (creatinine > 200 μmol/L or dialysis or transplant)
+abnormal_renal_score: chronic_kidney_insufficiency
+
+# S - Abnormal liver function (cirrhosis or bilirubin > 2x normal or ALT/AST/AP > 3x normal)
+abnormal_liver_score: chronic_liver_disease
+
+# B - Stroke history
+stroke_score: stroke
+
+# L - Bleeding history or predisposition (major bleeding history or predisposition to bleeding)
+bleeding_score: previous_bleeding
+
+# E - Labile INR (unstable/high INRs or time in therapeutic range < 60%)
+labile_inr_score: labile_inr
+
+# D - Elderly (age > 65 years)
+elderly_score: age > 65
+
+# D - Drugs (antiplatelet agents, NSAIDs)
+drugs_score: antiplatelet_therapy
+
+# - Alcohol (alcohol abuse ≥ 8 drinks/week)
+alcohol_score: alcohol_consumption
+
+# Total HAS-BLED score calculation
+# Sum: H + A + S + B + L + E + D (elderly) + D (drugs) + A (alcohol)
+total_has_bled_score: hypertension_score + abnormal_renal_score + abnormal_liver_score + bleeding_score + labile_inr_score + elderly_score + drugs_score + alcohol_score
+
+# D - Elderly (age > 65 years)
+elderly_score: age > 65
+
+# D - Drugs (antiplatelet agents, NSAIDs)
+drugs_score: antiplatelet_therapy
+
+# - Alcohol (alcohol abuse ≥ 8 drinks/week)
+alcohol_score: alcohol_consumption
+
+# Total HAS-BLED score calculation
+# Sum: H + A + S + B + L + E + D (elderly) + D (drugs) + A (alcohol)
+total_has_bled_score: hypertension_score + abnormal_renal_score + abnormal_liver_score + bleeding_score + labile_inr_score + elderly_score + drugs_score + alcohol_score
+
+# Risk stratification based on HAS-BLED score
+# 0-2: Low bleeding risk (annual major bleeding risk ~1-2%)
+low_bleeding_risk: total_has_bled_score <= 2
+
+# ≥3: High bleeding risk (annual major bleeding risk ~3-8%)
+high_bleeding_risk: total_has_bled_score >= 3
+
+# Very high bleeding risk (≥4)
+very_high_bleeding_risk: total_has_bled_score >= 4
+
+# Score validation
+score_valid: total_has_bled_score >= 0 and total_has_bled_score <= 8
+
+# Clinical decision support rules
+anticoagulation_caution: total_has_bled_score >= 3
+frequent_monitoring_needed: labile_inr_score == 1
+modifiable_risk_factors: hypertension_score + drugs_score + alcohol_score
+
+# Special considerations
+elderly_high_risk: elderly_score == 1 and total_has_bled_score >= 2
+prior_bleeding_high_risk: bleeding_score == 1 and total_has_bled_score >= 2
+multiple_comorbidities: (abnormal_renal_score + abnormal_liver_score + stroke_score) >= 2
+
+# Treatment optimization flags
+consider_anticoagulation_alternatives: total_has_bled_score >= 4
+requires_bleeding_prevention: high_bleeding_risk == 1
+suitable_for_anticoagulation: total_has_bled_score <= 2

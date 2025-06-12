@@ -10,6 +10,8 @@ from os import PathLike
 from pathlib import Path
 from types import NoneType
 from typing import NewType, Optional, ValuesView
+import threading
+from concurrent.futures import ThreadPoolExecutor, as_completed
 
 import tomlkit as toml
 import tomlkit.items
@@ -18,6 +20,7 @@ import ujson as json
 from . import config, patient, resource, util
 from .parsers import rules
 from .parsers.rules import Boolean, Number
+from .score.core import score_from_text
 from .validators import register_validator
 
 
@@ -512,3 +515,265 @@ def save_csv(
     except Exception as e:
         logging.error("Error saving data to `%s`.", filename)
         raise e
+
+
+def _validate_scores_directory(scores_dir: Path) -> bool:
+    """Validate that the scores directory exists and is accessible.
+
+    Args:
+        scores_dir: Path to the scores directory
+
+    Returns:
+        True if directory is valid, False otherwise
+    """
+    if not scores_dir.exists() or not scores_dir.is_dir():
+        logging.warning("Scores directory does not exist: %s", scores_dir)
+        return False
+    return True
+
+
+def _find_score_files(scores_dir: Path) -> list[Path] | None:
+    """Find all score files in the scores directory.
+
+    Args:
+        scores_dir: Path to the scores directory
+
+    Returns:
+        List of score file paths, or None if scanning failed
+    """
+    try:
+        score_files = list(scores_dir.glob("*.txt"))
+        logging.debug(
+            "Found %d score files to process: %s", len(score_files), [f.name for f in score_files]
+        )
+        return score_files
+    except OSError as e:
+        logging.error("Failed to scan scores directory %s: %s", scores_dir, e)
+        return None
+
+
+def _read_score_file(score_file: Path) -> str | None:
+    """Read and validate the content of a score file.
+
+    Args:
+        score_file: Path to the score file
+
+    Returns:
+        File content as string, or None if reading failed
+    """
+    try:
+        with open(score_file, "r", encoding="utf-8") as f:
+            file_content = f.read()
+    except OSError as e:
+        logging.error("Failed to read score file %s: %s", score_file.name, e)
+        return None
+    except UnicodeDecodeError as e:
+        logging.error("Failed to decode score file %s (encoding issue): %s", score_file.name, e)
+        return None
+
+    if not file_content.strip():
+        logging.warning("Score file %s is empty, skipping", score_file.name)
+        return None
+
+    return file_content
+
+
+def _extract_score_name(score_file: Path) -> str:
+    """Extract the score name from the filename.
+
+    Args:
+        score_file: Path to the score file
+
+    Returns:
+        Extracted score name with _rules suffix removed if present
+    """
+    score_name = score_file.stem
+    if score_name.endswith("_rules"):
+        score_name = score_name[:-6]  # Remove '_rules' suffix
+    return score_name
+
+
+def _parse_score_content(file_content: str, score_name: str) -> object | None:
+    """Parse score content using score_from_text.
+
+    Args:
+        file_content: The score file content
+        score_name: Name of the score
+
+    Returns:
+        Parsed score object, or None if parsing failed
+    """
+    try:
+        score_obj = score_from_text(
+            text=file_content, description=f"External score definition for {score_name}"
+        )
+        logging.debug(
+            "Successfully parsed score '%s' with %d parameters and %d functions",
+            score_name,
+            len(score_obj.required_parameters),
+            len(score_obj.functions),
+        )
+        return score_obj
+    except ValueError as e:
+        logging.error("Failed to parse score content for '%s': %s", score_name, e)
+        return None
+    except Exception as e:
+        logging.error("Unexpected error parsing score '%s': %s", score_name, e)
+        return None
+
+
+def _store_score_in_resource_manager(
+    score_obj: object, score_name: str, rm: resource.ResourceManager
+) -> bool:
+    """Store the parsed score in the resource manager.
+
+    Args:
+        score_obj: The parsed score object
+        score_name: Name of the score
+        rm: Resource manager instance
+
+    Returns:
+        True if storage succeeded, False otherwise
+    """
+    resource_key = f"scores/{score_name}"
+    try:
+        rm.add_resource(resource_key, resource.Resource(score_obj))
+        logging.debug(
+            "Successfully stored score '%s' in resource manager with key '%s'",
+            score_name,
+            resource_key,
+        )
+        return True
+    except Exception as e:
+        logging.error("Failed to store score '%s' in resource manager: %s", score_name, e)
+        return False
+
+
+def _process_single_score_file(score_file: Path, rm: resource.ResourceManager) -> bool:
+    """Process a single score file through the complete pipeline.
+
+    Args:
+        score_file: Path to the score file to process
+        rm: Resource manager instance
+
+    Returns:
+        True if processing succeeded, False otherwise
+    """
+    logging.debug("Processing score file: %s", score_file.name)
+
+    # Read file content
+    file_content = _read_score_file(score_file)
+    if file_content is None:
+        return False
+
+    # Extract score name
+    score_name = _extract_score_name(score_file)
+    logging.debug("Parsing score '%s' from file %s", score_name, score_file.name)
+
+    # Parse score content
+    score_obj = _parse_score_content(file_content, score_name)
+    if score_obj is None:
+        return False
+
+    # Store in resource manager
+    return _store_score_in_resource_manager(score_obj, score_name, rm)
+
+
+def _log_loading_summary(loaded_scores: int, failed_scores: int, scores_dir: Path) -> None:
+    """Log a summary of the score loading results.
+
+    Args:
+        loaded_scores: Number of successfully loaded scores
+        failed_scores: Number of failed score loads
+        scores_dir: Path to the scores directory
+    """
+    if loaded_scores > 0:
+        logging.info("Successfully loaded %d external scores into resource manager", loaded_scores)
+
+    if failed_scores > 0:
+        logging.warning("Failed to load %d score files", failed_scores)
+
+    if loaded_scores == 0 and failed_scores == 0:
+        logging.info("No score files processed from directory: %s", scores_dir)
+
+    logging.debug(
+        "External score loading completed. Loaded: %d, Failed: %d", loaded_scores, failed_scores
+    )
+
+
+def load_external_scores() -> None:
+    """Load all score algorithms from resources/data/scores and store them in the resource manager.
+
+    This function scans the scores directory for rule files, parses each file using
+    score_from_text, and stores the parsed scores in the resource manager for use
+    throughout the application. Includes defensive error handling for malformed files.
+    """
+    scores_dir = Path("resources/data/scores")
+
+    logging.debug("Starting external score loading from directory: %s", scores_dir)
+
+    # Validate scores directory
+    if not _validate_scores_directory(scores_dir):
+        return
+
+    # Find score files
+    score_files = _find_score_files(scores_dir)
+    if score_files is None:
+        return
+
+    if not score_files:
+        logging.warning("No score files found in directory: %s", scores_dir)
+        return
+
+    # Process each score file
+    loaded_scores = 0
+    failed_scores = 0
+
+    with resource.ResourceManager.instance() as rm:
+        for score_file in score_files:
+            try:
+                if _process_single_score_file(score_file, rm):
+                    loaded_scores += 1
+                else:
+                    failed_scores += 1
+            except Exception as e:
+                logging.error("Unexpected error processing score file %s: %s", score_file.name, e)
+                failed_scores += 1
+
+    # Log summary
+    _log_loading_summary(loaded_scores, failed_scores, scores_dir)
+
+
+def load_external_scores_background(max_workers: int = 4) -> threading.Thread:
+    """Load all score algorithms in a background thread, using parallel loading."""
+    def _background_task():
+        scores_dir = Path("resources/data/scores")
+        logging.debug("Starting external score loading from directory: %s", scores_dir)
+        if not _validate_scores_directory(scores_dir):
+            return
+        score_files = _find_score_files(scores_dir)
+        if score_files is None:
+            return
+        if not score_files:
+            logging.warning("No score files found in directory: %s", scores_dir)
+            return
+        loaded_scores = 0
+        failed_scores = 0
+        with resource.ResourceManager.instance() as rm:
+            with ThreadPoolExecutor(max_workers=max_workers) as executor:
+                future_to_file = {executor.submit(_process_single_score_file, score_file, rm): score_file for score_file in score_files}
+                for future in as_completed(future_to_file):
+                    score_file = future_to_file[future]
+                    try:
+                        result = future.result()
+                        if result:
+                            loaded_scores += 1
+                        else:
+                            failed_scores += 1
+                    except Exception as e:
+                        logging.error("Unexpected error processing score file %s: %s", score_file.name, e)
+                        failed_scores += 1
+        _log_loading_summary(loaded_scores, failed_scores, scores_dir)
+    thread = threading.Thread(target=_background_task, name="ScoreLoaderThread", daemon=True)
+    thread.start()
+    return thread
