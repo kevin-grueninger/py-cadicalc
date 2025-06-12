@@ -10,6 +10,7 @@ name = "cadicalc"
 version = "0.1.0"
 description = "Calculator and GUI for Cardiovascular risk scores"
 authors = ["Kevin Grüninger"]
+license = "GPL-3.0"
 
 [tool.poetry.dependencies]
 python = ">=3.12,<3.14"
