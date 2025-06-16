@@ -1,6 +1,5 @@
 """Tests for GUI classes."""
 
-from datetime import date
 from enum import Enum
 from typing import Generator
 from unittest.mock import MagicMock, Mock, patch
@@ -10,7 +9,7 @@ from PySide6.QtCore import QModelIndex, Qt
 
 from cadicalc.country import Region
 from cadicalc.gui import PatientDataModel
-from cadicalc.patient.medical_data.demographics import Dob
+from cadicalc.patient.medical_data.demographics import Date, Dob
 from cadicalc.translate import Language
 
 
@@ -74,7 +73,7 @@ class TestPatientDataModel:
         patient.__dict__ = {
             "parameters": mock_parameters,
             "name": "Test Patient",
-            "date_of_birth": Dob(date(1990, 1, 1)),
+            "date_of_birth": Dob(Date(1990, 1, 1)),
             "age": Mock(return_value=30),
         }
         # Add __dataclass_fields__ to the mock object to simulate a dataclass

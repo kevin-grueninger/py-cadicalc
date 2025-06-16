@@ -11,15 +11,6 @@ ScrollView {
     // Property to store the draft patient data
     property var patientData: ({
     })
-    // Track row heights for different components
-    property var componentHeights: ({
-        "default": 40,
-        "k_drugs": 100,
-        "k_diuretics": 150,
-        "k_statins": 150,
-        "k_cholesterol": 100,
-        "k_blood_pressure": 80
-    })
 
     signal patientCreated(bool success) // Signal to notify when a patient is created
 
@@ -83,9 +74,11 @@ ScrollView {
                     Repeater {
                         model: createPatientBridge.get_patient_fields()
 
-                        Item {
+                        delegate: Item {
                             width: parent.width
-                            height: fieldValueRow.height + 20 // Dynamic height based on the component
+                            // Changed from fixed height to be dynamic based on TableRow's implicitHeight + padding
+                            // Original: height: fieldValueRow.height + 50
+                            implicitHeight: fieldValueRow.implicitHeight + 20 // Reduced padding
                             Layout.fillWidth: true
 
                             TText {
@@ -97,7 +90,6 @@ ScrollView {
                                 width: 150
                             }
 
-                            // Use TableRow component with proper type information from bridge
                             TableRow {
                                 id: fieldValueRow
 
@@ -106,7 +98,8 @@ ScrollView {
                                 anchors.leftMargin: 10
                                 anchors.verticalCenter: parent.verticalCenter
                                 name: modelData
-                                height: componentHeights[modelData] || componentHeights["default"]
+                                // REMOVED: height: componentHeights[modelData] || componentHeights["default"]
+                                // TableRow will now use its own implicitHeight.
                                 value: {
                                     var typeInfo = createPatientBridge.get_field_type_info(modelData);
                                     console.log("Field: " + modelData + " returned type info: " + JSON.stringify(typeInfo));
@@ -168,65 +161,58 @@ ScrollView {
                     Repeater {
                         model: createPatientBridge.get_medical_fields()
 
-                        Item {
+                        delegate: Item { // Changed from 'id: medFieldItem' to 'delegate: Item' for clarity, id is still medFieldItem
                             id: medFieldItem
 
                             width: parent.width
-                            // Allow dynamic height with buffer space
-                            height: medFieldValueRow.height + 20
+                            // Changed from fixed height to be dynamic based on TableRow's implicitHeight + padding
+                            // Original: height: medFieldValueRow.height + 20
+                            implicitHeight: medFieldValueRow.implicitHeight + 10 // Reduced padding
                             Layout.fillWidth: true
 
                             TText {
                                 id: medFieldLabel
 
                                 key: modelData
+                                // Added anchors for consistent layout
                                 anchors.left: parent.left
                                 anchors.verticalCenter: parent.verticalCenter
-                                width: 150
+                                width: 150 // Assuming same width as other labels
                             }
 
                             // Use TableRow component with appropriate type
                             TableRow {
-                                id: medFieldValueRow
+                                id: medFieldValueRow // Added id for clarity and consistency
 
+                                // Added anchors and properties for consistent layout and functionality
                                 anchors.left: medFieldLabel.right
                                 anchors.right: parent.right
                                 anchors.leftMargin: 10
                                 anchors.verticalCenter: parent.verticalCenter
-                                name: modelData
-                                // Set initial height based on component type
-                                height: componentHeights[modelData] || componentHeights["default"]
-                                // Use the bridge to get the proper type information
+                                name: modelData // Field name
+                                // TableRow will use its own implicitHeight.
+                                // Value binding similar to patient_fields, assuming get_field_type_info is applicable
+                                // or a similar method exists for medical fields.
                                 value: {
                                     var typeInfo = createPatientBridge.get_field_type_info(modelData);
+                                    // console.log("Medical Field: " + modelData + " returned type info: " + JSON.stringify(typeInfo));
                                     return typeInfo;
                                 }
-                                // Handle value changes
                                 onTableRowChanged: function(newValue) {
                                     updatePatientField(modelData, newValue);
                                 }
-                                // Properly update height when component is loaded
-                                Component.onCompleted: {
-                                    // Set parent item height based on the actual component height
-                                    if (height > (componentHeights[modelData] || componentHeights["default"]))
-                                        medFieldItem.height = height + 20;
-
-                                }
                             }
 
+                            // Added separator for visual consistency
                             Rectangle {
                                 width: parent.width
                                 height: 1
-                                color: "#E0E0E0"
+                                color: "#E0E0E0" // Consistent separator color
                                 anchors.bottom: parent.bottom
                             }
-
                         }
-
                     }
-
                 }
-
             }
 
             // Bottom spacer and buttons

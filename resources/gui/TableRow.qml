@@ -16,9 +16,43 @@ Rectangle {
     signal tableRowChanged(var value)
     signal validationError(var errorReport)
 
+    // Show validation error message
+    function showValidationError(errorReport) {
+        isValid = false;
+        errorMessage = errorReport.errorMessage || "Validation error";
+        validationError(errorReport);
+    }
+
+    // Reset validation state
+    function resetValidation() {
+        isValid = true;
+        errorMessage = "";
+    }
+
     Layout.fillWidth: true
-    implicitHeight: Math.max(valueLoader.trackedItemImplicitHeight + (2 * Style.defaultPadding), 50)
+    implicitHeight: Math.max(valueLoader.trackedItemImplicitHeight + (2 * Style.defaultPadding), 50) + (errorText.visible ? errorText.height + Style.smallMargin : 0)
     anchors.margins: Style.defaultPadding
+    // Border color changes based on validation state
+    color: "transparent"
+    border.color: isValid ? "transparent" : Style.borderColorError
+    border.width: isValid ? 0 : 2
+    radius: Style.borderRadius
+
+    // Error message display
+    Text {
+        id: errorText
+
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        anchors.margins: Style.smallMargin
+        text: errorMessage
+        color: Style.textColorError || "#FF0000"
+        font.family: Style.fontFamily
+        font.pixelSize: Style.fontSizeSmall || (Style.fontSizeDefault - 2)
+        visible: !isValid && errorMessage !== ""
+        wrapMode: Text.WordWrap
+    }
 
     Loader {
         id: valueLoader
@@ -122,7 +156,7 @@ Rectangle {
                 fontFamily: Style.fontFamily
                 fontPixelSize: Style.fontSizeDefault
                 onValueChanged: {
-                    valueLoader.value["value"] = newValue;
+                    valueLoader.value["value"] = text;
                     tableRowChanged(valueLoader.value);
                 }
             }
@@ -149,7 +183,7 @@ Rectangle {
 
                 anchors.fill: parent
                 anchors.margins: Style.defaultPadding
-                text: valueLoader.value["value"] ? valueLoader.value["value"].toString() : ""
+                text: valueLoader.value["value"] ? valueLoader.value["value"].toString() : translate.tr("k_na")
                 font.family: Style.fontFamily
                 font.pixelSize: Style.fontSizeDefault
                 readOnly: !tableRow.editable
@@ -176,7 +210,10 @@ Rectangle {
                 anchors.margins: Style.defaultPadding
                 value: valueLoader.value.dict
                 implicitHeight: Math.max(childrenRect.height, 50)
-                onValueChanged: tableRowChanged(value)
+                onValueChanged: {
+                    valueLoader.value.dict = value;
+                    tableRowChanged(valueLoader.value);
+                }
             }
 
         }
@@ -227,8 +264,11 @@ Rectangle {
         id: dateComponent
 
         DatePickerToggle {
-            selectedDateObject: valueLoader.value
-            onValueChanged: tableRowChanged(selectedDateObject)
+            selectedDateObject: valueLoader.value.value
+            onValueChanged: {
+                valueLoader.value.value = selectedDateObject;
+                tableRowChanged(valueLoader.value);
+            }
         }
 
     }
@@ -239,7 +279,7 @@ Rectangle {
         BloodPressure {
             bloodPressure: valueLoader.value.dict
             onValueChanged: {
-                valueLoader.value.dict = updatedBPDict;
+                valueLoader.value.dict = bloodPressure;
                 tableRowChanged(valueLoader.value);
             }
         }

@@ -305,21 +305,23 @@ class TestMain(QMainWindow):
         )
         self.qml_component.engine().rootContext().setContextProperty("Style", self.mock_style)
 
-        # Use absolute path for qml_dir to be safe
-        qml_parent_dir = str(Path(self.qml_file_path).parent.resolve())
-        self.qml_component.engine().addImportPath(qml_parent_dir)
-        # Also add Base subdirectory to QML import path for all QML files
-        base_dir = str((Path(self.qml_file_path).parent / "Base").resolve())
+        # Set up QML import paths for the module system
+        # The key is to add the resources directory so that "import Gui 1.0" works
+        resources_dir = str(self.QML_BASE_DIR.parent.resolve())  # ../resources
+        self.qml_component.engine().addImportPath(resources_dir)
+
+        # Also add the gui directory itself for direct imports
+        gui_dir = str(self.QML_BASE_DIR.resolve())  # ../resources/gui
+        self.qml_component.engine().addImportPath(gui_dir)
+
+        # Add subdirectories for relative imports
+        base_dir = str((self.QML_BASE_DIR / "Base").resolve())
         if Path(base_dir).exists():
             self.qml_component.engine().addImportPath(base_dir)
-        # Also add the parent of Base (gui) for relative imports
-        gui_dir = str((Path(self.qml_file_path).parent).resolve())
-        if Path(gui_dir).exists():
-            self.qml_component.engine().addImportPath(gui_dir)
-        # Optionally, add the resources root for absolute imports
-        # resources_dir = str((Path(__file__).resolve().parent.parent / "resources").resolve())
-        # if Path(resources_dir).exists():
-        #     self.qml_component.engine().addImportPath(resources_dir)
+
+        atoms_dir = str((self.QML_BASE_DIR / "Atoms").resolve())
+        if Path(atoms_dir).exists():
+            self.qml_component.engine().addImportPath(atoms_dir)
 
         self.qml_component.setSource(QUrl.fromLocalFile(self.qml_file_path))
 
@@ -330,15 +332,75 @@ class TestMain(QMainWindow):
             self.central_widget.setLayout(current_layout)
         current_layout.addWidget(self.qml_component)
 
+    def _resolve_qml_file_path(self, qml_file_name: str) -> Path:
+        """Resolve QML file path, checking direct path and qmldir mappings."""
+        # First try the direct path
+        qml_full_path = (self.QML_BASE_DIR / qml_file_name).resolve()
+
+        if qml_full_path.exists():
+            return qml_full_path
+
+        # If the direct path doesn't exist, check qmldir mappings
+        qmldir_mappings = self._parse_qmldir()
+
+        # Check if this is a component name defined in qmldir
+        if qml_file_name in qmldir_mappings:
+            mapped_path = (self.QML_BASE_DIR / qmldir_mappings[qml_file_name]).resolve()
+            if mapped_path.exists():
+                return mapped_path
+
+        # If still not found, check common subdirectories
+        subdirs = ["Atoms", "Base", "Style"]
+        for subdir in subdirs:
+            alternative_path = (self.QML_BASE_DIR / subdir / qml_file_name).resolve()
+            if alternative_path.exists():
+                return alternative_path
+
+        return qml_full_path  # Return original path for error reporting
+
+    def _parse_qmldir(self) -> dict[str, str]:
+        """Parse qmldir file to get component name to file path mappings."""
+        qmldir_path = self.QML_BASE_DIR / "qmldir"
+        mappings = {}
+
+        if not qmldir_path.exists():
+            return mappings
+
+        try:
+            with open(qmldir_path, 'r', encoding='utf-8') as f:
+                for line in f:
+                    line = line.strip()
+                    if line and not line.startswith('#') and not line.startswith('module'):
+                        parts = line.split()
+                        if len(parts) >= 3:
+                            component_name = parts[0]
+                            file_path = parts[2]
+                            # Map both "ComponentName.qml" and just "ComponentName"
+                            mappings[f"{component_name}.qml"] = file_path
+                            mappings[component_name] = file_path
+        except Exception:
+            # If qmldir parsing fails, just return empty mappings
+            pass
+
+        return mappings
+
     def load_qml_component(self, qtbot: QtBot, qml_file_name: str) -> QObject:
         """Load a QML component and return the root item.
 
         Loads a QML component from the standard QML directory,
         performs common checks, and returns the root item.
+
+        The qml_file_name can be:
+        - A relative path from the gui directory (e.g., "Atoms/Boolean.qml")
+        - Just a component name if it's defined in qmldir (e.g., "Boolean.qml")
         """
-        qml_full_path = (self.QML_BASE_DIR / qml_file_name).resolve()
+        qml_full_path = self._resolve_qml_file_path(qml_file_name)
+
         if not qml_full_path.exists():
-            raise FileNotFoundError(f"QML file does not exist at {qml_full_path}")
+            raise FileNotFoundError(
+                f"QML file does not exist at {qml_full_path} or in any subdirectory"
+            )
+
         self.load_qml(str(qml_full_path))
         if not self.isVisible():
             self.show()
@@ -393,7 +455,7 @@ class TestBoolean:
 
     def _load_and_get_elements(self, qtbot: QtBot) -> Tuple[QObject, QObject]:
         """Helper to load Boolean.qml and get root and combobox."""
-        root_item = self.main_tester.load_qml_component(qtbot, "Boolean.qml")
+        root_item = self.main_tester.load_qml_component(qtbot, "Atoms/Boolean.qml")
         combo_box = root_item.findChild(QObject, "booleanComboBox")
         if combo_box is None:  # pragma: no cover
             try:
@@ -621,7 +683,7 @@ class TestDrugCell:
         )
         name_field = root_item.findChild(QObject, "nameField")
         dosage_field = root_item.findChild(QObject, "dosageField")
-        producer_field = root_item.findChild(QObject, "producerField")
+        producer_field: None = root_item.findChild(QObject, "producerField")
 
         assert name_field.property("text") == "Aspirin"
         assert dosage_field.property("text") == "100mg"

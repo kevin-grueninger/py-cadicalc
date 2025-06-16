@@ -422,4 +422,23 @@ QtObject {
         readonly property int maxWidth: 200
         readonly property color shadowColor: Qt.rgba(0, 0, 0, 0.2)
     }
+
+    // LogConsole style
+    readonly property QtObject logConsole: QtObject {
+        readonly property color backgroundColor: "#f5f5f5"
+        readonly property color textColor: "#333333"
+        readonly property color errorTextColor: "#ff0000"
+        readonly property color warningTextColor: "#ff9900"
+        readonly property color infoTextColor: "#0078d7"
+        readonly property int fontSize: style.fontSizeDefault
+        readonly property int lineHeight: style.lineHeightDefault
+        readonly property int padding: style.defaultPadding
+        readonly property int borderRadius: style.borderRadius
+        readonly property int maxLines: 1000
+        readonly property string infoIcon: "ℹ"
+        readonly property string warningIcon: "⚠"
+        readonly property string errorIcon: "❗"
+        readonly property string debugIcon: "🐞"
+
+    }
 }

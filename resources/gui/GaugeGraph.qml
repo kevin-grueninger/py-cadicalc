@@ -12,6 +12,10 @@ Rectangle {
     property var errorLow: undefined
     property var errorHigh: undefined
     property var title: undefined
+    property var band_low: minValue + (maxValue - minValue) * .1  //undefined
+    property var band_high:  maxValue - (maxValue - minValue) * .1  //undefined
+    property var band_low_color: "lightgreen"
+    property var band_high_color: "red"
 
     function map_range(value, in_min, in_max, out_min, out_max) {
         return (value - in_min) * (out_max - out_min) / (in_max - in_min) + out_min;
@@ -115,12 +119,20 @@ Rectangle {
             ctx.fill();
             // and the color regions
             gaugeGraph.draw_color_region(ctx, centerX, centerY, radius, start_angle, end_angle, "#39e600", 0.5, 1);
+            // low 
+            var low_region_end = start_angle + (end_angle - start_angle) * (gaugeGraph.band_low - gaugeGraph.minValue) / (gaugeGraph.maxValue - gaugeGraph.minValue);
+            gaugeGraph.draw_color_region(ctx, centerX, centerY, radius, start_angle, low_region_end, gaugeGraph.band_low_color, 0.5, 1);
+            //high
+            var high_region_start = start_angle + (end_angle - start_angle) * (gaugeGraph.band_high - gaugeGraph.minValue) / (gaugeGraph.maxValue - gaugeGraph.minValue);
+            gaugeGraph.draw_color_region(ctx, centerX, centerY, radius, high_region_start, end_angle, gaugeGraph.band_high_color, 0.5, 1);
+
             // Draw the gauge outline
             gaugeGraph.draw_outline(ctx, centerX, centerY, radius * 2, radius * 2, "black", 2);
             // draw the ticks
             gaugeGraph.draw_ticks(ctx, centerX, centerY, radius, 10, 5, "black", true, gaugeGraph.minValue, gaugeGraph.maxValue, start_angle, end_angle);
             // Draw the gauge value
             var value_angle = start_angle + (end_angle - start_angle) * (value - minValue) / (maxValue - minValue);
+            value_angle = Math.max(start_angle, Math.min(end_angle, value_angle)); // Clamp the angle to the range
             gaugeGraph.draw_needle(ctx, centerX, centerY, radius, value_angle, "black", 1, "diamond");
             ctx.fillStyle = "green";
             var angle = (value - minValue) / (maxValue - minValue) * Math.PI * 2 - Math.PI / 2;

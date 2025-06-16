@@ -36,6 +36,10 @@ ContentRect {
                 Layout.fillWidth: true
                 Layout.minimumHeight: Style.inputFieldHeight
                 text: dict.aspirin_plus_dual_antiplatelet.value
+                onTextChanged: {
+                    dict.aspirin_plus_dual_antiplatelet.value = text;
+                    antiplateletTherapy.valueChanged(dict);
+                }
             }
 
         }
@@ -56,6 +60,10 @@ ContentRect {
                 Layout.fillWidth: true
                 Layout.minimumHeight: Style.inputFieldHeight
                 text: dict.aspirin_plus_low_dose_doac.value
+                onTextChanged: {
+                    dict.aspirin_plus_low_dose_doac.value = text;
+                    antiplateletTherapy.valueChanged(dict);
+                }
             }
 
         }
@@ -76,6 +84,10 @@ ContentRect {
                 Layout.fillWidth: true
                 Layout.minimumHeight: Style.inputFieldHeight
                 text: dict.aspirin.value
+                onTextChanged: {
+                    dict.aspirin.value = text;
+                    antiplateletTherapy.valueChanged(dict);
+                }
             }
 
         }
@@ -90,13 +102,15 @@ ContentRect {
                 color: Style.textColor
                 Layout.fillWidth: false
                 Layout.preferredWidth: 150
-            }
-
-            CTextField {
+            }            CTextField {
                 Layout.fillWidth: true
                 Layout.minimumHeight: Style.inputFieldHeight
                 text: dict.marcumar_falithrom.value
                 readOnly: !editable
+                onTextChanged: {
+                    dict.marcumar_falithrom.value = text;
+                    antiplateletTherapy.valueChanged(dict);
+                }
             }
 
         }

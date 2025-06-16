@@ -6,8 +6,12 @@ import QtQuick.Layouts 2.15
 ContentRect {
     id: dateContainer
 
-    property alias selectedDate: datePicker.selectedDate
-    property alias selectedDateObject: datePicker.selectedDateObject
+    property date selectedDate: new Date()
+    property var selectedDateObject: {
+        "year": selectedDate.getFullYear(),
+        "month": selectedDate.getMonth() + 1,
+        "day": selectedDate.getDate()
+    }
     property color backgroundColor: Style.panel.backgroundColor
     property color borderColor: Style.panel.borderColor
 
@@ -15,6 +19,13 @@ ContentRect {
     signal valueChanged(var value)
 
     fillParentWidth: false
+
+    // Update selectedDate when selectedDateObject changes
+    onSelectedDateObjectChanged: {
+        if (selectedDateObject && selectedDateObject.year && selectedDateObject.month && selectedDateObject.day) {
+            selectedDate = new Date(selectedDateObject.year, selectedDateObject.month - 1, selectedDateObject.day);
+        }
+    }
 
     CButton {
         id: dateButton
@@ -127,9 +138,7 @@ ContentRect {
                                     radius: Style.button.borderRadius
                                 }
 
-                            }
-
-                        }
+                            }                        }
 
                         // DatePicker component with full height and width
                         DatePicker {
@@ -137,9 +146,16 @@ ContentRect {
 
                             Layout.fillWidth: true
                             Layout.fillHeight: true
-                            selectedDateObject: valueLoader.value.value
-                            selectedDate: valueLoader.value.value ? new Date(valueLoader.value.value.year, valueLoader.value.value.month - 1, valueLoader.value.value.day) : new Date()
-                            onDateChanged: {
+                            selectedDateObject: dateContainer.selectedDateObject
+                            selectedDate: dateContainer.selectedDate
+                            onDateChanged: function(newDate) {
+                                dateContainer.selectedDate = newDate;
+                                dateContainer.selectedDateObject = {
+                                    "year": newDate.getFullYear(),
+                                    "month": newDate.getMonth() + 1,
+                                    "day": newDate.getDate()
+                                };
+                                dateContainer.valueChanged(dateContainer.selectedDateObject);
                                 datePickerPopup.close();
                             }
                         }

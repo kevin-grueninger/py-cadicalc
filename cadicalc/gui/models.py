@@ -22,6 +22,7 @@ from PySide6.QtCore import (
 
 from .. import logic, resource, translate, util
 from ..patient import Parameters, Patient
+from ..patient.medical_data.demographics import Dob
 from ..util import (
     SimpleTableType,
 )
@@ -178,7 +179,7 @@ class PatientDataModel(Bridge, QAbstractListModel):
     @Property(str, notify=dataChanged)  # type: ignore
     def dob(self) -> str:
         """Qml prop for the patient's name."""
-        _date: date = self.patient_props.dob()  # type: ignore
+        _date: Dob = self.patient_props.dob()  # type: ignore
         return str(_date)
 
     @Property(bool, notify=patientLoaded)  # type: ignore

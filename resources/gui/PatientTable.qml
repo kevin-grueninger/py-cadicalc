@@ -85,9 +85,11 @@ Rectangle {
                             tableRow.tableRowChanged.connect(function(value) {
                                 var field_name = model.name.substring(2, model.name.length);
                                 var result = patientDataModel.setField(field_name, value);
-                                if (!result.isValid)
-                                    tableRow.validationError(result);
-
+                                if (!result.isValid) {
+                                    tableRow.showValidationError(result);
+                                } else {
+                                    tableRow.resetValidation();
+                                }
                             });
                         }
                     }
