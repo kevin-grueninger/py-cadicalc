@@ -2,7 +2,7 @@
 
 from typing import Optional
 
-from PySide6.QtCore import Property, QObject, Signal, Slot
+from PySide6.QtCore import Property, QObject, Slot
 
 
 class MockTableStyle(QObject):
@@ -38,12 +38,7 @@ class MockTranslate(QObject):
     @Slot(str, result=str)  # type: ignore[misc]
     def tr(self, key: str) -> str:
         """Mock translation function."""
-        translations = {
-            "k_na": "N/A",
-            "k_yes": "Yes",
-            "k_no": "No",
-            "k_unknown": "Unknown"
-        }
+        translations = {"k_na": "N/A", "k_yes": "Yes", "k_no": "No", "k_unknown": "Unknown"}
         return translations.get(key, key)
 
 
@@ -55,7 +50,7 @@ class MockValueLoader(QObject):
         self._value = {"value": "test_value"}
         self._item = "test_item"
 
-    @Property('QVariant', constant=False)  # type: ignore[misc]
+    @Property("QVariant", constant=False)  # type: ignore[misc]
     def value(self) -> dict:
         """Value property."""
         return self._value
@@ -65,7 +60,7 @@ class MockValueLoader(QObject):
         """Set value."""
         self._value = val
 
-    @Property('QVariant', constant=False)  # type: ignore[misc]
+    @Property("QVariant", constant=False)  # type: ignore[misc]
     def item(self) -> str:
         """Item property."""
         return self._item
@@ -476,11 +471,12 @@ class MockStyle(QObject):
     @Property(int, constant=True)  # type: ignore[misc]
     def smallButtonHeight(self) -> int:
         """Returns the small button height."""
-        return 24    @Property(int, constant=True)  # type: ignore[misc]
+        return 24 @ Property(int, constant=True)  # type: ignore[misc]
+
     def bigButtonHeight(self) -> int:
         """Returns the big button height."""
         return 40
-    
+
     @Property(int, constant=True)  # type: ignore[misc]
     def defaultSpacing(self) -> int:
         """Returns the default spacing."""
@@ -524,7 +520,8 @@ class MockStyle(QObject):
     @Property(MockFont, constant=True)  # type: ignore[misc]
     def font(self) -> MockFont:
         """Font object."""
-        return self._font    @Property(MockComboBoxStyle, constant=True)  # type: ignore[misc]
+        return self._font @ Property(MockComboBoxStyle, constant=True)  # type: ignore[misc]
+
     def comboBox(self) -> MockComboBoxStyle:
         """ComboBox style."""
         return self._combobox
@@ -676,12 +673,7 @@ class MockPatientDataModel(QObject):
                     "currentValue": current_value,
                     "lowerBound": 0.0,
                     "upperBound": 1.0,
-                    "isWithinBounds": 0.0 <= current_value <= 1.0,                }
+                    "isWithinBounds": 0.0 <= current_value <= 1.0,
+                }
             )
         return result
-
-
-
-
-
-

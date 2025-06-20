@@ -393,7 +393,7 @@ class TestReportSectionOperations:
         # Test basic size properties
         width = list_view.property("width")
         height = list_view.property("height")
-        
+
         # These should be accessible (may be 0 if not laid out yet)
         assert width is not None
         assert height is not None
@@ -453,11 +453,11 @@ class TestReportSectionOperations:
 
             list_view = self._get_sections_list_view(root_item)
             # Should be None or valid object
-            assert list_view is None or hasattr(list_view, 'property')
+            assert list_view is None or hasattr(list_view, "property")
 
             button = self._get_add_section_button(root_item)
             # Should be None or valid object
-            assert button is None or hasattr(button, 'property')
+            assert button is None or hasattr(button, "property")
 
         except RuntimeError:
             # This is acceptable for lifecycle issues

@@ -1,7 +1,6 @@
 """Integration tests for VGT application components."""
 
 import logging
-from pathlib import Path
 from typing import Any, cast
 
 import pytest
@@ -15,7 +14,6 @@ from cadicalc.file import import_patient_data
 from cadicalc.gui import PatientDataModel
 from cadicalc.gui.translation import TranslationBridge
 from cadicalc.patient import Patient
-
 from tests.vgt.fixtures import load_patient, vgt_app, vgt_capture_logs, vgt_config  # noqa: F401
 
 
@@ -64,9 +62,9 @@ def test_navigation_patient_info_to_clinical_data(
 
     # Check if the button is actually clickable
     assert button_clinical_data.property("enabled") is not False, "Clinical data button is disabled"
-    assert (
-        button_clinical_data.property("visible") is not False
-    ), "Clinical data button is not visible"
+    assert button_clinical_data.property("visible") is not False, (
+        "Clinical data button is not visible"
+    )
 
     # Check current source before clicking
     current_source_before = get_source_string(patient_loader)
@@ -95,7 +93,8 @@ def test_navigation_patient_info_to_clinical_data(
     def check_table_navigation():
         source_str = get_source_string(patient_loader)
         print(f"Current source: {source_str}")
-        return "Table.qml" in source_str    # Verify navigation to clinical data view (Table.qml)
+        return "Table.qml" in source_str  # Verify navigation to clinical data view (Table.qml)
+
     qtbot.waitUntil(check_table_navigation, timeout=10000)
 
     # Additional verification
@@ -105,22 +104,24 @@ def test_navigation_patient_info_to_clinical_data(
 
     # Wait for the TableModel to load data (fix for the timing issue)
     table_model = vgt_app.bridge("tableModel")
-    
+
     def check_table_model_has_data():
         """Check if the TableModel has data loaded."""
-        has_data = table_model.hasData() if hasattr(table_model, 'hasData') else False
+        has_data = table_model.hasData() if hasattr(table_model, "hasData") else False
         print(f"TableModel hasData: {has_data}")
         return has_data
-    
+
     # Give the TableModel time to load the data
-    qtbot.waitUntil(check_table_model_has_data, timeout=5000)    
+    qtbot.waitUntil(check_table_model_has_data, timeout=5000)
     # Verify the TableModel actually loaded data
-    assert table_model.hasData(), "TableModel should have data after navigation to clinical data view"
+    assert table_model.hasData(), (
+        "TableModel should have data after navigation to clinical data view"
+    )
     print(f"TableModel loaded {table_model.rowCount()} rows of data")
 
     # Verify that the patient data model is still loaded after navigation
     assert patient_data_model.is_loaded == initial_patient_loaded
-    
+
     # Test passes - navigation from PatientInfo to Clinical Data works and loads data!
     print("✅ Navigation test successful: PatientInfo → Clinical Data with proper data loading")
 
@@ -166,7 +167,7 @@ def test_patient_info_component(vgt_app: App, vgt_capture_logs: list[Any], qtbot
     # Ensure the root object is fully loaded
     root = vgt_app.engine.rootObjects()[0]
     qtbot.waitUntil(lambda: root is not None)
-    
+
     # Reset to PatientInfo view to ensure clean state
     patient_loader = root.findChild(
         QQuickItem, "patientLoader", Qt.FindChildOption.FindChildrenRecursively
@@ -174,7 +175,7 @@ def test_patient_info_component(vgt_app: App, vgt_capture_logs: list[Any], qtbot
     if patient_loader:
         patient_loader.setProperty("source", "PatientInfo.qml")
         qtbot.wait(100)
-    
+
     # Assert there is no patient loaded
     patient_data_model = vgt_app.bridge("patientDataModel")
     assert isinstance(patient_data_model, PatientDataModel)
@@ -314,8 +315,8 @@ def test_complete_user_workflow_patient_creation_to_report(
         QQuickItem, "patientLoader", Qt.FindChildOption.FindChildrenRecursively
     )
     assert patient_loader is not None
-    
-    # Reset to PatientInfo view to ensure clean state  
+
+    # Reset to PatientInfo view to ensure clean state
     patient_loader.setProperty("source", "PatientInfo.qml")
     qtbot.wait(100)
     assert patient_loader is not None
@@ -603,7 +604,7 @@ def test_ui_component_interaction_patterns(
     root = vgt_app.engine.rootObjects()[0]
     qtbot.waitUntil(lambda: root is not None)
     window = vgt_app.app.allWindows()[0]
-    
+
     # Reset to PatientInfo view to ensure clean state
     patient_loader = root.findChild(
         QQuickItem, "patientLoader", Qt.FindChildOption.FindChildrenRecursively
@@ -679,13 +680,14 @@ def test_ui_component_interaction_patterns(
 
 # ==================== SOFTWARE TESTING LAWS PLACEHOLDER TESTS ====================
 
+
 @pytest.mark.gui
 @pytest.mark.skip(reason="Placeholder for testing law implementation")
 def test_navigation_transitivity_law(
     vgt_app: App, vgt_capture_logs: list[Any], qtbot: QtBot
 ) -> None:
     """Test transitivity law: If A→B and B→C, then A→C should be possible.
-    
+
     Placeholder for testing that all navigation paths maintain transitivity.
     This ensures that if you can navigate from view A to view B, and from B to C,
     then there should be a logical path from A to C.
@@ -703,7 +705,7 @@ def test_navigation_associativity_law(
     vgt_app: App, vgt_capture_logs: list[Any], qtbot: QtBot
 ) -> None:
     """Test associativity law: (A→B)→C should equal A→(B→C) in final state.
-    
+
     Placeholder for testing that multi-step navigation is associative
     where logically applicable.
     """
@@ -720,7 +722,7 @@ def test_determinism_across_environments(
     vgt_app: App, vgt_capture_logs: list[Any], qtbot: QtBot
 ) -> None:
     """Test determinism law: Same inputs should always produce same outputs.
-    
+
     Placeholder for testing consistent behavior across different conditions:
     - Different screen resolutions
     - Different system languages
@@ -739,7 +741,7 @@ def test_atomicity_principle_validation(
     vgt_app: App, vgt_capture_logs: list[Any], qtbot: QtBot
 ) -> None:
     """Test atomicity principle: Each operation should be complete or not happen at all.
-    
+
     Placeholder for testing that navigation operations are atomic:
     - Navigation either completes fully or fails cleanly
     - No partial state corruption
@@ -758,7 +760,7 @@ def test_isolation_between_operations(
     vgt_app: App, vgt_capture_logs: list[Any], qtbot: QtBot
 ) -> None:
     """Test isolation principle: Operations shouldn't interfere with each other.
-    
+
     Placeholder for testing that concurrent or rapid operations maintain isolation:
     - Rapid navigation clicks don't interfere
     - Data loading doesn't interfere with navigation
@@ -773,13 +775,14 @@ def test_isolation_between_operations(
 
 # ==================== EDGE CASE AND ROBUSTNESS PLACEHOLDERS ====================
 
+
 @pytest.mark.gui
 @pytest.mark.skip(reason="Placeholder for edge case implementation")
 def test_navigation_with_invalid_states(
     vgt_app: App, vgt_capture_logs: list[Any], qtbot: QtBot
 ) -> None:
     """Test navigation behavior with invalid or corrupted application states.
-    
+
     Placeholder for testing robustness against edge cases:
     - Navigation with missing QML files
     - Navigation with corrupted patient data
@@ -798,7 +801,7 @@ def test_navigation_performance_characteristics(
     vgt_app: App, vgt_capture_logs: list[Any], qtbot: QtBot
 ) -> None:
     """Test navigation performance and timing characteristics.
-    
+
     Placeholder for testing that navigation meets performance requirements:
     - Navigation completes within acceptable time limits
     - Memory usage doesn't grow with repeated navigation
@@ -817,7 +820,7 @@ def test_navigation_under_concurrent_operations(
     vgt_app: App, vgt_capture_logs: list[Any], qtbot: QtBot
 ) -> None:
     """Test navigation behavior under concurrent operations.
-    
+
     Placeholder for testing navigation safety with concurrent operations:
     - Navigation during patient data updates
     - Navigation during resource loading
@@ -832,13 +835,14 @@ def test_navigation_under_concurrent_operations(
 
 # ==================== ACCESSIBILITY AND USABILITY PLACEHOLDERS ====================
 
+
 @pytest.mark.gui
 @pytest.mark.skip(reason="Placeholder for accessibility implementation")
 def test_navigation_accessibility_compliance(
     vgt_app: App, vgt_capture_logs: list[Any], qtbot: QtBot
 ) -> None:
     """Test navigation accessibility compliance.
-    
+
     Placeholder for testing that navigation works with accessibility tools:
     - Keyboard-only navigation
     - Screen reader compatibility
@@ -857,7 +861,7 @@ def test_navigation_usability_patterns(
     vgt_app: App, vgt_capture_logs: list[Any], qtbot: QtBot
 ) -> None:
     """Test navigation usability and user experience patterns.
-    
+
     Placeholder for testing navigation UX requirements:
     - Intuitive navigation flow
     - Consistent visual feedback
@@ -872,13 +876,14 @@ def test_navigation_usability_patterns(
 
 # ==================== DATA INTEGRITY AND CONSISTENCY PLACEHOLDERS ====================
 
+
 @pytest.mark.gui
 @pytest.mark.skip(reason="Placeholder for data integrity implementation")
 def test_data_integrity_across_navigation(
     vgt_app: App, vgt_capture_logs: list[Any], qtbot: QtBot
 ) -> None:
     """Test data integrity maintenance across navigation operations.
-    
+
     Placeholder for testing that data remains consistent during navigation:
     - Patient data consistency across views
     - Resource data integrity
@@ -897,7 +902,7 @@ def test_global_application_state_consistency(
     vgt_app: App, vgt_capture_logs: list[Any], qtbot: QtBot
 ) -> None:
     """Test global application state consistency across all operations.
-    
+
     Placeholder for testing that global application state remains consistent:
     - Bridge object consistency
     - Resource manager state
@@ -912,13 +917,14 @@ def test_global_application_state_consistency(
 
 # ==================== REGRESSION AND COMPATIBILITY PLACEHOLDERS ====================
 
+
 @pytest.mark.gui
 @pytest.mark.skip(reason="Placeholder for regression implementation")
 def test_navigation_regression_suite(
     vgt_app: App, vgt_capture_logs: list[Any], qtbot: QtBot
 ) -> None:
     """Comprehensive regression test suite for navigation functionality.
-    
+
     Placeholder for regression testing of all navigation features:
     - All previously working navigation paths
     - Historical bug reproduction prevention
@@ -937,7 +943,7 @@ def test_navigation_qt_version_compatibility(
     vgt_app: App, vgt_capture_logs: list[Any], qtbot: QtBot
 ) -> None:
     """Test navigation compatibility across Qt versions.
-    
+
     Placeholder for testing navigation behavior consistency across Qt versions:
     - Qt 6.x compatibility
     - QML engine compatibility

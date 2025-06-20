@@ -2,7 +2,9 @@
 
 import logging
 import os
+import threading
 import zipfile
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
 from datetime import date, datetime
 from enum import Enum
@@ -10,8 +12,6 @@ from os import PathLike
 from pathlib import Path
 from types import NoneType
 from typing import NewType, Optional, ValuesView
-import threading
-from concurrent.futures import ThreadPoolExecutor, as_completed
 
 import tomlkit as toml
 import tomlkit.items
@@ -746,6 +746,7 @@ def load_external_scores() -> None:
 
 def load_external_scores_background(max_workers: int = 4) -> threading.Thread:
     """Load all score algorithms in a background thread, using parallel loading."""
+
     def _background_task():
         scores_dir = Path("resources/data/scores")
         logging.debug("Starting external score loading from directory: %s", scores_dir)
@@ -761,7 +762,10 @@ def load_external_scores_background(max_workers: int = 4) -> threading.Thread:
         failed_scores = 0
         with resource.ResourceManager.instance() as rm:
             with ThreadPoolExecutor(max_workers=max_workers) as executor:
-                future_to_file = {executor.submit(_process_single_score_file, score_file, rm): score_file for score_file in score_files}
+                future_to_file = {
+                    executor.submit(_process_single_score_file, score_file, rm): score_file
+                    for score_file in score_files
+                }
                 for future in as_completed(future_to_file):
                     score_file = future_to_file[future]
                     try:
@@ -771,9 +775,12 @@ def load_external_scores_background(max_workers: int = 4) -> threading.Thread:
                         else:
                             failed_scores += 1
                     except Exception as e:
-                        logging.error("Unexpected error processing score file %s: %s", score_file.name, e)
+                        logging.error(
+                            "Unexpected error processing score file %s: %s", score_file.name, e
+                        )
                         failed_scores += 1
         _log_loading_summary(loaded_scores, failed_scores, scores_dir)
+
     thread = threading.Thread(target=_background_task, name="ScoreLoaderThread", daemon=True)
     thread.start()
     return thread

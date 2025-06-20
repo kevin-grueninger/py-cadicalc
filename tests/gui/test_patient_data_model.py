@@ -51,7 +51,7 @@ class TestPatientDataModel:
             "test_str": "test",
         }
         param_dict.update({"__dataclass_fields__": {key: MagicMock() for key in param_dict.keys()}})
-        parameters.__dict__ = param_dict        # Mock the __dataclass_fields__ attribute
+        parameters.__dict__ = param_dict  # Mock the __dataclass_fields__ attribute
 
         with patch(
             "cadicalc.patient.parameters.Parameters.__dataclass_fields__",

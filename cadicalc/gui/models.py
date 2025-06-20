@@ -430,7 +430,7 @@ class TableModel(Bridge, QAbstractListModel):
             case self.ValueRole:
                 key = self._keys[index.row()]
                 raw_data = self._data[key]
-                
+
                 # For complex objects (dicts), put them in 'dict' key
                 # For simple values, put them in 'value' key
                 if isinstance(raw_data, dict):
