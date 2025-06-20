@@ -429,7 +429,14 @@ class TableModel(Bridge, QAbstractListModel):
                 return translate.translate_by_key(f"k_{self._keys[index.row()]}")
             case self.ValueRole:
                 key = self._keys[index.row()]
-                return _data_to_dict(self._data[key], key)
+                raw_data = self._data[key]
+                
+                # For complex objects (dicts), put them in 'dict' key
+                # For simple values, put them in 'value' key
+                if isinstance(raw_data, dict):
+                    return {"dict": raw_data, "qt_type": "dict"}
+                else:
+                    return _data_to_dict(raw_data, key)
             case self.TypeRole:
                 key = self._keys[index.row()]
                 return _resolve_qt_type(self._data[key])

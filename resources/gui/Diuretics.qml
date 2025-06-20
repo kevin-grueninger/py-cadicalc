@@ -31,12 +31,14 @@ ContentRect {
 
             Boolean {
                 id: loopDiureticsBool
-                fillParentWidth: false
 
+                fillParentWidth: false
                 booleanValue: diuretics.loop_diuretics // Sets initial state
                 onValueChanged: function(value) {
                     // CORRECTED: Formal parameter
                     diuretics.loop_diuretics = value;
+                    // Ensure the diuretics object has the correct qt_type
+                    diuretics.qt_type = "Diuretics";
                     rectangle.valueChanged(diuretics);
                 }
             }
@@ -60,10 +62,11 @@ ContentRect {
                 editable: editable
                 rows: 1
                 columns: 6
-                Component.onCompleted: {
-                    onValueChanged.connect(function() {
-                        rectangle.valueChanged(diuretics);
-                    });
+                onValueChanged: function(updatedDrug) {
+                    diuretics.torasemide = updatedDrug;
+                    // Ensure the diuretics object has the correct qt_type
+                    diuretics.qt_type = "Diuretics";
+                    rectangle.valueChanged(diuretics);
                 }
             }
 
@@ -87,10 +90,11 @@ ContentRect {
                 editable: editable
                 rows: 1
                 columns: 6
-                Component.onCompleted: {
-                    onValueChanged.connect(function() {
-                        rectangle.valueChanged(diuretics);
-                    });
+                onValueChanged: function(updatedDrug) {
+                    diuretics.furosemide = updatedDrug;
+                    // Ensure the diuretics object has the correct qt_type
+                    diuretics.qt_type = "Diuretics";
+                    rectangle.valueChanged(diuretics);
                 }
             }
 
@@ -113,10 +117,11 @@ ContentRect {
                 editable: editable
                 rows: 1
                 columns: 6
-                Component.onCompleted: {
-                    onValueChanged.connect(function() {
-                        rectangle.valueChanged(diuretics);
-                    });
+                onValueChanged: function(updatedDrug) {
+                    diuretics.thiazide_diuretics = updatedDrug;
+                    // Ensure the diuretics object has the correct qt_type
+                    diuretics.qt_type = "Diuretics";
+                    rectangle.valueChanged(diuretics);
                 }
             }
 

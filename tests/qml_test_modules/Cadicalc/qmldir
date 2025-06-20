@@ -1,0 +1,4 @@
+module Cadicalc
+RBarGraph 1.0 RBarGraph.qml
+RadarCanvas 1.0 RadarCanvas.qml
+TrafficLight 1.0 TrafficLight.qml

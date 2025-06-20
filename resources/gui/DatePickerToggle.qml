@@ -7,24 +7,64 @@ ContentRect {
     id: dateContainer
 
     property date selectedDate: new Date()
-    property var selectedDateObject: {
-        "year": selectedDate.getFullYear(),
-        "month": selectedDate.getMonth() + 1,
-        "day": selectedDate.getDate()
-    }
+    property var selectedDateObject: ({
+    })
     property color backgroundColor: Style.panel.backgroundColor
     property color borderColor: Style.panel.borderColor
+    // Internal flag to prevent binding loops
+    property bool _updatingInternally: false
 
     signal datePickerToggled(bool show)
     signal valueChanged(var value)
 
-    fillParentWidth: false
+    // Helper function to update selectedDateObject from selectedDate
+    function updateSelectedDateObjectFromDate() {
+        if (_updatingInternally)
+            return ;
 
-    // Update selectedDate when selectedDateObject changes
-    onSelectedDateObjectChanged: {
-        if (selectedDateObject && selectedDateObject.year && selectedDateObject.month && selectedDateObject.day) {
-            selectedDate = new Date(selectedDateObject.year, selectedDateObject.month - 1, selectedDateObject.day);
+        _updatingInternally = true;
+        selectedDateObject = {
+            "qt_type": "date",
+            "year": selectedDate.getFullYear(),
+            "month": selectedDate.getMonth() + 1,
+            "day": selectedDate.getDate()
+        };
+        _updatingInternally = false;
+    }
+
+    // Update selectedDate when selectedDateObject changes from external sources
+    function updateSelectedDateFromObject(dateObj) {
+        if (_updatingInternally)
+            return ;
+
+        if (dateObj && dateObj.year && dateObj.month && dateObj.day) {
+            _updatingInternally = true;
+            var newDate = new Date(dateObj.year, dateObj.month - 1, dateObj.day);
+            // Only update if the date is actually different to avoid loops
+            if (selectedDate.getTime() !== newDate.getTime())
+                selectedDate = newDate;
+
+            _updatingInternally = false;
         }
+    }
+
+    fillParentWidth: false
+    // Initialize selectedDateObject from selectedDate on component startup
+    Component.onCompleted: {
+        updateSelectedDateObjectFromDate();
+    }
+    // When selectedDate changes, update selectedDateObject
+    onSelectedDateChanged: {
+        if (!_updatingInternally) {
+            updateSelectedDateObjectFromDate();
+            valueChanged(selectedDateObject);
+        }
+    }
+    // When selectedDateObject changes externally, update selectedDate
+    onSelectedDateObjectChanged: {
+        if (!_updatingInternally)
+            updateSelectedDateFromObject(selectedDateObject);
+
     }
 
     CButton {
@@ -33,7 +73,6 @@ ContentRect {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top
-
         text: selectedDate ? selectedDate.toLocaleDateString(translate.getLocale()) : translate.tr("k_select_date")
         font.family: Style.fontFamily
         font.pixelSize: Style.fontSizeDefault
@@ -138,7 +177,9 @@ ContentRect {
                                     radius: Style.button.borderRadius
                                 }
 
-                            }                        }
+                            }
+
+                        }
 
                         // DatePicker component with full height and width
                         DatePicker {
@@ -151,6 +192,7 @@ ContentRect {
                             onDateChanged: function(newDate) {
                                 dateContainer.selectedDate = newDate;
                                 dateContainer.selectedDateObject = {
+                                    "qt_type": "date",
                                     "year": newDate.getFullYear(),
                                     "month": newDate.getMonth() + 1,
                                     "day": newDate.getDate()

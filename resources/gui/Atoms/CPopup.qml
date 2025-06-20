@@ -4,33 +4,42 @@ import QtQuick 2.15
 import QtQuick.Controls 2.15
 import QtQuick.Layouts 2.15
 
-Popup {
-    id: popup
+Item {
+    id: root
 
     property int highlightedIndex: -1
     property var delegateModel: null
+    // Expose popup properties with non-conflicting names
+    property alias popup: popup
+    property alias popupVisible: popup.visible
+    property alias popupOpened: popup.opened
 
-    y: parent.height
-    width: parent.width
-    implicitHeight: contentItem.implicitHeight
-    padding: 1
+    Popup {
+        id: popup
 
-    contentItem: ListView {
-        clip: true
-        implicitHeight: contentHeight
-        model: popup.visible ? popup.delegateModel : null
-        currentIndex: popup.highlightedIndex
+        y: parent.height
+        width: parent.width
+        implicitHeight: contentItem.implicitHeight
+        padding: 1
 
-        ScrollIndicator.vertical: ScrollIndicator {
+        contentItem: ListView {
+            clip: true
+            implicitHeight: contentHeight
+            model: popup.visible ? root.delegateModel : null
+            currentIndex: root.highlightedIndex
+
+            ScrollIndicator.vertical: ScrollIndicator {
+            }
+
         }
 
-    }
+        background: ContentRect {
+            color: Style.comboBox.backgroundColor
+            border.color: Style.comboBox.borderColor
+            border.width: Style.comboBox.borderWidth
+            radius: Style.comboBox.borderRadius
+        }
 
-    background: ContentRect {
-        color: Style.comboBox.backgroundColor
-        border.color: Style.comboBox.borderColor
-        border.width: Style.comboBox.borderWidth
-        radius: Style.comboBox.borderRadius
     }
 
 }

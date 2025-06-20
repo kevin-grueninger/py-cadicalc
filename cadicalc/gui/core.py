@@ -180,7 +180,9 @@ def _datetime_to_qt(date: datetime) -> QDateTime:
     )
 
 
-def _dict_to_data(data: dict | str | bool | int | float, expected_type=None):
+def _dict_to_data(
+    data: dict | str | bool | int | float, expected_type: Optional[Type] = None
+) -> Any:
     """Convert a dictionary from QML to the appropriate Python data type.
 
     Args:
@@ -243,30 +245,60 @@ def _dict_to_data(data: dict | str | bool | int | float, expected_type=None):
                 return date(year, month, day)
             except Exception as e:
                 logging.warning(f"Could not parse date: {e}")
-                return None
-
-        # Handle dict/complex types
+                return None  # Handle dict/complex types
         elif "dict" in data:
             # If there's an explicit conversion method for the expected type, use it
             if expected_type and hasattr(expected_type, "from_toml"):
                 try:
-                    return expected_type.from_toml(data.get("dict"))
+                    # Recursively convert nested dictionaries
+                    dict_data = data.get("dict", {})
+                    converted_dict = {}
+                    for key, value in dict_data.items():
+                        if key != "qt_type":  # Skip qt_type during conversion
+                            converted_dict[key] = _dict_to_data(value, None)
+                    return expected_type.from_toml(converted_dict)
+                except Exception as e:
+                    logging.error(f"Failed to convert to {expected_type}: {e}")
+                    return None
+            else:  # Recursively convert nested dictionaries and return the
+                # dictionary for further processing
+                dict_data = data.get("dict", {})
+                converted_dict = {}
+                for key, value in dict_data.items():
+                    if key != "qt_type":  # Skip qt_type during conversion
+                        converted_dict[key] = _dict_to_data(value, None)
+                return converted_dict
+
+        # Handle cases where we have a plain dictionary with QML-formatted values
+        # This happens when data comes directly from QML without a top-level qt_type
+        elif not qt_type:
+            # Try to recursively convert all values in the dictionary
+            converted_dict = {}
+            for key, value in data.items():
+                if key != "qt_type":  # Skip qt_type during conversion
+                    converted_dict[key] = _dict_to_data(value, None)
+
+            # If we have an expected type and it has from_toml, try to use it
+            if expected_type and hasattr(expected_type, "from_toml"):
+                try:
+                    return expected_type.from_toml(converted_dict)
                 except Exception as e:
                     logging.warning(f"Failed to convert to {expected_type}: {e}")
-                    return None
-            else:
-                # Just return the dictionary for further processing
-                return data.get("dict")
+                    return converted_dict
 
-        # Handle specialized types with their own conversion logic
+            return converted_dict  # Handle specialized types with their own conversion logic
         elif qt_type == "Drug":
             from .. import util
 
-            dict_data = data.get("dict", {})
+            # For Drug, the data fields are directly in the dict, not nested in a 'dict' key
             return util.Drug(
-                name=dict_data.get("name"),
-                dosage=None,  # This would need more complex handling
-                producer=dict_data.get("producer"),
+                name=_dict_to_data(data.get("name")) if data.get("name") is not None else None,
+                dosage=_dict_to_data(data.get("dosage"))
+                if data.get("dosage") is not None
+                else None,
+                producer=_dict_to_data(data.get("producer"))
+                if data.get("producer") is not None
+                else None,
             )
 
         elif qt_type == "BloodPressure":
@@ -299,6 +331,66 @@ def _dict_to_data(data: dict | str | bool | int | float, expected_type=None):
                 atorvastatin=bool(dict_data.get("atorvastatin", False)),
                 lovastatin=bool(dict_data.get("lovastatin", False)),
                 rosuvastatin=bool(dict_data.get("rosuvastatin", False)),
+            )
+        # TODO, these cases are never hit
+        elif qt_type == "Diuretics":
+            from ..patient import (
+                Diuretics,  # For Diuretics, the data fields are directly in the dict
+            )
+
+            return Diuretics(
+                loop_diuretics=_dict_to_data(data.get("loop_diuretics", False)),
+                torasemide=_dict_to_data(data.get("torasemide"))
+                if data.get("torasemide") is not None
+                else None,
+                furosemide=_dict_to_data(data.get("furosemide"))
+                if data.get("furosemide") is not None
+                else None,
+                thiazide_diuretics=_dict_to_data(data.get("thiazide_diuretics"))
+                if data.get("thiazide_diuretics") is not None
+                else None,
+            )
+
+        elif qt_type == "EmbolicVascularOcclusion":
+            from ..patient import EmbolicVascularOcclusion
+
+            # For EmbolicVascularOcclusion, the data fields are directly in the dict
+            return EmbolicVascularOcclusion(
+                peripheral=_dict_to_data(data.get("peripheral", False)),
+                cerebro_vascular=_dict_to_data(data.get("cerebro_vascular", False)),
+            )
+
+        elif qt_type == "HeartInsufficiency":
+            from datetime import date as date_type
+
+            from ..patient import HeartInsufficiency
+
+            # For HeartInsufficiency, the data fields are directly in the dict
+            # Handle first_diagnosis date conversion
+            first_diagnosis = data.get("first_diagnosis")
+            if first_diagnosis and isinstance(first_diagnosis, str):
+                try:
+                    year, month, day = map(int, first_diagnosis.split("-"))
+                    first_diagnosis = date_type(year, month, day)
+                except Exception:
+                    first_diagnosis = date_type.today()  # Default to today if parsing fails
+            elif first_diagnosis is None:
+                first_diagnosis = date_type.today()  # Default to today if None
+
+            # Handle nyha_stage
+            nyha_stage = data.get("nyha_stage")
+            if nyha_stage is not None:
+                # Convert integer to enum
+                nyha_stage = HeartInsufficiency.NyhaStage(nyha_stage)
+            else:
+                nyha_stage = HeartInsufficiency.NyhaStage.StageI  # Default to Stage I
+
+            return HeartInsufficiency(
+                first_diagnosis=first_diagnosis,
+                treatment_in_hospital=_dict_to_data(data.get("treatment_in_hospital"))
+                if data.get("treatment_in_hospital") is not None
+                else None,
+                nyha_stage=nyha_stage,
             )
 
     # If no conversion was possible, return None

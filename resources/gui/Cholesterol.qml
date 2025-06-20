@@ -11,19 +11,24 @@ ContentRect {
     property alias ldl: ldlField.text
     property alias total: totalField.text
 
-    signal valueChanged(var value)
-
+    signal valueChanged(var value)    
     Component.onCompleted: {
         hdlField.textChanged.connect(function() {
             cholesterol.hdl.value = hdlField.text;
+            // Ensure the cholesterol object has the correct qt_type
+            cholesterol.qt_type = "Cholesterol";
             cholesterolComponent.valueChanged(cholesterol);
         });
         ldlField.textChanged.connect(function() {
             cholesterol.ldl.value = ldlField.text;
+            // Ensure the cholesterol object has the correct qt_type
+            cholesterol.qt_type = "Cholesterol";
             cholesterolComponent.valueChanged(cholesterol);
         });
         totalField.textChanged.connect(function() {
             cholesterol.total.value = totalField.text;
+            // Ensure the cholesterol object has the correct qt_type
+            cholesterol.qt_type = "Cholesterol";
             cholesterolComponent.valueChanged(cholesterol);
         });
     }

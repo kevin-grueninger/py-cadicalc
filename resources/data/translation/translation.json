@@ -127,7 +127,7 @@
         "k_crt": "CRT",
         "k_icd": "ICD",
         "k_sodium_mmol_l": "Sodium (mmol/L)",
-        "k_hemoglobin_g_dl": "Heamoglobin (g/dL)",
+        "k_hemoglobin_g_dl": "Hemoglobin (g/dL)",
         "k_nt_probnp_ng_l": "nt-proBNP (ng/L)",
         "k_hs_ctn_t_ng_l": "hscTnT (ng/L)",
         "k_hs_st2_ng_l": "hsST2 (ng/L)",
@@ -186,7 +186,18 @@
         "k_thiazide_diuretics": "Thiazide Diuretics",
         "k_furosemide": "Furosemide",
         "k_torasemide": "Torasemide",
-        "k_loop_diuretics": "Loop Diuretics"
+        "k_loop_diuretics": "Loop Diuretics",
+        "k_export": "Export",
+        "k_report": "Report",
+        "k_select_date": "Select Date",
+        "k_select_graph_mode_medical": "Select Medical Graph Mode",
+        "k_select_graph_mode_score": "Select Score Graph Mode",
+        "k_select_parameters": "Select Parameters",
+        "k_traffic_light_graph": "Traffic Light Graph",
+        "k_gauge_graph": "Gauge Graph",
+        "k_systolic_blood_pressure": "Systolic Blood Pressure",
+        "k_hdl": "HDL",
+        "k_total_cholesterol": "Total Cholesterol"
     },
     "de-de": {
         "k_no": "Nein",
@@ -304,7 +315,18 @@
         "k_weekday_5_short": "Fr",
         "k_weekday_6_short": "Sa",
         "k_weekday_7_short": "So",
-        "k_na": "N/A"
+        "k_na": "N/A",
+        "k_export": "Exportieren",
+        "k_report": "Bericht",
+        "k_select_date": "Datum auswählen",
+        "k_select_graph_mode_medical": "Medizinischen Diagrammmodus auswählen",
+        "k_select_graph_mode_score": "Score-Diagrammmodus auswählen",
+        "k_select_parameters": "Parameter auswählen",
+        "k_traffic_light_graph": "Ampeldiagramm",
+        "k_gauge_graph": "Zeigerdiagramm",
+        "k_systolic_blood_pressure": "Systolischer Blutdruck",
+        "k_hdl": "HDL",
+        "k_total_cholesterol": "Gesamtcholesterin"
     },
     "phrases": {
         "en-gb": {},

@@ -437,4 +437,5 @@ def parse_as_raw(rule_string: str):
 
 
 def parse_rules_string(rule_string: str) -> list[Rule]:
-    return rules.parse_string(rule_string).as_list()
+    # Parse rules strictly, ensuring all rules are valid
+    return rules.parse_string(rule_string, parse_all=True).as_list()

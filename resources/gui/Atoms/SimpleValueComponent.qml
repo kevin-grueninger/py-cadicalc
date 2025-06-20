@@ -1,14 +1,11 @@
 import QtQuick 2.15
 import QtQuick.Controls 2.15
 import QtQuick.Layouts 2.15
-import "../" as Gui
-import "../Style"
+import Gui 1.0
 
-Component {
+Rectangle {
     id: simpleValueComponent
-
-    Rectangle {
-        color: Style.table.backgroundColor
+    color: Style.table.backgroundColor
         anchors.fill: parent
         
         ColumnLayout {
@@ -49,8 +46,6 @@ Component {
             anchors.fill: parent
             onClicked: {
                 if (tableItemDelegate.clickable)
-                    tableRow.clicked(tableRow);
-            }
+                    tableRow.clicked(tableRow);            }
         }
     }
-}

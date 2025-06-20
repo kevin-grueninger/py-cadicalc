@@ -7,7 +7,7 @@ import QtQuick.Layouts 2.15
 Rectangle {
     id: cell
 
-    property var value: ({
+    property var cellData: ({
     })
     property bool editable: false
     property var onEditingFinished: null
@@ -23,10 +23,10 @@ Rectangle {
     GridLayout {
         id: grid
 
-        property var titles: Object.keys(cell.value)
+        property var titles: Object.keys(cell.cellData)
         property var values: {
             var values = [];
-            for (var val of Object.values(cell.value)) {
+            for (var val of Object.values(cell.cellData)) {
                 values.push(val["value"]);
             }
             return values;
@@ -59,11 +59,14 @@ Rectangle {
                 id: cellRow
 
                 property var modelData: parent.modelData
-                property var value: cell.value[modelData].dict || cell.value[modelData]
+                property var cellValue: cell.cellData[modelData].dict || cell.cellData[modelData]
 
                 Layout.preferredWidth: parent.width * 0.6
                 sourceComponent: {
-                    let unwrappedValue = cell.value[modelData].dict || cell.value[modelData];
+                    if (cell.cellData[modelData] === undefined || cell.cellData[modelData] === null) {
+                        return textFieldComponent; // Fallback to text field if no data
+                    }
+                    let unwrappedValue = cell.cellData[modelData].dict || cell.cellData[modelData];
                     if (typeof unwrappedValue === "object" && unwrappedValue !== null) {
                         switch (unwrappedValue["qt_type"]) {
                         case "int":
@@ -75,47 +78,47 @@ Rectangle {
                             return dateComponent;
                         case "Drug":
                             return Qt.createComponent("DrugComponent.qml", cell, {
-                                "value": cell.value[cellRow.modelData],
+                                "value": cell.cellData[cellRow.modelData],
                                 "editable": cell.editable
                             });
                         case "Boolean":
                             return Qt.createComponent("BooleanComponent.qml", cell, {
-                                "value": cell.value[cellRow.modelData],
+                                "value": cell.cellData[cellRow.modelData],
                                 "editable": cell.editable
                             });
                         case "Enum":
                             return Qt.createComponent("EnumComponent.qml", cell, {
-                                "enumValue": cell.value[cellRow.modelData],
+                                "enumValue": cell.cellData[cellRow.modelData],
                                 "editable": cell.editable
                             });
                         case "BloodPressure":
                             return Qt.createComponent("BloodPressureComponent.qml", cell, {
-                                "value": cell.value[cellRow.modelData],
+                                "value": cell.cellData[cellRow.modelData],
                                 "editable": cell.editable
                             });
                         case "Diuretics":
                             return Qt.createComponent("DiureticsComponent.qml", cell, {
-                                "value": cell.value[cellRow.modelData],
+                                "value": cell.cellData[cellRow.modelData],
                                 "editable": cell.editable
                             });
                         case "Statins":
                             return Qt.createComponent("StatinsComponent.qml", cell, {
-                                "value": cell.value[cellRow.modelData],
+                                "value": cell.cellData[cellRow.modelData],
                                 "editable": cell.editable
                             });
                         case "Cholesterol":
                             return Qt.createComponent("CholesterolComponent.qml", cell, {
-                                "value": cell.value[cellRow.modelData],
+                                "value": cell.cellData[cellRow.modelData],
                                 "editable": cell.editable
                             });
                         case "HeartInsufficiency":
                             return Qt.createComponent("HeartInsufficiencyComponent.qml", cell, {
-                                "value": cell.value[cellRow.modelData],
+                                "value": cell.cellData[cellRow.modelData],
                                 "editable": cell.editable
                             });
                         case "EmbolicVascularOcclusion":
                             return Qt.createComponent("EmbolicVascularOcclusionComponent.qml", cell, {
-                                "value": cell.value[cellRow.modelData],
+                                "value": cell.cellData[cellRow.modelData],
                                 "editable": cell.editable
                             });
                         default:
@@ -123,12 +126,11 @@ Rectangle {
                         }
                     }
                     return textFieldComponent;
-                }
-                // Connect value changes
+                } // Connect value changes
                 onLoaded: {
                     if (item && item.valueChanged)
                         item.valueChanged.connect(function(changedValue) {
-                        cell.valueChanged(cell.value);
+                        cell.valueChanged(cell.cellData);
                     });
 
                 }
@@ -142,7 +144,7 @@ Rectangle {
         id: textFieldComponent
 
         TextField {
-            text: value !== undefined ? value.toString() : ""
+            text: cellValue !== undefined ? cellValue.toString() : ""
             color: cell.editable ? Style.textField.textColor : Style.textField.textColorDisabled
             // Placeholder text styling
             placeholderTextColor: Style.textField.placeholderColor
@@ -153,9 +155,9 @@ Rectangle {
             rightPadding: Style.defaultPadding
             readOnly: !cell.editable
             onEditingFinished: {
-                if (cell.editable && cell.value[cellRow.modelData]) {
-                    cell.value[cellRow.modelData].value = text;
-                    cell.valueChanged(cell.value);
+                if (cell.editable && cell.cellData[cellRow.modelData]) {
+                    cell.cellData[cellRow.modelData].value = text;
+                    cell.valueChanged(cell.cellData);
                 }
             }
 

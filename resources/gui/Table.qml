@@ -38,7 +38,6 @@ Rectangle {
         anchors.fill: parent
         anchors.top: title.bottom
 
-
         Column {
             anchors.fill: parent
 
@@ -49,6 +48,8 @@ Rectangle {
                 model: tableModel
 
                 delegate: Rectangle {
+                    required property var model
+                    required property int index
 
                     height: tableRow.height
 
@@ -57,8 +58,8 @@ Rectangle {
 
                         width: table.width
                         height: parent.height
-                        name: tableRepeater.model.name
-                        value: tableRepeater.model.value
+                        name: parent.model ? parent.model.name || "" : ""
+                        value: parent.model ? parent.model.value || "" : ""
                         editable: false
                     }
 
@@ -77,12 +78,13 @@ Rectangle {
 
     }
 
-    
     Component.onCompleted: {
-        
-        console.log(JSON.stringify(tableModel.data))
-        
+        // Load the clinical data resource if not already loaded
+        if (!tableModel.hasData()) {
+            tableModel.load_resource("data/clinical_data");
+        }
+        console.log("TableModel has data:", tableModel.hasData());
+        console.log("TableModel row count:", tableModel.rowCount());
     }
-    
 
 }

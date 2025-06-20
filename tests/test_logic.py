@@ -42,7 +42,7 @@ def mock_parameters() -> Generator[MagicMock, None, None]:
     parameters.__dict__ = param_dict
 
     with patch(
-        "cadicalc.parameters.Parameters.__dataclass_fields__",
+        "cadicalc.patient.parameters.Parameters.__dataclass_fields__",
         {key: MagicMock() for key in param_dict.keys()},
     ):
         yield parameters

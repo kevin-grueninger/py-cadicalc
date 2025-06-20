@@ -23,6 +23,16 @@ Rectangle {
             var ctx = getContext("2d");
             var centerX = width / 2;
             var centerY = height / 2;
+            // Check if we have valid data
+            if (!values || values.length === 0) {
+                // Draw a message indicating no data
+                ctx.fillStyle = "gray";
+                ctx.font = "16px Arial";
+                ctx.textAlign = "center";
+                ctx.textBaseline = "middle";
+                ctx.fillText("No data available", centerX, centerY);
+                return ;
+            }
             // Draw the outline of the radar graph
             ctx.linewidth = 1;
             ctx.strokeStyle = "blue";
@@ -30,14 +40,14 @@ Rectangle {
             ctx.beginPath();
             var angle_step = 2 * Math.PI / values.length;
             // Move to first point
-            var firstRadius = values[0] * baseRadius;
+            var firstRadius = Math.max(0, Math.min(1, values[0] || 0)) * baseRadius;
             var firstX = Math.cos(-Math.PI / 2) * firstRadius + centerX;
             var firstY = Math.sin(-Math.PI / 2) * firstRadius + centerY;
             ctx.moveTo(firstX, firstY);
             // Connect to all other points
             for (var i = 1; i <= values.length; i++) {
                 var idx = i % values.length;
-                var radius = values[idx] * baseRadius;
+                var radius = Math.max(0, Math.min(1, values[idx] || 0)) * baseRadius;
                 var x = Math.cos(angle_step * idx - Math.PI / 2) * radius + centerX;
                 var y = Math.sin(angle_step * idx - Math.PI / 2) * radius + centerY;
                 ctx.lineTo(x, y);
@@ -45,27 +55,29 @@ Rectangle {
             ctx.closePath();
             ctx.fill();
             ctx.stroke();
-            // Draw median values polygon
-            ctx.linewidth = 4;
-            ctx.strokeStyle = "darkgreen";
-            ctx.setLineDash([3, 3]);
-            ctx.beginPath();
-            // Move to first median point
-            var firstMedianRadius = medians[0] * baseRadius;
-            var firstMedianX = Math.cos(-Math.PI / 2) * firstMedianRadius + centerX;
-            var firstMedianY = Math.sin(-Math.PI / 2) * firstMedianRadius + centerY;
-            ctx.moveTo(firstMedianX, firstMedianY);
-            // Connect to all other median points
-            for (var i = 1; i <= medians.length; i++) {
-                var idx = i % medians.length;
-                var radius = medians[idx] * baseRadius;
-                var x = Math.cos(angle_step * idx - Math.PI / 2) * radius + centerX;
-                var y = Math.sin(angle_step * idx - Math.PI / 2) * radius + centerY;
-                ctx.lineTo(x, y);
+            // Draw median values polygon if we have median data
+            if (medians && medians.length === values.length) {
+                ctx.linewidth = 4;
+                ctx.strokeStyle = "darkgreen";
+                ctx.setLineDash([3, 3]);
+                ctx.beginPath();
+                // Move to first median point
+                var firstMedianRadius = Math.max(0, Math.min(1, medians[0] || 0)) * baseRadius;
+                var firstMedianX = Math.cos(-Math.PI / 2) * firstMedianRadius + centerX;
+                var firstMedianY = Math.sin(-Math.PI / 2) * firstMedianRadius + centerY;
+                ctx.moveTo(firstMedianX, firstMedianY);
+                // Connect to all other median points
+                for (var i = 1; i <= medians.length; i++) {
+                    var idx = i % medians.length;
+                    var radius = Math.max(0, Math.min(1, medians[idx] || 0)) * baseRadius;
+                    var x = Math.cos(angle_step * idx - Math.PI / 2) * radius + centerX;
+                    var y = Math.sin(angle_step * idx - Math.PI / 2) * radius + centerY;
+                    ctx.lineTo(x, y);
+                }
+                ctx.closePath();
+                ctx.stroke();
+                ctx.setLineDash([]);
             }
-            ctx.closePath();
-            ctx.stroke();
-            ctx.setLineDash([]);
             // Draw and connect the value lines
             ctx.linewidth = 8;
             ctx.strokeStyle = "black";

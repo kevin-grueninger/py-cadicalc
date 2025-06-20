@@ -13,10 +13,6 @@ ContentRect {
     signal valueChanged(var value)
 
     Component.onCompleted: {
-        // "Unknown"
-        // "Yes"
-        // false
-
         if (dict) {
             // Initialize NYHA Stage ComboBox
             if (dict.nyha_stage !== undefined && dict.nyha_stage !== null && dict.nyha_stage >= 1 && dict.nyha_stage <= 4)
@@ -98,10 +94,11 @@ ContentRect {
             onCurrentIndexChanged: {
                 if (heartInsufficiencyRoot.dict && currentIndex !== -1) {
                     heartInsufficiencyRoot.dict.nyha_stage = currentIndex + 1; // Map 0-3 to 1-4
+                    // Ensure the dict has the correct qt_type
+                    heartInsufficiencyRoot.dict.qt_type = "HeartInsufficiency";
                     heartInsufficiencyRoot.valueChanged(heartInsufficiencyRoot.dict);
                 }
             }
-
         }
 
         // Row 2: Treatment in Hospital
@@ -121,10 +118,6 @@ ContentRect {
             Layout.fillWidth: true
             Layout.minimumHeight: Style.inputFieldHeight || 30
             onCurrentIndexChanged: {
-                // "Unknown"
-                // "Yes"
-                // "No" (currentIndex === 2)
-
                 if (heartInsufficiencyRoot.dict && currentIndex !== -1) {
                     if (currentIndex === 0)
                         heartInsufficiencyRoot.dict.treatment_in_hospital = null;
@@ -132,10 +125,11 @@ ContentRect {
                         heartInsufficiencyRoot.dict.treatment_in_hospital = true;
                     else
                         heartInsufficiencyRoot.dict.treatment_in_hospital = false;
+                    // Ensure the dict has the correct qt_type
+                    heartInsufficiencyRoot.dict.qt_type = "HeartInsufficiency";
                     heartInsufficiencyRoot.valueChanged(heartInsufficiencyRoot.dict);
                 }
             }
-
         }
 
         // Row 3: First Diagnosis Date
@@ -152,14 +146,15 @@ ContentRect {
             id: firstDiagnosisPicker
 
             Layout.fillWidth: true
-            Layout.minimumHeight: Style.inputFieldHeight || 30 // Or specific height for DatePickerToggle
-            onValueChanged: {
-                // Assuming 'dict' from this signal is the JS Date object
+            Layout.minimumHeight: Style.inputFieldHeight || 30
+            onValueChanged: function(selectedDateObject) {
                 if (heartInsufficiencyRoot.dict) {
-                    if (dict instanceof Date && !isNaN(dict.dictOf()))
-                        heartInsufficiencyRoot.dict.first_diagnosis = Qt.formatDate(dict, "yyyy-MM-dd");
+                    if (selectedDateObject instanceof Date && !isNaN(selectedDateObject.getTime()))
+                        heartInsufficiencyRoot.dict.first_diagnosis = Qt.formatDate(selectedDateObject, "yyyy-MM-dd");
                     else
                         heartInsufficiencyRoot.dict.first_diagnosis = null;
+                    // Ensure the dict has the correct qt_type
+                    heartInsufficiencyRoot.dict.qt_type = "HeartInsufficiency";
                     heartInsufficiencyRoot.valueChanged(heartInsufficiencyRoot.dict);
                 }
             }

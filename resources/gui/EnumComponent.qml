@@ -123,6 +123,10 @@ Rectangle {
                 enumValue["value"] = storedValue;
             else if (enumValue)
                 enumValue["value"] = storedValue;
+            // Ensure the enumValue has the correct qt_type
+            if (enumValue)
+                enumValue.qt_type = "Enum";
+
             valueChanged(enumValue);
         }
 

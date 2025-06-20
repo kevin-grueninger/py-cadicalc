@@ -172,7 +172,10 @@ def score_from_text(
     description: Optional[str] = None,
 ) -> Score:
     """Create a Score object from the given text."""
-    rules = parse_rules_string(text)
+    try:
+        rules = parse_rules_string(text)
+    except Exception as e:
+        raise ValueError(f"Invalid rule syntax: {e}") from e
 
     # generate functions from rules
     if not rules:

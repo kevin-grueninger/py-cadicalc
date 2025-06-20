@@ -182,7 +182,8 @@ def main() -> None:
 
         # load external resources
         # file.load_external_scores()  # replaced by background loading
-        file.load_external_scores_background()
+        # TODO: fix horrible performance of the parser before re-enabling this
+        # file.load_external_scores_background()
 
         # Register Validators
         file.load_rules()

@@ -1,14 +1,11 @@
 import QtQuick 2.15
 import QtQuick.Controls 2.15
 import QtQuick.Layouts 2.15
-import "../" as Gui
-import "../Style"
+import Gui 1.0
 
-Component {
+Rectangle {
     id: stringComponent
-        
-    Rectangle {
-        color: Style.table.backgroundColor
+    color: Style.table.backgroundColor
         anchors.fill: parent
         
         ColumnLayout {
@@ -36,12 +33,11 @@ Component {
                     color: Style.textColor
                     font.family: Style.fontFamily
                     font.pixelSize: Style.fontSizeDefault
-                    
-                    onTextChanged: {
+                      onTextChanged: {
                         if (textInput.text !== textInput.validatedText) {
                             textInput.validatedText = textInput.text;
                             valueLoader.value["value"] = textInput.text;
-                            tableRowChanged(valueLoader.value["value"]);
+                            tableRowChanged(valueLoader.value);
                         }
                     }
                     
@@ -49,11 +45,9 @@ Component {
                         if (!activeFocus && textInput.text !== textInput.validatedText) {
                             textInput.validatedText = textInput.text;
                             valueLoader.value["value"] = textInput.text;
-                            tableRowChanged(valueLoader.value["value"]);
-                        }
-                    }
+                            tableRowChanged(valueLoader.value);
+                        }                    }
                 }
             }
         }
     }
-}

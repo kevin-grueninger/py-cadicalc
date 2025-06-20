@@ -52,6 +52,7 @@ pythonpath = ["cadicalc"]
 addopts = "--cov=cadicalc --cov-report=lcov:.coverage-dir/lcov.info --cov-report=html:.coverage-dir/html"
 testpaths = ["tests/**/*.py"]
 qt_api = "pyside6"
+markers = ["gui: mark test as a GUI test"]
 
 [tool.coverage.run]
 branch = true
@@ -71,7 +72,7 @@ line-ending = "auto"
 [tool.ruff.lint]
 select = ["F", "E", "I", "ANN", "RUF", "B", "C", "W", "T", "D", "C"]
 fixable = ["ALL"]
-ignore = ["ANN101", "ANN102", "ANN204", "D105", "D107"]
+ignore = ["ANN101", "ANN102", "ANN204", "D102", "D105", "D107"]
 exclude = ["stub/**"]
 
 [tool.ruff.lint.pydocstyle]

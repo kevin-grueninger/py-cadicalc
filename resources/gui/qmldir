@@ -59,5 +59,6 @@ ABSwitch 1.0 Base/ABSwitch.qml
 
 SimpleValueComponent 1.0   Atoms/SimpleValueComponent.qml
 StringComponent 1.0   Atoms/StringComponent.qml
+TriState 1.0 Atoms/TriState.qml
 Boolean 1.0 Atoms/Boolean.qml
 CPopup 1.0 Atoms/CPopup.qml

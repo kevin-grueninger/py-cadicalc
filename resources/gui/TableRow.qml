@@ -208,7 +208,7 @@ Rectangle {
             MultiLineCell {
                 anchors.fill: parent
                 anchors.margins: Style.defaultPadding
-                value: valueLoader.value.dict
+                cellData: valueLoader.value.dict
                 implicitHeight: Math.max(childrenRect.height, 50)
                 onValueChanged: {
                     valueLoader.value.dict = value;

@@ -27,6 +27,7 @@ ContentRect {
             if (bloodPressure) {
                 if (typeof bloodPressure.systolic !== 'object' || bloodPressure.systolic === null)
                     bloodPressure.systolic = {
+                    "qt_type": "int"
                 };
 
                 var val = parseInt(systolicField.text, 10);
@@ -36,6 +37,8 @@ ContentRect {
                     bloodPressure.systolic.value = val;
                 else
                     bloodPressure.systolic.value = null;
+                // Ensure the bloodPressure object has the correct qt_type
+                bloodPressure.qt_type = "BloodPressure";
                 valueChanged(bloodPressure);
             }
         });
@@ -43,6 +46,7 @@ ContentRect {
             if (bloodPressure) {
                 if (typeof bloodPressure.diastolic !== 'object' || bloodPressure.diastolic === null)
                     bloodPressure.diastolic = {
+                    "qt_type": "int"
                 };
 
                 var val = parseInt(diastolicField.text, 10);
@@ -52,6 +56,8 @@ ContentRect {
                     bloodPressure.diastolic.value = val;
                 else
                     bloodPressure.diastolic.value = null;
+                // Ensure the bloodPressure object has the correct qt_type
+                bloodPressure.qt_type = "BloodPressure";
                 valueChanged(bloodPressure);
             }
         });
@@ -61,6 +67,9 @@ ContentRect {
         id: outerLayout
 
         ContentRect {
+            Layout.fillWidth: true
+            fillParentWidth: false
+
             GridLayout {
                 id: bloodPressureGrid
 

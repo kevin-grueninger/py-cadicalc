@@ -42,7 +42,7 @@ Rectangle {
             // Spacer at the top
             Item {
                 Layout.fillWidth: true
-                Layout.preferredHeight: Style.defaultComponentHeight * 4
+                Layout.preferredHeight: Style.defaultComponentHeight
             }
 
             GridLayout {

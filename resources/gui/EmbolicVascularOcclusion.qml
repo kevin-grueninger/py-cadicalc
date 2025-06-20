@@ -32,10 +32,12 @@ ContentRect {
                 id: peripheralBool
 
                 fillParentWidth: false
-                booleanValue: !!(embolicVascularOcclusion && embolicVascularOcclusion.peripheral && embolicVascularOcclusion.peripheral.data)
+                booleanValue: !!(embolicVascularOcclusion && embolicVascularOcclusion.peripheral)
                 onValueChanged: function(newValue) {
-                    if (embolicVascularOcclusion && embolicVascularOcclusion.peripheral) {
-                        embolicVascularOcclusion.peripheral.data = newValue;
+                    if (embolicVascularOcclusion) {
+                        embolicVascularOcclusion.peripheral = newValue;
+                        // Ensure the embolicVascularOcclusion object has the correct qt_type
+                        embolicVascularOcclusion.qt_type = "EmbolicVascularOcclusion";
                         evoComponent.valueChanged(embolicVascularOcclusion);
                     }
                 }
@@ -57,10 +59,12 @@ ContentRect {
                 id: cerebroVascularBool
 
                 fillParentWidth: false
-                booleanValue: !!(embolicVascularOcclusion && embolicVascularOcclusion.cerebro_vascular && embolicVascularOcclusion.cerebro_vascular.data)
+                booleanValue: !!(embolicVascularOcclusion && embolicVascularOcclusion.cerebro_vascular)
                 onValueChanged: function(newValue) {
-                    if (embolicVascularOcclusion && embolicVascularOcclusion.cerebro_vascular) {
-                        embolicVascularOcclusion.cerebro_vascular.data = newValue;
+                    if (embolicVascularOcclusion) {
+                        embolicVascularOcclusion.cerebro_vascular = newValue;
+                        // Ensure the embolicVascularOcclusion object has the correct qt_type
+                        embolicVascularOcclusion.qt_type = "EmbolicVascularOcclusion";
                         evoComponent.valueChanged(embolicVascularOcclusion);
                     }
                 }

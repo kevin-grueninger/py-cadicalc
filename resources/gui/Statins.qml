@@ -34,6 +34,8 @@ ContentRect {
             fillParentWidth: false
             onValueChanged: function(value) {
                 statins.atorvastatin = value;
+                // Ensure the statins object has the correct qt_type
+                statins.qt_type = "Statins";
                 statinsComponent.valueChanged(statins);
             }
         }
@@ -51,6 +53,8 @@ ContentRect {
             fillParentWidth: false
             onValueChanged: function(value) {
                 statins.fluvastatin = value;
+                // Ensure the statins object has the correct qt_type
+                statins.qt_type = "Statins";
                 statinsComponent.valueChanged(statins);
             }
         }
@@ -69,6 +73,8 @@ ContentRect {
             onValueChanged: function(value) {
                 // CORRECTED: Formal parameter
                 statins.lovastatin = value;
+                // Ensure the statins object has the correct qt_type
+                statins.qt_type = "Statins";
                 statinsComponent.valueChanged(statins);
             }
         }
@@ -87,6 +93,8 @@ ContentRect {
             onValueChanged: function(value) {
                 // CORRECTED: Formal parameter
                 statins.pravastatin = value;
+                // Ensure the statins object has the correct qt_type
+                statins.qt_type = "Statins";
                 statinsComponent.valueChanged(statins);
             }
         }
@@ -105,6 +113,8 @@ ContentRect {
             onValueChanged: function(value) {
                 // CORRECTED: Formal parameter
                 statins.rosuvastatin = value;
+                // Ensure the statins object has the correct qt_type
+                statins.qt_type = "Statins";
                 statinsComponent.valueChanged(statins);
             }
         }
@@ -122,6 +132,8 @@ ContentRect {
             fillParentWidth: false
             onValueChanged: function(value) {
                 statins.simvastatin = value;
+                // Ensure the statins object has the correct qt_type
+                statins.qt_type = "Statins";
                 statinsComponent.valueChanged(statins);
             }
         }

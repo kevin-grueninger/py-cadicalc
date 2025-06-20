@@ -48,6 +48,8 @@ ContentRect {
             function onEditingFinished() {
                 if (drug.name) {
                     drug.name.value = nameField.text;
+                    // Ensure the drug object has the correct qt_type
+                    drug.qt_type = "Drug";
                     drugCell.valueChanged(drug);
                 }
             }
@@ -78,6 +80,8 @@ ContentRect {
             function onEditingFinished() {
                 if (drug.dosage) {
                     drug.dosage.value = dosageField.text;
+                    // Ensure the drug object has the correct qt_type
+                    drug.qt_type = "Drug";
                     drugCell.valueChanged(drug);
                 }
             }
@@ -108,6 +112,8 @@ ContentRect {
             function onEditingFinished() {
                 if (drug.producer) {
                     drug.producer.value = producerField.text;
+                    // Ensure the drug object has the correct qt_type
+                    drug.qt_type = "Drug";
                     drugCell.valueChanged(drug);
                 }
             }

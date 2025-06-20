@@ -77,6 +77,7 @@ QtObject {
     // Component dimensions
     readonly property int minRowWidth: 100
     readonly property int defaultComponentHeight: 50
+    readonly property int smallButtonHeight: 20
     readonly property int buttonHeight: 40
     readonly property int inputFieldHeight: 30
     readonly property int iconSize: 16
