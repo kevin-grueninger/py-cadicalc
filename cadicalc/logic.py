@@ -160,25 +160,19 @@ _bcn_bio_parameter_limits = {
 # TODO: fill _smart_parameter_limits with the correct values
 _smart_parameter_limits = {}
 
-with resource.ResourceManager.instance() as rm:
-    rm.add_later(
-        "resources/data/hazard_ratios",
-        resource.Then(lambda: "resources/data/hazard_ratios.csv")
-        .then(resource.later_load_file)
-        .then(resource.csv_as_list),
-    )
+
+def _bcn_beta() -> dict:
+    # return the bcn beta coefficients by model index
+
+    # ensure loader is registered so each call loads fresh data
+    rm = resource.ResourceManager.instance()
     rm.add_later(
         "resources/data/bcn_beta_coeffs",
         resource.Then(lambda: "resources/data/bcn_beta_coeffs.csv")
         .then(resource.later_load_file)
         .then(resource.csv_as_list),
     )
-
-
-def _bcn_beta() -> dict:
-    # return the bcn beta coefficients by model index
-
-    coeffs: list = resource.ResourceManager.instance().get_resource(
+    coeffs: list = rm.get_resource(
         "resources/data/bcn_beta_coeffs",
     )  # type: ignore
 
