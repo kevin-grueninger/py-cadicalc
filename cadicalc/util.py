@@ -968,6 +968,7 @@ def object_to_dict(obj: Any) -> "dict | str | int | float | bool | date | dateti
 
     return {}
 
+
 def get_default_locale_txt() -> str:
     """Get a fallback default locale for the application."""
     return "en_GB"

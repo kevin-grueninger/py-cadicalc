@@ -83,9 +83,9 @@ class CreatePatientBridge(Bridge, QObject):
             ]
             if patient_data_model is not None and isinstance(patient_data_model, object):
                 if hasattr(patient_data_model, "load_patient"):
-                    assert isinstance(patient_data_model, PatientDataModel), (
-                        "Expected patient data model to be of type PatientDataModel"
-                    )
+                    assert isinstance(
+                        patient_data_model, PatientDataModel
+                    ), "Expected patient data model to be of type PatientDataModel"
                     patient_data_model.load_patient(new_patient)
                     logging.info(f"Loaded patient {new_patient.name} in the patient data model")
 
