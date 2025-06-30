@@ -136,7 +136,7 @@ class TestBoolean:
         # Wait for the ComboBox's currentIndex to stabilize based on the
         # default booleanValue. Assuming default booleanValue is false,
         # currentIndex should be 1 ('No').
-        qtbot.waitUntil(lambda: combo_box.property("currentIndex") == 1, timeout=1000)
+        qtbot.waitUntil(lambda: combo_box.property("currentIndex") == 1, timeout=100)
 
         # Default booleanValue should be false and ComboBox index 1 ('No')
         assert not root_item.property("booleanValue"), "Default booleanValue should be false"
@@ -152,7 +152,7 @@ class TestBoolean:
 
         root_item.setProperty("booleanValue", True)
 
-        qtbot.waitUntil(lambda: combo_box.property("currentIndex") == 0, timeout=1000)
+        qtbot.waitUntil(lambda: combo_box.property("currentIndex") == 0, timeout=100)
 
         assert root_item.property("booleanValue"), "booleanValue should be true after setProperty"
         assert (
@@ -173,7 +173,7 @@ class TestBoolean:
 
         combo_box.setProperty("currentIndex", 0)
 
-        qtbot.waitUntil(lambda: signal_mock.called, timeout=1000)
+        qtbot.waitUntil(lambda: signal_mock.called, timeout=100)
 
         signal_mock.assert_called_once_with(True)
         assert root_item.property(
@@ -195,7 +195,7 @@ class TestBoolean:
 
         combo_box.setProperty("currentIndex", 1)
 
-        qtbot.waitUntil(lambda: signal_mock.called, timeout=1000)
+        qtbot.waitUntil(lambda: signal_mock.called, timeout=100)
 
         signal_mock.assert_called_once_with(False)
         assert not root_item.property(
@@ -214,11 +214,11 @@ class TestBoolean:
         assert combo_box.property("currentIndex") == 1
 
         root_item.setProperty("booleanValue", True)
-        qtbot.waitUntil(lambda: combo_box.property("currentIndex") == 0, timeout=1000)
+        qtbot.waitUntil(lambda: combo_box.property("currentIndex") == 0, timeout=100)
         assert combo_box.property("currentIndex") == 0, "ComboBox should update to 'Yes' (index 0)"
 
         root_item.setProperty("booleanValue", False)
-        qtbot.waitUntil(lambda: combo_box.property("currentIndex") == 1, timeout=1000)
+        qtbot.waitUntil(lambda: combo_box.property("currentIndex") == 1, timeout=100)
         assert combo_box.property("currentIndex") == 1, "ComboBox should update to 'No' (index 1)"
 
     def test_boolean_disabled_state_affects_combobox(
@@ -231,13 +231,13 @@ class TestBoolean:
         assert combo_box.property("enabled"), "ComboBox should be enabled by default"
 
         root_item.setProperty("enabled", False)
-        qtbot.waitUntil(lambda: not combo_box.property("enabled"), timeout=1000)
+        qtbot.waitUntil(lambda: not combo_box.property("enabled"), timeout=100)
         assert not combo_box.property(
             "enabled"
         ), "ComboBox should be disabled when wrapper is disabled"
 
         root_item.setProperty("enabled", True)
-        qtbot.waitUntil(lambda: combo_box.property("enabled"), timeout=1000)
+        qtbot.waitUntil(lambda: combo_box.property("enabled"), timeout=100)
         assert combo_box.property("enabled"), "ComboBox should be enabled when wrapper is enabled"
 
 
@@ -290,7 +290,7 @@ class TestEnumComponent:
         root_item, combo_box = self._load_and_get_elements(vgt_test_main, qtbot)
         enum_value = {"variants": ["A", "B", "C"], "value": "B"}
         root_item.setProperty("enumValue", enum_value)
-        qtbot.waitUntil(lambda: combo_box.property("currentIndex") == 1, timeout=1000)
+        qtbot.waitUntil(lambda: combo_box.property("currentIndex") == 1, timeout=100)
         assert combo_box.property("currentIndex") == 1, "ComboBox should select 'B' (index 1)"
         assert root_item.property("storedValue") == "B"
 
@@ -301,14 +301,14 @@ class TestEnumComponent:
         root_item, combo_box = self._load_and_get_elements(vgt_test_main, qtbot)
         enum_value = {"variants": ["A", "B", "C"], "value": "A"}
         root_item.setProperty("enumValue", enum_value)
-        qtbot.waitUntil(lambda: combo_box.property("currentIndex") == 0, timeout=1000)
+        qtbot.waitUntil(lambda: combo_box.property("currentIndex") == 0, timeout=100)
         signal_mock = Mock()
         # Only connect if valueChanged exists and is not None
         value_changed_signal = getattr(root_item, "valueChanged", None)
         if value_changed_signal is not None and hasattr(value_changed_signal, "connect"):
             value_changed_signal.connect(signal_mock)
         combo_box.setProperty("currentIndex", 2)  # Select 'C'
-        qtbot.waitUntil(lambda: signal_mock.called, timeout=1000)
+        qtbot.waitUntil(lambda: signal_mock.called, timeout=100)
         signal_mock.assert_called()
         assert root_item.property("storedValue") == "C"
         if value_changed_signal is not None and hasattr(value_changed_signal, "disconnect"):

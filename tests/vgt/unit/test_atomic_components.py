@@ -217,10 +217,10 @@ class TestTriState:
 
         # Test that storedValue syncs with tristateValue
         root_item.setProperty("tristateValue", 1)
-        qtbot.waitUntil(lambda: root_item.property("storedValue") == 1, timeout=1000)
+        qtbot.waitUntil(lambda: root_item.property("storedValue") == 1, timeout=100)
 
         root_item.setProperty("tristateValue", 2)
-        qtbot.waitUntil(lambda: root_item.property("storedValue") == 2, timeout=1000)
+        qtbot.waitUntil(lambda: root_item.property("storedValue") == 2, timeout=100)
 
     def test_tristate_signal_emission(
         self, atomic_test_main: AtomicComponentTestMain, qtbot: QtBot

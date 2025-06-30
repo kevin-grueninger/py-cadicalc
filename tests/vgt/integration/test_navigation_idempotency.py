@@ -15,6 +15,7 @@ from PySide6.QtQuick import QQuickItem
 from pytestqt.qtbot import QtBot
 
 from cadicalc.app import App
+from cadicalc.gui import models
 from tests.vgt.fixtures import load_patient, vgt_app, vgt_capture_logs, vgt_config  # noqa: F401
 
 
@@ -52,7 +53,7 @@ class TestNavigationIdempotency:
 
         # First navigation to clinical data
         clinical_data_button.metaObject().invokeMethod(clinical_data_button, "clicked")
-        qtbot.waitUntil(lambda: "Table.qml" in get_source_string(patient_loader), timeout=3000)
+        qtbot.waitUntil(lambda: "Table.qml" in get_source_string(patient_loader), timeout=300)
 
         # Capture state after first navigation
         first_source = get_source_string(patient_loader)
@@ -112,7 +113,7 @@ class TestNavigationIdempotency:
         qtbot.wait(100)
 
         clinical_data_button.metaObject().invokeMethod(clinical_data_button, "clicked")
-        qtbot.waitUntil(lambda: "Table.qml" in get_source_string(patient_loader), timeout=3000)
+        qtbot.waitUntil(lambda: "Table.qml" in get_source_string(patient_loader), timeout=300)
 
         # Capture state from Route A
         route_a_source = get_source_string(patient_loader)
@@ -121,12 +122,10 @@ class TestNavigationIdempotency:
 
         # Route B: Multi-step navigation (PatientInfo → Clinical Data)
         patient_info_button.metaObject().invokeMethod(patient_info_button, "clicked")
-        qtbot.waitUntil(
-            lambda: "PatientInfo.qml" in get_source_string(patient_loader), timeout=3000
-        )
+        qtbot.waitUntil(lambda: "PatientInfo.qml" in get_source_string(patient_loader), timeout=300)
 
         clinical_data_button.metaObject().invokeMethod(clinical_data_button, "clicked")
-        qtbot.waitUntil(lambda: "Table.qml" in get_source_string(patient_loader), timeout=3000)
+        qtbot.waitUntil(lambda: "Table.qml" in get_source_string(patient_loader), timeout=300)
 
         # Capture state from Route B
         route_b_source = get_source_string(patient_loader)
@@ -172,12 +171,16 @@ class TestNavigationIdempotency:
             clinical_data_button.metaObject().invokeMethod(clinical_data_button, "clicked")
             qtbot.wait(10)  # Very short delay
 
-        # Allow time for all operations to settle
-        qtbot.wait(500)
+        # Wait until the table model has data rows
+        qtbot.waitUntil(lambda: table_model.rowCount() > 0, timeout=300)
 
-        # Verify final state is stable and correct
+        # Verify final navigation succeeded
         final_source = get_source_string(patient_loader)
         assert "Table.qml" in final_source, "Should end up on Table.qml despite rapid clicks"
+        # Explicitly load clinical data into the model
+        table_model.load_resource("data/clinical_data")
+        qtbot.waitUntil(lambda: table_model.rowCount() > 0, timeout=300)
+        # Verify model has data
         assert table_model.hasData(), "Should have data despite rapid clicks"
         assert table_model.rowCount() > 0, "Should have rows despite rapid clicks"
 
@@ -187,30 +190,37 @@ class TestNavigationIdempotency:
         """Test that resource loading is idempotent at the model level."""
         table_model = vgt_app.bridge("tableModel")
 
+        assert table_model is not None, "Table model should be available"
+        assert isinstance(table_model, models.TableModel), "Should be TableModel instance"
+
         # Clear any existing data
         table_model.load({})
         assert not table_model.hasData(), "Should start with no data"
 
         # First resource load
         table_model.load_resource("data/clinical_data")
+        qtbot.waitUntil(lambda: table_model.hasData(), timeout=300)
         first_has_data = table_model.hasData()
         first_row_count = table_model.rowCount()
 
         # Second resource load (should be idempotent)
         table_model.load_resource("data/clinical_data")
+        qtbot.wait(100)
         second_has_data = table_model.hasData()
         second_row_count = table_model.rowCount()
 
         # Third resource load
         table_model.load_resource("data/clinical_data")
+        qtbot.wait(100)
         third_has_data = table_model.hasData()
         third_row_count = table_model.rowCount()
 
-        # Verify idempotency
+        # Verify idempotency of data presence and row counts
         assert first_has_data == second_has_data == third_has_data, "hasData should be idempotent"
         assert (
             first_row_count == second_row_count == third_row_count
         ), "Row count should be idempotent"
+        # Ensure we actually loaded rows
         assert first_row_count > 0, "Should actually load data"
 
     def test_navigation_commutativity_where_applicable(

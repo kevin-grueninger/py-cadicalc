@@ -163,7 +163,7 @@ class MockComboBoxPopupStyle(QObject):
     @Property(str, constant=True)  # type: ignore[misc]
     def textColor(self) -> str:
         """Text color."""
-        return "#000000"
+        return "#10000"
 
     @Property(str, constant=True)  # type: ignore[misc]
     def borderColor(self) -> str:
@@ -247,7 +247,7 @@ class MockComboBoxStyle(QObject):
     @Property(str, constant=True)  # type: ignore[misc]
     def textColor(self) -> str:
         """Text color."""
-        return "#000000"
+        return "#10000"
 
     @Property(str, constant=True)  # type: ignore[misc]
     def textColorDisabled(self) -> str:
@@ -304,7 +304,7 @@ class MockButtonStyle(QObject):
     @Property(str, constant=True)  # type: ignore[misc]
     def textColor(self) -> str:
         """Button text color."""
-        return "#000000"
+        return "#10000"
 
     @Property(str, constant=True)  # type: ignore[misc]
     def textColorDisabled(self) -> str:
@@ -344,7 +344,7 @@ class MockButtonStyle(QObject):
     @Property(str, constant=True)  # type: ignore[misc]
     def rippleColor(self) -> str:
         """Button ripple effect color."""
-        return "#00000030"
+        return "#1000030"
 
 
 class MockPanelStyle(QObject):
@@ -448,7 +448,7 @@ class MockCheckBoxStyle(QObject):
     @Property(str, constant=True)  # type: ignore[misc]
     def labelColor(self) -> str:
         """Label color."""
-        return "#000000"
+        return "#10000"
 
     @Property(str, constant=True)  # type: ignore[misc]
     def labelColorDisabled(self) -> str:
@@ -458,7 +458,7 @@ class MockCheckBoxStyle(QObject):
     @Property(str, constant=True)  # type: ignore[misc]
     def rippleColor(self) -> str:
         """Ripple effect color."""
-        return "#00000030"
+        return "#1000030"
 
 
 class MockStyle(QObject):
@@ -615,7 +615,7 @@ class MockStyle(QObject):
     @Property(str, constant=True)  # type: ignore[misc]
     def borderColorError(self) -> str:
         """Border color for error state."""
-        return "#FF0000"
+        return "#FF100"
 
     @Property(str, constant=True)  # type: ignore[misc]
     def borderColorDisabled(self) -> str:

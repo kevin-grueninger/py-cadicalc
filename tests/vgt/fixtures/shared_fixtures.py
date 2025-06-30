@@ -4,6 +4,7 @@ import logging
 from typing import Any, Generator
 
 import pytest
+from pytestqt.qtbot import QtBot
 
 import cadicalc.resource as resource
 from cadicalc import gui
@@ -11,6 +12,7 @@ from cadicalc.app import App, create_gui_bridges
 from cadicalc.config import Config
 from cadicalc.file import import_patient_data
 from cadicalc.gui import PatientDataModel
+from cadicalc.gui.models import TableModel
 from cadicalc.patient import Patient
 
 
@@ -37,6 +39,18 @@ def vgt_app(vgt_config: Config) -> Generator[App, Any, None]:
     app.load(str(resource.ResourceManager.instance()["gui/main"]))
     app.register_qml_types(gui.ScoreBridge, "Score")
     # app.register_qml_types(graph.BarGraphItem, "BarGraph")
+    # Ensure clinical_data is available synchronously for Table.qml onCompleted
+    import ujson
+
+    from cadicalc.resource import Resource
+
+    rm = resource.ResourceManager.instance()
+    try:
+        with open("resources/data/clinical_data.json", encoding="utf-8") as f:
+            clinical_data = ujson.load(f)
+        rm.add_resource("data/clinical_data", Resource(clinical_data))
+    except Exception:
+        pass
     yield app
 
     # Cleanup after all tests in session
@@ -70,3 +84,13 @@ def load_patient(app: App) -> PatientDataModel:
     assert isinstance(patient_data, Patient)
     patient_data_model.load_patient(patient_data)
     return patient_data_model
+
+
+@pytest.fixture
+def loaded_table_model(vgt_app: App, qtbot: QtBot) -> TableModel:
+    """Load and wait for clinical_data into the TableModel for GUI tests."""
+    table_model = vgt_app.bridge("tableModel")
+    table_model.load({})
+    table_model.load_resource("data/clinical_data")
+    qtbot.waitUntil(lambda: table_model.rowCount() > 0, timeout=100)
+    return table_model

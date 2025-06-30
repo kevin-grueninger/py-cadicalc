@@ -52,7 +52,7 @@ def test_navigation_patient_info_to_clinical_data(
     qtbot.mouseClick(
         window, Qt.MouseButton.LeftButton, pos=button_patient_info.boundingRect().center().toPoint()
     )
-    qtbot.waitUntil(lambda: "PatientInfo.qml" in get_source_string(patient_loader), timeout=5000)
+    qtbot.waitUntil(lambda: "PatientInfo.qml" in get_source_string(patient_loader), timeout=100)
 
     # Navigate to Clinical Data
     button_clinical_data = root.findChild(
@@ -95,7 +95,7 @@ def test_navigation_patient_info_to_clinical_data(
         print(f"Current source: {source_str}")
         return "Table.qml" in source_str  # Verify navigation to clinical data view (Table.qml)
 
-    qtbot.waitUntil(check_table_navigation, timeout=10000)
+    qtbot.waitUntil(check_table_navigation, timeout=1000)
 
     # Additional verification
     current_source_after = get_source_string(patient_loader)
@@ -112,7 +112,7 @@ def test_navigation_patient_info_to_clinical_data(
         return has_data
 
     # Give the TableModel time to load the data
-    qtbot.waitUntil(check_table_model_has_data, timeout=5000)
+    qtbot.waitUntil(check_table_model_has_data, timeout=100)
     # Verify the TableModel actually loaded data
     assert (
         table_model.hasData()
