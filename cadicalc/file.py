@@ -21,6 +21,7 @@ from . import config, patient, resource, util
 from .parsers import rules
 from .parsers.rules import Boolean, Number
 from .score.core import score_from_text
+from .translate import translate_by_key
 from .validators import register_validator
 
 
@@ -64,19 +65,20 @@ def save_patient_data(
     file_format: str,
 ) -> OSError | None:
     """Save the patiend data to a toml file."""
-    logging.info("Saving patient data to `%s`.", save_path)
+    logging.info(translate_by_key("m_saving_patient_data").format(path=save_path))
 
     if file_format == "toml":
         with open(save_path, "w") as file:
             doc = patient.as_toml()
             file.write(doc.as_string())
     elif file_format == "xslx":
-        msg = "XSLX file format not supported yet."
+        msg = translate_by_key("m_xlsx_not_supported")
         logging.error(msg)
         raise NotImplementedError(msg)  # TODO implement XSLX saving
     else:
-        logging.error("Unsupported file format `%s`.", file_format)
-        return OSError(f"Unsupported file format `{file_format}`.")
+        msg = translate_by_key("m_unsupported_format").format(format=file_format)
+        logging.error(msg)
+        return OSError(msg)
 
 
 def toml_to_builtin(
@@ -118,10 +120,10 @@ def import_patient_data(filename: PathLike[str]) -> patient.Patient | OSError | 
     Delegates to the appropriate import function based on the file extension
     or type.
     """
-    logging.info("Loading patient data from `%s`.", filename)
+    logging.info(translate_by_key("m_loading_patient_data").format(path=filename))
     path = Path(filename)
     if not (path.exists() and path.is_file()):
-        logging.error("File `%s` not found.", filename)
+        logging.error(translate_by_key("m_file_not_found").format(path=filename))
         return None
 
     try:
@@ -134,18 +136,18 @@ def import_patient_data(filename: PathLike[str]) -> patient.Patient | OSError | 
 
                     return patient.Patient.from_toml(toml_data=doc)  # type: ignore
             case ".xslx":
-                logging.error("XSLX file format not supported yet.")
-                raise NotImplementedError(
-                    "XSLX file format not supported yet."
-                )  # TODO implement XSLX loading
+                msg = translate_by_key("m_xlsx_not_supported")
+                logging.error(msg)
+                raise NotImplementedError(msg)  # TODO implement XSLX loading
             case _:
-                logging.error("Unsupported file format `%s`.", path.suffix)
+                msg = translate_by_key("m_unsupported_format").format(format=path.suffix)
+                logging.error(msg)
                 return None
     except OSError as e:
-        logging.error("Error reading file `%s`.", filename)
+        logging.error(translate_by_key("m_error_reading_file").format(path=filename))
         return e
     except Exception as _e:
-        logging.error("Error parsing file `%s`.", filename)
+        logging.error(translate_by_key("m_error_parsing_file").format(path=filename))
         # TODO: add more specific error handling
 
 

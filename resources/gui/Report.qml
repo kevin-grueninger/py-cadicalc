@@ -45,7 +45,7 @@ Rectangle {
             CButton {
                 id: addSectionButton
                 objectName: "addSectionButton"
-                text: "Add Section"
+                text: translate.tr("k_add_section")
                 onClicked: {
                     report.createSection();
                 }
@@ -131,7 +131,7 @@ Rectangle {
                 CButton {
                     id: selectParametersButton
                     Layout.preferredWidth: 150
-                    text: "Select Parameters"
+                    text: translate.tr("k_select_parameters")
                     onClicked: selectParametersPopup.open()
                 }
 
@@ -226,7 +226,7 @@ Rectangle {
 
                 Text {
                     Layout.fillWidth: true
-                    text: "Select Parameters for Graph"
+                    text: translate.tr("k_select_parameters_for_graph")
                     font.bold: true
                     horizontalAlignment: Text.AlignHCenter
                 }
@@ -277,7 +277,7 @@ Rectangle {
                     }
 
                     CButton {
-                        text: "Close"
+                        text: translate.tr("k_close")
                         onClicked: selectParametersPopup.close()
                     }
                 }

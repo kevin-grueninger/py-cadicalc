@@ -16,6 +16,7 @@ import ujson
 from . import file, graph, gui, resource
 from .app import App, create_gui_bridges
 from .config import Config, locate_config, read_config
+from .translate import translate_by_key
 
 
 def run_cadicalc() -> None:
@@ -63,28 +64,28 @@ def parse_args() -> argparse.Namespace:
     """Handle command line arguments."""
     parser = argparse.ArgumentParser(
         prog="cadicalc",
-        description="Cadicalc - Cardiovascular risk calculator and graph visualizer",
+        description=translate_by_key("m_cadicalc_description"),
     )
     parser.add_argument(
         "--config",
         type=str,
-        help="Path to the configuration file",
+        help=translate_by_key("m_config_file_help"),
     )
     parser.add_argument(
         "--debug",
         action="store_true",
-        help="Enable debug mode",
+        help=translate_by_key("m_debug_mode_help"),
     )
     parser.add_argument(
         "--log-file",
         type=str,
-        default="cadicalc.log",
-        help="Path to the log file",
+        default=translate_by_key("m_default_log_file"),
+        help=translate_by_key("m_log_file_help"),
     )
     parser.add_argument(
         "--log-level",
         type=str,
-        help="Set the log level",
+        help=translate_by_key("m_log_level_help"),
         choices=[
             "debug",
             "DEBUG",
@@ -104,7 +105,7 @@ def parse_args() -> argparse.Namespace:
         "patient_file",
         type=str,
         nargs="?",
-        help="Path to the patient file",
+        help=translate_by_key("m_patient_file_help"),
     )
 
     args = parser.parse_args()
@@ -143,10 +144,10 @@ def main() -> None:
     if args.patient_file:
         patient = file.import_patient_data(args.patient_file)
         if patient is None:
-            logging.warning("Failed to load patient data.")
+            logging.warning(translate_by_key("m_failed_load_patient"))
             return
         if isinstance(patient, OSError):
-            logging.error("Failed to load patient data: %s", patient)
+            logging.error(translate_by_key("m_failed_load_patient_error").format(error=patient))
             return
         resource.ResourceManager.instance().add_resource("data/patient", resource.Resource(patient))
 

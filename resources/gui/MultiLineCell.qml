@@ -43,7 +43,7 @@ Rectangle {
 
             Text {
                 Layout.preferredWidth: parent.width * 0.4
-                text: modelData || "No Name"
+                text: modelData || translate.tr("k_no_name")
                 color: Style.textColor
                 elide: Text.ElideRight
 

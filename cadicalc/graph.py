@@ -14,6 +14,8 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from .translate import translate_by_key
+
 
 class BarGraph(QWidget):
     """Class for generating bar graphs."""
@@ -22,7 +24,7 @@ class BarGraph(QWidget):
         super().__init__(parent)
         layout = QVBoxLayout(self)
         self.plot_widget = pg.PlotWidget()
-        self._btn = QPushButton("Test Button")
+        self._btn = QPushButton(translate_by_key("k_test_button"))
         layout.addWidget(self.plot_widget)
         layout.addWidget(self._btn)
         self.setLayout(layout)

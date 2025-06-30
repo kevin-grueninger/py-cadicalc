@@ -84,21 +84,33 @@ class App:
 
         # Register GUI resources
         rm.add_resource("gui/main", "resources/gui/Main.qml")
-        rm.add_resource("gui/topbar", "resources/gui/Topbar.qml")
-
-        # Register data resources
-        rm.add_later(
-            "data/text/display",
-            resource.Then(lambda: "resources/data/display.json")
-            .then(resource.later_load_file)
-            .then(ujson.loads),
-        )
-        rm.add_later(
-            "data/clinical_data",
-            resource.Then(lambda: "resources/data/clinical_data.json")
-            .then(resource.later_load_file)
-            .then(ujson.loads),
-        )
+        # Load clinical data using deferred loading to avoid blocking startup
+        try:
+            # Try eager loading first for small files
+            with open("resources/data/clinical_data.json", encoding="utf-8") as clinical_file:
+                clinical_data = ujson.load(clinical_file)
+            # If file is small enough, load it immediately
+            if len(str(clinical_data)) < 100000:  # Less than ~100KB when serialized
+                rm.add_resource("data/clinical_data", resource.Resource(clinical_data))
+                logging.debug("Clinical data loaded eagerly with %d keys", len(clinical_data))
+            else:
+                # For larger files, use deferred loading
+                rm.add_deferred(
+                    "data/clinical_data",
+                    resource.Then(lambda: "resources/data/clinical_data.json")
+                    .then(resource.later_load_file)
+                    .then(ujson.loads),
+                )
+                logging.debug("Clinical data loading deferred due to size")
+        except Exception as e:
+            logging.error("Failed to load clinical data: %s", e)
+            # Fall back to deferred loading
+            rm.add_deferred(
+                "data/clinical_data",
+                resource.Then(lambda: "resources/data/clinical_data.json")
+                .then(resource.later_load_file)
+                .then(ujson.loads),
+            )
 
         # TODO remove this later
         # load the graph data
@@ -144,7 +156,12 @@ class App:
 
         QQuickStyle.setStyle("Basic")
 
-        self.app: QApplication = QApplication(sys.argv)
+        # Check if QApplication already exists, create one if it doesn't
+        existing_app = QApplication.instance()
+        if existing_app is not None:
+            self.app = existing_app
+        else:
+            self.app = QApplication(sys.argv)
         self.engine = QQmlApplicationEngine()
         self.bridges: dict[str, Any] = bridges
         self._add_bridges_to_resource_manager()
@@ -172,6 +189,20 @@ class App:
     def load(self, main: str) -> None:
         """Load the main QML file."""
         self.engine.load(main)
+
+    def shutdown(self) -> None:
+        """Properly shutdown the application and cleanup resources."""
+        logging.info("Shutting down application...")
+
+        # Shutdown deferred loading thread pool
+        rm = resource.ResourceManager.instance()
+        rm.shutdown_deferred_loading()
+
+        # Clear resource manager instance
+        resource.ResourceManager._instance = None
+        App._instance = None
+
+        logging.info("Application shutdown complete")
 
 
 def create_gui_bridges() -> dict[str, Bridge]:

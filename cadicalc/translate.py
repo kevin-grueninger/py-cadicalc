@@ -2,6 +2,7 @@
 
 import logging
 from enum import Enum
+from typing import Any
 
 import ujson
 
@@ -11,6 +12,8 @@ CACHE_SIZE = 16
 
 
 class Language(Enum):
+    """Supported languages for the application (locale)."""
+
     English = "en-gb"
     German = "de-de"
 
@@ -28,19 +31,29 @@ class TranslationTable:
             raise RuntimeError("TranslationTable is a singleton.")
         # instantiate a new instance of the TranslationTable
         TranslationTable._instance = self
-        with res.ResourceManager.instance() as rm:
-            config = rm["config"]
-            assert config is not None
-            if isinstance(config.language, Language):  # type: ignore
-                self.language = config.language  # type: ignore
 
-            else:
-                self.language = Language(
-                    config.language  # type: ignore
-                )
-        self._table: dict = get_translation_table()  # type: ignore
-        assert isinstance(self._table, dict)
+        # Initialize default values first
         self.language: Language = Language.English
+        self._table: dict = {}
+
+        try:
+            with res.ResourceManager.instance() as rm:
+                config = rm["config"]
+                if config is not None:
+                    if isinstance(config.language, Language):  # type: ignore
+                        self.language = config.language  # type: ignore
+                    else:
+                        self.language = Language(config.language)  # type: ignore
+        except Exception as e:
+            logging.warning("Could not load config for translation, using default language: %s", e)
+
+        try:
+            self._table = get_translation_table()  # type: ignore
+            if not isinstance(self._table, dict):
+                self._table = {}
+        except Exception as e:
+            logging.warning("Could not load translation table, using empty table: %s", e)
+            self._table = {}
 
     @staticmethod
     def instance() -> "TranslationTable":
@@ -62,51 +75,59 @@ class TranslationTable:
     def search_key(
         self, key: str, language: Language | None = None, category: str | None = None
     ) -> str:
-        if self._table is None:
-            raise RuntimeError("Translation table not loaded.")
+        if self._table is None or not self._table:
+            logging.warning("Translation table not loaded, returning key: %s", key)
+            return key
         if language is None:
             language = self.language
 
         if category is None:
-            translated_text = self._table[language.value].get(key)
+            translated_text = self._table.get(language.value, {}).get(key)
         else:
-            translated_text = self._table.get(category, {}).get(language.value).get(key, {})
+            category_data = self._table.get(category, {})
+            if isinstance(category_data, dict):
+                translated_text = category_data.get(language.value, {}).get(key)
+            else:
+                translated_text = None
 
         if translated_text is None:
-            logging.error("Translation not found for key `%s` in language `%s`", key, language)
+            logging.warning("Translation not found for key `%s` in language `%s`", key, language)
             return key
         return translated_text
 
     def search_error(self, error: str, language: Language | None = None) -> dict:
         if language is None:
             language = self.language
-        if self._table is None:
-            raise RuntimeError("Translation table not loaded.")
-        return self._table["errors"][error][language]
+        if self._table is None or not self._table:
+            logging.warning("Translation table not loaded, returning empty dict")
+            return {}
+        return self._table.get("errors", {}).get(error, {}).get(language.value, {})
 
     def search_phrase(self, phrase: str, language: Language | None = None) -> str:
         if language is None:
             language = self.language
-        if self._table is None:
-            raise RuntimeError("Translation table not loaded.")
-        tranlsated_phrase = self._table["phrases"][language.value].get(phrase)
-        if tranlsated_phrase is None:
-            logging.error(
+        if self._table is None or not self._table:
+            logging.warning("Translation table not loaded, returning phrase: %s", phrase)
+            return phrase
+        translated_phrase = self._table.get("phrases", {}).get(language.value, {}).get(phrase)
+        if translated_phrase is None:
+            logging.warning(
                 "Translation not found for phrase `%s` in language `%s`", phrase, language
             )
             return phrase
-        return tranlsated_phrase
+        return translated_phrase
 
     def search_tooltip(self, tooltip: str, language: Language | None = None) -> str:
         if language is None:
             language = self.language
-        if self._table is None:
-            raise RuntimeError("Translation table not loaded.")
-        return self._table["tooltips"][language.value].get(tooltip, tooltip)
+        if self._table is None or not self._table:
+            logging.warning("Translation table not loaded, returning tooltip: %s", tooltip)
+            return tooltip
+        return self._table.get("tooltips", {}).get(language.value, {}).get(tooltip, tooltip)
 
     def __len__(self) -> int:
-        if self._table is None:
-            raise RuntimeError("Translation table not loaded.")
+        if self._table is None or not self._table:
+            return 0
         return len(self._table)
 
     def __delitem__(self, key: str) -> None:
@@ -116,8 +137,8 @@ class TranslationTable:
         raise RuntimeError("Translation table is read-only.")
 
     def __iter__(self):
-        if self._table is None:
-            raise RuntimeError("Translation table not loaded.")
+        if self._table is None or not self._table:
+            return iter({})
         return iter(self._table)
 
     def __enter__(self):
@@ -140,13 +161,31 @@ def load_keys() -> dict:
 
 
 def load_translation_file() -> dict:
-    with open("resources/data/translation/translation.json", "r", encoding="utf-8") as tfile:
-        with res.ResourceManager.instance() as rm:
-            data: dict = ujson.loads(tfile.read())
-    return data
+    """Load the translation file from the default path."""
+    import os
+
+    current_dir = os.getcwd()
+    logging.info("Current working directory: %s", current_dir)
+
+    # Try different potential paths
+    translation_file_path = "resources/data/translation/translation.json"
+
+    try:
+        logging.info("Trying to load translation file from: %s", translation_file_path)
+        with open(translation_file_path, "r", encoding="utf-8") as tfile:
+            translation_table: dict = ujson.loads(tfile.read())
+            logging.info("Successfully loaded translation file from: %s", translation_file_path)
+            return translation_table
+    except FileNotFoundError:
+        logging.warning("Translation file not found at: %s", translation_file_path)
+    except Exception as e:
+        logging.error("Error loading translation file from %s: %s", translation_file_path, e)
+
+    return {}
 
 
-def get_translation_table():
+def get_translation_table() -> dict[str, Any]:
+    """Get the translation table, loading it if necessary."""
     # check wether the translation table has already been loaded
     with res.ResourceManager.instance() as rm:
         translation_table = rm["translation"]
@@ -157,6 +196,7 @@ def get_translation_table():
                 raise RuntimeError("Could not load translation file.")
             translation_table["keys"] = load_keys()
             rm["translation"] = res.Resource(translation_table)
+    assert isinstance(translation_table, dict), "Translation table must be a dictionary."
     return translation_table
 
 

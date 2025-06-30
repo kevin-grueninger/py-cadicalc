@@ -38,8 +38,24 @@ class MockTranslate(QObject):
     @Slot(str, result=str)  # type: ignore[misc]
     def tr(self, key: str) -> str:
         """Mock translation function."""
-        translations = {"k_na": "N/A", "k_yes": "Yes", "k_no": "No", "k_unknown": "Unknown"}
+        translations = {
+            "k_na": "N/A",
+            "k_yes": "Yes",
+            "k_no": "No",
+            "k_unknown": "Unknown",
+            "k_add_section": "Add Section",
+        }
         return translations.get(key, key)
+
+    @Slot(str, result=str)  # type: ignore[misc]
+    def tooltip(self, key: str) -> str:
+        """Mock tooltip translation function."""
+        tooltip_translations = {
+            "k_t_rule_identifier": "Rule Identifier Tooltip",
+            "k_t_rule_expression": "Rule Expression Tooltip",
+            "k_t_select_language": "Select Language Tooltip",
+        }
+        return tooltip_translations.get(key, key)
 
 
 class MockValueLoader(QObject):

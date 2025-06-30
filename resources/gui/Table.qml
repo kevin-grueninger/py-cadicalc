@@ -8,7 +8,7 @@ import QtQuick.Layouts 2.15
 Rectangle {
     id: table
 
-    property var title: "Title"
+    property var title: translate.tr("k_title")
 
     width: parent.width
     height: parent.height
