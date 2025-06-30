@@ -8,14 +8,15 @@ the main application.
 import argparse
 import logging
 import sys
+from argparse import Namespace
 
 import tomlkit
 import tomlkit.exceptions
 import ujson
 
-from . import file, graph, gui, resource
+from . import file, graph, gui, resource, util
 from .app import App, create_gui_bridges
-from .config import Config, locate_config, read_config
+from .config import Config, Language, LoggingLevel, locate_config, read_config
 from .translate import translate_by_key
 
 
@@ -108,6 +109,14 @@ def parse_args() -> argparse.Namespace:
         help=translate_by_key("m_patient_file_help"),
     )
 
+    # set the apps locale, (we use `Language` internally)
+    parser.add_argument(
+        "--locale",
+        type=str,
+        default=util.get_default_locale_txt(),
+        help=translate_by_key("m_locale_help"),
+    )
+
     args = parser.parse_args()
     if args.debug:
         logging.basicConfig(level=logging.DEBUG)
@@ -115,6 +124,34 @@ def parse_args() -> argparse.Namespace:
         logging.basicConfig(level=logging.INFO)
 
     return args
+
+
+def override_config_params(config: Config, args: Namespace) -> None:
+    """Override Config fields from the command-line args."""
+    # --debug: if specified, force debug mode in config
+    if getattr(args, "debug", False):
+        config.debug = True
+
+    # --log-file: override the path where logs will be written
+    if getattr(args, "log_file", None):
+        config.log_file = args.log_file
+
+    # --log-level: override the logging level enum
+    if getattr(args, "log_level", None):
+        # normalize to uppercase so it matches LogLevel members
+        level_key = args.log_level.upper()
+        if hasattr(LoggingLevel, level_key):
+            config.log_level = LoggingLevel[level_key]
+        else:
+            logging.warning("Unknown log level '%s', keeping %s", args.log_level, config.log_level)
+
+    # --locale: override application locale
+    if getattr(args, "locale", None):
+        # assuming Config.locale is typed as Language or similar
+        try:
+            config.language = Language(args.locale)
+        except ValueError:
+            logging.warning("Unsupported locale '%s', keeping %s", args.locale, config.language)
 
 
 def main() -> None:
@@ -157,6 +194,9 @@ def main() -> None:
         # try to locate config file
         conf_path = locate_config()
     config = ensure_config(conf_path)
+
+    # override the config with command line arguments
+    override_config_params(config, args)
 
     # setup logging level
     logger.setLevel(config.log_level.value)  # type: ignore

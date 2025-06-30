@@ -8,7 +8,7 @@ from typing import Any
 
 import tomlkit
 
-from .translate import Language
+from .translate import Language, translate_by_key
 
 
 class Time(Enum):
@@ -119,7 +119,7 @@ def read_config(filename: str) -> Config:
         tomlkit.exceptions.ParseError: If the TOML file is invalid.
         OSError: If the file cannot be read.
     """
-    logging.debug("Reading config file from `%s`.", filename)
+    logging.debug(translate_by_key("m_reading_config").format(path=filename))
     return Config.from_toml(filename)
 
 
@@ -131,4 +131,4 @@ def locate_config(base_path: str = ".") -> str | None:
         config_path = os.path.join(search_dir, "config.toml")
         if os.path.isfile(config_path):
             return config_path
-    logging.error("No config file found.")
+    logging.error(translate_by_key("m_no_config_found"))

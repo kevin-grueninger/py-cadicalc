@@ -1,7 +1,9 @@
 """Utility functions for the cadicalc package."""
 
 # TODO implement loaders and validators
+import locale
 import logging
+import os
 from dataclasses import Field, dataclass, field
 from datetime import date, datetime
 from enum import Enum
@@ -965,3 +967,29 @@ def object_to_dict(obj: Any) -> "dict | str | int | float | bool | date | dateti
         return {k: object_to_dict(v) for k, v in obj.__dict__.items() if not k.startswith("_")}
 
     return {}
+
+def get_default_locale_txt() -> str:
+    """Get a fallback default locale for the application."""
+    return "en_GB"
+
+
+def get_system_locale() -> str:
+    """Get the system locale in a format suitable for use in the application."""
+    try:
+        # First try the current locale setting
+        lang = locale.getlocale()[0]
+        # Fallback to default locale if current is not set
+        if not lang:
+            lang = locale.getdefaultlocale()[0]
+        # Fallback to environment variables
+        if not lang:
+            lang = os.environ.get("LC_ALL") or os.environ.get("LANG")
+        # Default if still missing
+        if not lang:
+            return get_default_locale_txt()
+        # Strip encoding (e.g. ".UTF-8")
+        lang = lang.split(".")[0]
+        # Normalize separator
+        return lang.replace("-", "_")
+    except Exception:
+        return get_default_locale_txt()
