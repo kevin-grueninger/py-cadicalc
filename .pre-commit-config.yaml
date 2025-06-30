@@ -11,7 +11,7 @@ repos:
           - "--exclude=stubs/**" # ?CHECK this is a hotfix, because ruff-pre-commit seems to be ignoring the pyproject.toml file
         pass_filenames: true
         types: [python]
-        stages: [commit]
+        stages: [pre-commit]
       # Run the formatter.
       - id: ruff-format
         args:
@@ -24,7 +24,7 @@ repos:
         entry: pytest
         language: python
         types: [python]
-        stages: [commit]
+        stages: [pre-commit]
         pass_filenames: false
   # run pylint
   - repo: local
@@ -34,11 +34,12 @@ repos:
         entry: pylint
         language: system
         pass_filenames: false
-        stages: [commit]
+        stages: [pre-commit]
         types: [python]
         args:
           - "--errors-only"
           - "cadicalc"
+          - "--rcfile=pyproject.toml"
   - repo: local
     hooks:
       - id: generate-stubs
@@ -46,7 +47,7 @@ repos:
         entry: python tools/make_stubs.py
         language: python
         pass_filenames: true
-        stages: [commit]
+        stages: [pre-commit]
         types: [python]
   - repo: local
     hooks:
@@ -56,7 +57,7 @@ repos:
         entry: "docker-compose run --rm cadicalc pytest --maxfail=1 --disable-warnings -v"
         language: system
         pass_filenames: false
-        stages: [commit]
+        stages: [pre-commit]
         types: [python]
   # search for new todos
   - repo: local
@@ -66,5 +67,16 @@ repos:
         entry: python tools/find_todos.py
         language: python
         pass_filenames: false
-        stages: [commit]
+        stages: [pre-commit]
+        types: [python]
+
+  # search for missing translations
+  - repo: local
+    hooks:
+      - id: check-translation-table
+        name: Check translation table
+        entry: python tools/check_translation_table.py
+        language: python
+        pass_filenames: false
+        stages: [pre-commit]
         types: [python]

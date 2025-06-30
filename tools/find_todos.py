@@ -56,32 +56,32 @@ if __name__ == "__main__":
     write_todos_to_file(todos, output_file_path)
 
     # generate issue titles
-    dir = Path(os.getcwd()) / ".."
-    os.chdir(dir)
+    # dir = Path(os.getcwd()) / ".."
+    # os.chdir(dir)
     for todo in todos:
         body = todo
         title = convert_to_issue_title(todo)
-        print(f"Creating issue for: `{todo[0]}`\n\t\t`{todo[1]}`")
+        print(f"{todo[0]}\n\t\t{todo[1]}")
 
-        create_issue_script = "./scripts/tasks.py"
-        try:
-            out = subprocess.Popen(
-                [
-                    "python",
-                    create_issue_script,
-                    "add",
-                    title[0],
-                    title[1],
-                    "--body",
-                    f"{body[0]}: {body[1]}",
-                    "--state",
-                    "Todo",
-                ],
-                stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE,
-            )
-            print(out.stdout.read().decode("utf-8"), end="")
-            print(out.stderr.read().decode("utf-8"), end="")
-            out.wait()
-        except Exception as e:
-            raise e
+        # create_issue_script = "./scripts/tasks.py"
+        # try:
+        #     out = subprocess.Popen(
+        #         [
+        #             "python",
+        #             create_issue_script,
+        #             "add",
+        #             title[0],
+        #             title[1],
+        #             "--body",
+        #             f"{body[0]}: {body[1]}",
+        #             "--state",
+        #             "Todo",
+        #         ],
+        #         stdout=subprocess.PIPE,
+        #         stderr=subprocess.PIPE,
+        #     )
+        #     print(out.stdout.read().decode("utf-8"), end="")
+        #     print(out.stderr.read().decode("utf-8"), end="")
+        #     out.wait()
+        # except Exception as e:
+        #     raise e
