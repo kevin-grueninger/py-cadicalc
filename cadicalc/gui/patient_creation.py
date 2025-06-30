@@ -14,7 +14,8 @@ from PySide6.QtCore import QObject, Slot
 
 from .. import resource, util
 from ..patient import Parameters, Patient
-from .core import Bridge, _dict_to_data
+from .convert import dict_to_data
+from .core import Bridge
 from .models import PatientDataModel
 
 
@@ -61,7 +62,7 @@ class CreatePatientBridge(Bridge, QObject):
                 try:
                     if field in Parameters.__dataclass_fields__:
                         field_type = Parameters.__dataclass_fields__[field].type
-                        converted_value = _dict_to_data(field_value, expected_type=field_type)
+                        converted_value = dict_to_data(field_value, expected_type=field_type)
                         if converted_value is not None:
                             setattr(params, field, converted_value)
                 except Exception as e:

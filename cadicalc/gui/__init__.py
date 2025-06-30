@@ -7,7 +7,8 @@ This package contains all the GUI components of the cadicalc application, includ
 """
 
 # Import all components to make them available through the gui package
-from .core import Bridge, _data_to_dict, _datetime_to_qt, _dict_to_data, _resolve_qt_type
+from .convert import dict_to_data
+from .core import Bridge
 from .main_bridge import MainBridge, TopbarBridge
 from .models import LogModel, PatientDataModel, ScoreBridge, TableModel, TableRowBridge
 from .patient_creation import CreatePatientBridge, ValidatorBridge
@@ -31,8 +32,5 @@ __all__ = [
     "TopbarBridge",
     "TranslationBridge",
     "ValidatorBridge",
-    "_data_to_dict",
-    "_datetime_to_qt",
-    "_dict_to_data",
-    "_resolve_qt_type",
+    "dict_to_data",
 ]

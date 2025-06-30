@@ -27,6 +27,7 @@ from ..util import (
     SimpleTableType,
 )
 from ..validators import validate_field
+from .convert import dict_to_data
 from .core import Bridge, _data_to_dict, _resolve_qt_type
 
 
@@ -148,9 +149,7 @@ class PatientDataModel(Bridge, QAbstractListModel):
         if not hasattr(self.patient_props, field):
             return {"isValid": False, "errorMessage": f"Attribute `{field}` not found."}
         try:
-            from .core import _dict_to_data
-
-            field_value = _dict_to_data(
+            field_value = dict_to_data(
                 value, expected_type=Parameters.__dataclass_fields__[field].type
             )  # type: ignore
         except Exception as e:
