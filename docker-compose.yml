@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   cadicalc:
     build:
@@ -16,7 +14,7 @@ services:
       - cadicalc
     command: ["pytest", "--maxfail=1", "--disable-warnings", "-v"]
     volumes:
-      - .:/opt/cadicalc
+      - "${PWD:-.}:/opt/cadicalc"
 
   coverage:
     image: cadicalc:0.1
@@ -25,7 +23,7 @@ services:
       - cadicalc
     command: ["coverage", "run", "--source=.", "-m", "pytest", "--maxfail=1", "--disable-warnings", "-v"]
     volumes:
-      - .:/opt/cadicalc
+      - "${PWD:-.}:/opt/cadicalc"
 
   app:
     image: cadicalc:0.1
@@ -34,10 +32,10 @@ services:
       - cadicalc
     command: ["python", "-m", "cadicalc"]
     volumes:
-      - .:/opt/cadicalc
+      - "${PWD:-.}:/opt/cadicalc"
       - /tmp/.X11-unix:/tmp/.X11-unix
     environment:
-      - DISPLAY=${DISPLAY}
+      - DISPLAY=${DISPLAY:-}
 
   debug-packages:
     image: cadicalc:0.1
