@@ -3,6 +3,7 @@ import Gui 1.0
 import QtQuick 2.15
 import QtQuick.Controls 2.15
 import QtQuick.Layouts 2.15
+import "Base"
 
 Rectangle {
     id: tableRow
@@ -69,7 +70,7 @@ Rectangle {
                 switch (value["qt_type"]) {
                 case "int":
                 case "double":
-                    return simpleValueComponent;
+                    return numberComponent;
                 case "string":
                 case "str":
                     return stringComponent;
@@ -152,9 +153,6 @@ Rectangle {
                 editable: tableRow.editable
                 text: valueLoader.value["value"] ? valueLoader.value["value"].toString() : translate.tr("k_na")
                 border.width: 0
-                verticalAlignment: Text.AlignVCenter
-                fontFamily: Style.fontFamily
-                fontPixelSize: Style.fontSizeDefault
                 onValueChanged: {
                     valueLoader.value["value"] = text;
                     tableRowChanged(valueLoader.value);
@@ -362,6 +360,23 @@ Rectangle {
             }
         }
 
+    }
+
+    // Add the numberComponent
+    Component {
+        id: numberComponent
+
+        NumberComponent {
+            anchors.fill: parent
+            value: valueLoader.value["value"] !== null ? valueLoader.value["value"] : null
+            editable: tableRow.editable
+            // Configure based on the type
+            decimalPlaces: valueLoader.value["qt_type"] === "double" ? 2 : 0
+            onValueEdited: function(numValue) {
+                valueLoader.value["value"] = numValue;
+                tableRowChanged(valueLoader.value);
+            }
+        }
     }
 
 }

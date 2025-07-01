@@ -53,10 +53,12 @@ CMenuItem 1.0 Base/CMenuItem.qml
 RadioButton 1.0 Base/RadioButton.qml
 SearchBar 1.0 Base/SearchBar.qml
 CTextField 1.0 Base/CTextField.qml
+NumberField 1.0 Base/NumberField.qml
 ContentRect 1.0 Base/ContentRect.qml
 CComboBox 1.0 Base/CComboBox.qml
 ABSwitch 1.0 Base/ABSwitch.qml
 
+NumberComponent 1.0 NumberComponent.qml
 SimpleValueComponent 1.0   Atoms/SimpleValueComponent.qml
 StringComponent 1.0   Atoms/StringComponent.qml
 TriState 1.0 Atoms/TriState.qml

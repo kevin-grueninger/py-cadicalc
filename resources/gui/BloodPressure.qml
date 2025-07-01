@@ -2,6 +2,7 @@ import Gui 1.0
 import QtQuick 2.15
 import QtQuick.Controls 2.15
 import QtQuick.Layouts 2.15
+import "Base"
 
 ContentRect {
     id: rectangle
@@ -14,48 +15,36 @@ ContentRect {
     onBloodPressureChanged: {
         // Update the text fields when the bloodPressure property changes from Python
         if (bloodPressure && bloodPressure.systolic && typeof bloodPressure.systolic.value !== 'undefined' && bloodPressure.systolic.value !== null)
-            systolicField.text = String(bloodPressure.systolic.value);
+            systolicField.value = bloodPressure.systolic.value;
         else
-            systolicField.text = "";
+            systolicField.value = null;
         if (bloodPressure && bloodPressure.diastolic && typeof bloodPressure.diastolic.value !== 'undefined' && bloodPressure.diastolic.value !== null)
-            diastolicField.text = String(bloodPressure.diastolic.value);
+            diastolicField.value = bloodPressure.diastolic.value;
         else
-            diastolicField.text = "";
+            diastolicField.value = null;
     }
     Component.onCompleted: {
-        systolicField.textChanged.connect(function() {
+        systolicField.valueEdited.connect(function(numValue) {
             if (bloodPressure) {
                 if (typeof bloodPressure.systolic !== 'object' || bloodPressure.systolic === null)
                     bloodPressure.systolic = {
                     "qt_type": "int"
                 };
 
-                var val = parseInt(systolicField.text, 10);
-                if (systolicField.text === "")
-                    bloodPressure.systolic.value = null;
-                else if (!isNaN(val))
-                    bloodPressure.systolic.value = val;
-                else
-                    bloodPressure.systolic.value = null;
+                bloodPressure.systolic.value = numValue;
                 // Ensure the bloodPressure object has the correct qt_type
                 bloodPressure.qt_type = "BloodPressure";
                 valueChanged(bloodPressure);
             }
         });
-        diastolicField.textChanged.connect(function() {
+        diastolicField.valueEdited.connect(function(numValue) {
             if (bloodPressure) {
                 if (typeof bloodPressure.diastolic !== 'object' || bloodPressure.diastolic === null)
                     bloodPressure.diastolic = {
                     "qt_type": "int"
                 };
 
-                var val = parseInt(diastolicField.text, 10);
-                if (diastolicField.text === "")
-                    bloodPressure.diastolic.value = null;
-                else if (!isNaN(val))
-                    bloodPressure.diastolic.value = val;
-                else
-                    bloodPressure.diastolic.value = null;
+                bloodPressure.diastolic.value = numValue;
                 // Ensure the bloodPressure object has the correct qt_type
                 bloodPressure.qt_type = "BloodPressure";
                 valueChanged(bloodPressure);
@@ -94,29 +83,15 @@ ContentRect {
                     Layout.fillWidth: true
                     Layout.preferredHeight: Style.inputFieldHeight
 
-                    CTextField {
+                    NumberField {
                         id: systolicField
 
-                        text: (bloodPressure && bloodPressure.systolic && typeof bloodPressure.systolic.value !== 'undefined' && bloodPressure.systolic.value !== null) ? String(bloodPressure.systolic.value) : ""
+                        text: (bloodPressure && bloodPressure.systolic && typeof bloodPressure.systolic.value !== 'undefined' && bloodPressure.systolic.value !== null) ? bloodPressure.systolic.value : null
                         Layout.preferredWidth: 80
-                        color: Style.textField.textColor
-                        font.family: Style.fontFamily
-                        font.pixelSize: Style.fontSizeDefault
-                        selectByMouse: true
-                        implicitHeight: Style.inputFieldHeight // Added explicit height
-                        height: Style.inputFieldHeight // Added explicit height
-
-                        validator: IntValidator {
-                            bottom: 0
-                        }
-
-                        background: Rectangle {
-                            color: Style.textField.backgroundColor
-                            border.color: Style.textField.borderColor
-                            border.width: Style.textField.borderWidth
-                            radius: Style.textField.borderRadius
-                        }
-
+                        implicitHeight: Style.inputFieldHeight
+                        minValue: 0
+                        maxValue: 300
+                        decimalPlaces: 0
                     }
 
                     Text {
@@ -145,29 +120,15 @@ ContentRect {
                     Layout.fillWidth: true
                     Layout.preferredHeight: Style.inputFieldHeight
 
-                    CTextField {
+                    NumberField {
                         id: diastolicField
 
-                        text: (bloodPressure && bloodPressure.diastolic && typeof bloodPressure.diastolic.value !== 'undefined' && bloodPressure.diastolic.value !== null) ? String(bloodPressure.diastolic.value) : ""
+                        text: (bloodPressure && bloodPressure.diastolic && typeof bloodPressure.diastolic.value !== 'undefined' && bloodPressure.diastolic.value !== null) ? bloodPressure.diastolic.value : null
                         Layout.preferredWidth: 80
-                        color: Style.textField.textColor
-                        font.family: Style.fontFamily
-                        font.pixelSize: Style.fontSizeDefault
-                        selectByMouse: true
-                        implicitHeight: Style.inputFieldHeight // Added explicit height
-                        height: Style.inputFieldHeight // Added explicit height
-
-                        validator: IntValidator {
-                            bottom: 0
-                        }
-
-                        background: Rectangle {
-                            color: Style.textField.backgroundColor
-                            border.color: Style.textField.borderColor
-                            border.width: Style.textField.borderWidth
-                            radius: Style.textField.borderRadius
-                        }
-
+                        implicitHeight: Style.inputFieldHeight
+                        minValue: 0
+                        maxValue: 300
+                        decimalPlaces: 0
                     }
 
                     Text {

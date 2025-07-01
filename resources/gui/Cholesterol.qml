@@ -2,6 +2,7 @@ import Gui 1.0
 import QtQuick 2.15
 import QtQuick.Controls 2.15
 import QtQuick.Layouts 2.15
+import "Base"
 
 ContentRect {
     id: cholesterolComponent
@@ -13,23 +14,46 @@ ContentRect {
 
     signal valueChanged(var value)    
     Component.onCompleted: {
-        hdlField.textChanged.connect(function() {
-            cholesterol.hdl.value = hdlField.text;
-            // Ensure the cholesterol object has the correct qt_type
-            cholesterol.qt_type = "Cholesterol";
-            cholesterolComponent.valueChanged(cholesterol);
+        hdlField.valueEdited.connect(function(numValue) {
+            if (cholesterol) {
+                if (typeof cholesterol.hdl !== 'object' || cholesterol.hdl === null)
+                    cholesterol.hdl = {
+                    "qt_type": "double"
+                };
+                
+                cholesterol.hdl.value = numValue;
+                // Ensure the cholesterol object has the correct qt_type
+                cholesterol.qt_type = "Cholesterol";
+                cholesterolComponent.valueChanged(cholesterol);
+            }
         });
-        ldlField.textChanged.connect(function() {
-            cholesterol.ldl.value = ldlField.text;
-            // Ensure the cholesterol object has the correct qt_type
-            cholesterol.qt_type = "Cholesterol";
-            cholesterolComponent.valueChanged(cholesterol);
+        
+        ldlField.valueEdited.connect(function(numValue) {
+            if (cholesterol) {
+                if (typeof cholesterol.ldl !== 'object' || cholesterol.ldl === null)
+                    cholesterol.ldl = {
+                    "qt_type": "double"
+                };
+                
+                cholesterol.ldl.value = numValue;
+                // Ensure the cholesterol object has the correct qt_type
+                cholesterol.qt_type = "Cholesterol";
+                cholesterolComponent.valueChanged(cholesterol);
+            }
         });
-        totalField.textChanged.connect(function() {
-            cholesterol.total.value = totalField.text;
-            // Ensure the cholesterol object has the correct qt_type
-            cholesterol.qt_type = "Cholesterol";
-            cholesterolComponent.valueChanged(cholesterol);
+        
+        totalField.valueEdited.connect(function(numValue) {
+            if (cholesterol) {
+                if (typeof cholesterol.total !== 'object' || cholesterol.total === null)
+                    cholesterol.total = {
+                    "qt_type": "double"
+                };
+                
+                cholesterol.total.value = numValue;
+                // Ensure the cholesterol object has the correct qt_type
+                cholesterol.qt_type = "Cholesterol";
+                cholesterolComponent.valueChanged(cholesterol);
+            }
         });
     }
 
@@ -52,12 +76,15 @@ ContentRect {
             Layout.preferredWidth: 150
         }
 
-        CTextField {
+        NumberField {
             id: hdlField
 
-            text: cholesterol.hdl.value
+            text: (cholesterol && cholesterol.hdl && typeof cholesterol.hdl.value !== 'undefined' && cholesterol.hdl.value !== null) ? cholesterol.hdl.value : null
             Layout.fillWidth: true
             Layout.minimumHeight: Style.inputFieldHeight
+            decimalPlaces: 1
+            minValue: 0
+            maxValue: 1000
         }
 
         TText {
@@ -68,12 +95,15 @@ ContentRect {
             Layout.preferredWidth: 150
         }
 
-        CTextField {
+        NumberField {
             id: ldlField
 
-            text: cholesterol.ldl.value
+            text: (cholesterol && cholesterol.ldl && typeof cholesterol.ldl.value !== 'undefined' && cholesterol.ldl.value !== null) ? cholesterol.ldl.value : null
             Layout.fillWidth: true
             Layout.minimumHeight: Style.inputFieldHeight
+            decimalPlaces: 1
+            minValue: 0
+            maxValue: 1000
         }
 
         TText {
@@ -84,12 +114,15 @@ ContentRect {
             Layout.preferredWidth: 150
         }
 
-        CTextField {
+        NumberField {
             id: totalField
 
-            text: cholesterol.total.value
+            text: (cholesterol && cholesterol.total && typeof cholesterol.total.value !== 'undefined' && cholesterol.total.value !== null) ? cholesterol.total.value : null
             Layout.fillWidth: true
             Layout.minimumHeight: Style.inputFieldHeight
+            decimalPlaces: 1
+            minValue: 0
+            maxValue: 1000
         }
 
     }
