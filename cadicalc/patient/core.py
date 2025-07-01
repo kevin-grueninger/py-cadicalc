@@ -23,19 +23,19 @@ def _to_value_dict(values: dict) -> dict[str, str]:
     for key, value in values.items():
         # If the value is a list or tuple
         if isinstance(value, (list, tuple)):
-            parameter_list[key] = ParameterValue(";".join([str(x) for x in value]))
+            parameter_list[key] = ParameterValue(";".join([str(x) for x in value]))  # type:ignore # Constructors are in fact callable # pylint: disable=not-callable
         # If the value is a dictionary
         elif isinstance(value, dict):
-            parameter_list[key] = ParameterValue(str(value))
+            parameter_list[key] = ParameterValue(str(value))  # type:ignore # Constructors are in fact callable # pylint: disable=not-callable
         # If the value is an AsDict
         elif hasattr(value, "as_dict") and callable(value.as_dict):
-            parameter_list[key] = ParameterValue(str(value.as_dict()))
+            parameter_list[key] = ParameterValue(str(value.as_dict()))  # type:ignore # Constructors are in fact callable # pylint: disable=not-callable
         # If the value is an enum
         elif isinstance(value, Enum):
-            parameter_list[key] = ParameterValue(value.name)
+            parameter_list[key] = ParameterValue(value.name)  # type:ignore # Constructors are in fact callable # pylint: disable=not-callable
         # Otherwise, convert to string
         else:
-            parameter_list[key] = ParameterValue(str(value))
+            parameter_list[key] = ParameterValue(str(value))  # type:ignore # Constructors are in fact callable # pylint: disable=not-callable
 
     return parameter_list
 
@@ -58,7 +58,7 @@ class Patient:
         today = date.today()
         dob = self.parameters.dob
         days_in_year = 365.25  # Account for leap years
-        days_lived = (today - dob).days
+        days_lived = (today - dob).days  # type:ignore # this works, because Dob is NewType[date]
         return days_lived / days_in_year
 
     def to_toml(self) -> tomlkit.toml_document.TOMLDocument:
@@ -82,8 +82,8 @@ class Patient:
     def as_dict(self) -> dict:
         """Return the patient as a dictionary for the table view."""
         result = _to_value_dict(self.as_value_dict())
-        result["name"] = ParameterValue(self.name)
-        result["age"] = ParameterValue(str(self.age()))
+        result["name"] = ParameterValue(self.name)  # type:ignore # Constructors are in fact callable # pylint: disable=not-callable
+        result["age"] = ParameterValue(str(self.age()))  # type:ignore # Constructors are in fact callable # pylint: disable=not-callable
         return result
 
     @staticmethod
@@ -123,7 +123,7 @@ class Patient:
 
         today = date.today()
         params = parameters.Parameters(
-            dob=Dob(date(today.year - 50, 1, 1)),
+            dob=Dob(date(today.year - 50, 1, 1)),  # type: ignore # this works, because Dob is NewType[date]
             sex=Sex.Male,
             region=country.Region.Europe,
             height=Height(170),
@@ -330,7 +330,7 @@ class Patient:
         parameter_mapping = {
             **{
                 field: getattr(self.parameters, field)
-                for field in Parameters.__dataclass_fields__.keys()
+                for field in Parameters.__dataclass_fields__.keys()  # pylint: disable=no-member
             },
             **self.get_chads_vasc_params(),
             **self.get_bcn_bio_params(),

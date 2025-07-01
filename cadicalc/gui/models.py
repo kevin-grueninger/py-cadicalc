@@ -74,6 +74,7 @@ class PatientDataModel(Bridge, QAbstractListModel):
         role: int = Qt.ItemDataRole.DisplayRole,
     ) -> SimpleTableType | dict | None:
         """Return the data for the given index and role."""
+        # pylint: disable=no-member
         if not index.isValid():
             return None
 
@@ -150,7 +151,8 @@ class PatientDataModel(Bridge, QAbstractListModel):
             return {"isValid": False, "errorMessage": f"Attribute `{field}` not found."}
         try:
             field_value = dict_to_data(
-                value, expected_type=Parameters.__dataclass_fields__[field].type
+                value,
+                expected_type=Parameters.__dataclass_fields__[field].type,  # pylint: disable=no-member
             )  # type: ignore
         except Exception as e:
             logging.warning(f"Failed to convert value for field `{field}`: {e}")
@@ -180,7 +182,7 @@ class PatientDataModel(Bridge, QAbstractListModel):
     @Property(str, notify=dataChanged)  # type: ignore
     def dob(self) -> str:
         """Qml prop for the patient's name."""
-        _date: Dob = self.patient_props.dob()  # type: ignore
+        _date: Dob = self.patient_props.dob()  # type: ignore # pylint: disable=no-member # gets set dynamically
         return str(_date)
 
     @Property(bool, notify=patientLoaded)  # type: ignore

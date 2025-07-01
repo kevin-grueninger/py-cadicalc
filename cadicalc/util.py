@@ -151,15 +151,14 @@ class RangeValidator(Generic[B], Validator[B]):
 
 def range_validated_field(min_value: B, max_value: B, only_warning: bool = False) -> Field:
     """Return a field with a range validator."""
-    return field(
+    return field(  # pylint: disable=invalid-field-call # but ... i want this as a helper function
         metadata={"validator": (RangeValidator[B](min_value, max_value, only_warning))},  # type: ignore
     )
 
 
 def validated_field(validator: Validator[T]) -> Field:
     """Return a field with a custom validator."""
-    # ? Why is this an error?, field returns a Field object
-    return field(default=None, metadata={"validator": validator})  # type: ignore
+    return field(default=None, metadata={"validator": validator})  # type: ignore # pylint: disable=invalid-field-call # but ... i want this as a helper function
 
 
 def dataclass_field_name(obj, _field: str) -> str:  # noqa: ANN001

@@ -154,7 +154,7 @@ def load_keys() -> dict:
     """Load the static keys from class definitions."""
     from .patient import parameters as p
 
-    param_keys = {k: {} for k in p.Parameters.__dataclass_fields__}
+    param_keys = {k: {} for k in p.Parameters.__dataclass_fields__}  # pylint: disable=no-member # false positive
 
     keys = param_keys
     return keys

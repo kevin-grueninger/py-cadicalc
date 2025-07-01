@@ -197,7 +197,7 @@ class MainBridge(Bridge, QObject):
     @Slot(str, result="QStringList")  # type: ignore
     def search(self, text: str) -> list[str]:
         """Search for clinical keys matching the given text."""
-        keys = [translate_text(f"k_{key}") for key in Parameters.__dataclass_fields__.keys()]
+        keys = [translate_text(f"k_{key}") for key in Parameters.__dataclass_fields__.keys()]  # pylint: disable=no-member # false positive
         matches = util.fuzzy_match(
             text,
             keys,

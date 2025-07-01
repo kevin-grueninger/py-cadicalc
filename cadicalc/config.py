@@ -52,13 +52,14 @@ class Config:
         for key, value in self.__dict__.items():
             if not self._check_type_match(key, value):
                 # Pass the value to the constructor to get the correct type
-                self.__dict__[key] = self.__dataclass_fields__[key].type(value)
+                self.__dict__[key] = self.__dataclass_fields__[key].type(value)  # pylint: disable=no-member # false positive
 
     @staticmethod
     def _check_type_match(key: str, value: Any) -> bool:
         """Check wether the type matches the member definition."""
-        return key in Config.__dataclass_fields__.keys() and isinstance(
-            value, Config.__dataclass_fields__[key].type
+        return (
+            key in Config.__dataclass_fields__.keys()  # pylint: disable=no-member # false positive
+            and isinstance(value, Config.__dataclass_fields__[key].type)  # pylint: disable=no-member # false positive
         )
 
     # pylint: enable=invalid-name

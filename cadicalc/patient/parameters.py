@@ -290,7 +290,7 @@ class Parameters:
         """
         parameters: dict[str, Any] = {}
 
-        for field in Parameters.__dataclass_fields__.values():
+        for field in Parameters.__dataclass_fields__.values():  # pylint: disable=no-member # false positive
             field_name = field.name
             field_type = field.type
             value = toml_data.get(field_name)
@@ -350,7 +350,7 @@ class Parameters:
                 logging.error(error_msg)
                 raise ValueError(error_msg) from e_other
 
-        plist = Parameters.__dataclass_fields__.keys()
+        plist = Parameters.__dataclass_fields__.keys()  # pylint: disable=no-member # false positive
 
         # check all missing fields
         # if they are optional, they will be set to None

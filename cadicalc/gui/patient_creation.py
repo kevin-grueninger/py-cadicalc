@@ -29,6 +29,7 @@ class CreatePatientBridge(Bridge, QObject):
         Args:
             data: A dictionary containing the patient data fields
         """
+        # pylint: disable=no-member # false positive
         logging.debug("Creating new patient")
 
         try:
@@ -98,13 +99,15 @@ class CreatePatientBridge(Bridge, QObject):
     def get_patient_fields(self) -> list:
         """Get the field names of the patient attributes."""
         return [
-            f"k_{field}" for field in Patient.__dataclass_fields__.keys() if field != "parameters"
+            f"k_{field}"
+            for field in Patient.__dataclass_fields__.keys()  # pylint: disable=no-member # false positive
+            if field != "parameters"
         ]
 
     @Slot(result="QStringList")  # type: ignore
     def get_medical_fields(self) -> list:
         """Get the field names of the parameter attributes."""
-        parameter_fields = [f"k_{field}" for field in Parameters.__dataclass_fields__.keys()]
+        parameter_fields = [f"k_{field}" for field in Parameters.__dataclass_fields__.keys()]  # pylint: disable=no-member # false positive
 
         return parameter_fields
 
@@ -135,6 +138,7 @@ class CreatePatientBridge(Bridge, QObject):
 
         This focuses on returning the correct type structure without pre-filling values.
         """
+        # pylint: disable=no-member # false positive
         # First check if it's a patient field
         if field in Patient.__dataclass_fields__ and field != "parameters":
             field_type = Patient.__dataclass_fields__[field].type
@@ -149,7 +153,7 @@ class CreatePatientBridge(Bridge, QObject):
         logging.warning(f"Unrecognized field: {field}")
         return {"value": "", "qt_type": "string"}
 
-    def _create_type_info_from_field_type(self, field: str, field_type) -> dict:
+    def _create_type_info_from_field_type(self, field: str, field_type) -> dict:  # noqa: C901
         """Create appropriate type information structure based on field type.
 
         This focuses on the structure needed for TableRow to select the correct component,
@@ -188,7 +192,7 @@ class CreatePatientBridge(Bridge, QObject):
         if (
             field == "dob"
             or field_type is date
-            or (hasattr(field_type, "__origin__") and field_type.__origin__ is date)
+            or (hasattr(field_type, "__origin__") and field_type.__origin__ is date)  # type: ignore
         ):
             return {"value": {"day": 1, "month": 1, "year": 2000}, "qt_type": "date"}
 
@@ -279,19 +283,19 @@ class CreatePatientBridge(Bridge, QObject):
 
         # Handle basic types
         if field_type is bool or (
-            hasattr(field_type, "__supertype__") and field_type.__supertype__ is bool
+            hasattr(field_type, "__supertype__") and field_type.__supertype__ is bool  # type: ignore
         ):
             return {"value": False, "qt_type": "bool"}
         elif field_type is int or (
-            hasattr(field_type, "__supertype__") and field_type.__supertype__ is int
+            hasattr(field_type, "__supertype__") and field_type.__supertype__ is int  # type: ignore
         ):
             return {"value": 0, "qt_type": "int"}
         elif field_type is float or (
-            hasattr(field_type, "__supertype__") and field_type.__supertype__ is float
+            hasattr(field_type, "__supertype__") and field_type.__supertype__ is float  # type: ignore
         ):
             return {"value": 0.0, "qt_type": "float"}
         elif field_type is str or (
-            hasattr(field_type, "__supertype__") and field_type.__supertype__ is str
+            hasattr(field_type, "__supertype__") and field_type.__supertype__ is str  # type: ignore
         ):
             return {"value": "", "qt_type": "string"}
 

@@ -4,7 +4,7 @@ This module bridges the QML styling system with Python.
 
 import logging
 import os
-from typing import Any, Dict, Optional
+from typing import Any
 
 import tomlkit
 from PySide6.QtCore import QObject, Signal, Slot
@@ -19,14 +19,14 @@ class StyleBridge(QObject):
     stylesChanged = Signal()
     themeChanged = Signal(str)
 
-    def __init__(self, parent: Optional[QObject] = None):
+    def __init__(self, parent: QObject | None = None):
         """Initialize the StyleBridge."""
         super().__init__(parent)
-        self._styles: Dict[str, Any] = {}
+        self._styles: dict[str, Any] = {}
         self._style_path: str = ""
         self._current_theme: str = "light"
 
-    def load_styles(self, path: Optional[str] = None) -> bool:
+    def load_styles(self, path: str | None = None) -> bool:
         """Load styles from a TOML file.
 
         Args:
@@ -59,7 +59,7 @@ class StyleBridge(QObject):
             logger.error(f"Error loading styles from {path}: {e}")
             return False
 
-    @Slot(str, result=bool)
+    @Slot(str, result=bool)  # type: ignore
     def set_theme(self, theme_name):
         """Set the current theme.
 
@@ -104,8 +104,8 @@ class StyleBridge(QObject):
         """
         return self._styles
 
-    @Slot(str, result=str)
-    def get_color(self, name):
+    @Slot(str, result=str)  # type: ignore
+    def get_color(self, name: str):
         """Get a color value by name.
 
         Args:
@@ -120,8 +120,8 @@ class StyleBridge(QObject):
             logger.error(f"Error getting color {name}: {e}")
             return ""
 
-    @Slot(str, result=int)
-    def get_dimension(self, name):
+    @Slot(str, result=int)  # type: ignore
+    def get_dimension(self, name: str):
         """Get a dimension value by name.
 
         Args:
@@ -136,8 +136,8 @@ class StyleBridge(QObject):
             logger.error(f"Error getting dimension {name}: {e}")
             return 0
 
-    @Slot(str, str, result=str)
-    def get_component_property(self, component, property_name):
+    @Slot(str, str, result=str)  # type: ignore
+    def get_component_property(self, component: str, property_name: str):
         """Get a component property value.
 
         Args:
