@@ -159,7 +159,9 @@ class PatientDataModel(Bridge, QAbstractListModel):
         # --- Modular validation using rule-based validators ---
         is_valid = validate_field(field, field_value)
         if not is_valid:
-            return {"isValid": False, "errorMessage": f"Validation failed for field '{field}'."}
+            logging.warning("Validation failed for field `%s` with value `%s`.", field, field_value)
+            # for now we will not reject invalid values
+            # return {"isValid": False, "errorMessage": f"Validation failed for field '{field}'."}
         try:
             self._patient.parameters.__setattr__(field, field_value)  # type: ignore
         except Exception as e:
