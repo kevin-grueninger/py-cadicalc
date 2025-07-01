@@ -13,8 +13,8 @@ from cadicalc.patient.medical_data.demographics import Date, Dob
 from cadicalc.translate import Language
 
 
-class TestEnum(Enum):
-    """Test enum for testing."""
+class SampleEnum(Enum):
+    """Sample enum for testing."""
 
     A = "a"
     B = "b"
@@ -45,7 +45,7 @@ class TestPatientDataModel:
         param_dict = {
             "age": 30,
             "region": Region.Europe,
-            "test_enum": TestEnum.A,
+            "test_enum": SampleEnum.A,
             "test_float": 1.5,
             "test_int": 42,
             "test_str": "test",
