@@ -22,7 +22,7 @@ repos:
       - id: run-pytest
         name: Run pytest
         entry: pytest
-        language: python
+        language: system
         types: [python]
         stages: [pre-commit]
         pass_filenames: false
@@ -45,7 +45,7 @@ repos:
       - id: generate-stubs
         name: Run tools/make_stubs.py
         entry: python tools/make_stubs.py
-        language: python
+        language: system
         pass_filenames: true
         stages: [pre-commit]
         types: [python]
@@ -65,7 +65,7 @@ repos:
       - id: todo
         name: Search for TODOs
         entry: python tools/find_todos.py
-        language: python
+        language: system
         pass_filenames: false
         stages: [pre-commit]
         types: [python]
@@ -76,7 +76,7 @@ repos:
       - id: check-translation-table
         name: Check translation table
         entry: python tools/check_translation_table.py
-        language: python
+        language: system
         pass_filenames: false
         stages: [pre-commit]
         types: [python]

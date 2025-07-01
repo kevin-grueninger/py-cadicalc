@@ -39,7 +39,7 @@ hypothesis = "6.118.8"
 railroad-diagrams = "^3.0.1"
 jinja2 = "^3.1.5"
 pyinstall = "^0.1.4"
-
+pyside6-stubs = "6.7.3.0"
 
 [tool.poetry.scripts]
 cadicalc = "cadicalc.__main__:main"
@@ -85,7 +85,7 @@ include = ["cadicalc"]
 [tool.pylint.MASTER]
 extension-pkg-allow-list = [
     "ujson",
-    "Pyside6",
+    "PySide6",
     "pandas",
     "openpyxl",
     "tomlkit",
@@ -103,4 +103,3 @@ disable = [
     "unsubscriptable-object", # too many false positives with ResourceManager
     "not-context-manager",    # too many false positives with ResourceManager
 ]
-qt_api = "pyside6"
