@@ -1,17 +1,40 @@
-import cadicalc.patient
-import cadicalc.patient.patient as patient
-import cadicalc.patient.util as util
-import tomlkit as toml
-from _typeshed import Incomplete
+import threading
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 from enum import Enum
 from os import PathLike
 from pathlib import Path
-from typing import Literal
+from types import NoneType as NoneType
+from typing import ValuesView
+
+import tomlkit.items
+from _typeshed import Incomplete
+
+from . import config as config
+from . import patient as patient
+from . import resource as resource
+from . import util as util
+from .parsers import rules as rules
+from .parsers.rules import Boolean as Boolean
+from .parsers.rules import Number as Number
+from .score.core import score_from_text as score_from_text
+from .translate import translate_by_key as translate_by_key
+from .validators import register_validator as register_validator
 
 def to_toml_item(value: util.TomlConvertibleType) -> util.TomlType:
     """Convert a value to a toml item."""
+
+class FileFormat(Enum):
+    """Supported file formats."""
+
+    TOML: str
+    XLSX: str
+    @staticmethod
+    def from_str(fmt: str) -> FileFormat | ValueError:
+        """Return the file format from a string."""
+
+def file_formats() -> ValuesView[FileFormat]:
+    """Return a list of supported file formats."""
 
 class XslxData:
     """Class for handling data from an XSLX file."""
@@ -20,9 +43,20 @@ class XslxData:
         """Import data from an XSLX file."""
 
 def save_patient_data(
-    patient: patient.Patient, save_path: PathLike[str], file_format: Literal["toml", "xslx"]
+    patient: patient.Patient, save_path: PathLike[str], file_format: str
 ) -> OSError | None:
     """Save the patiend data to a toml file."""
+
+def toml_to_builtin(
+    value: tomlkit.items.Table
+    | tomlkit.items.Array
+    | tomlkit.items.InlineTable
+    | tomlkit.items.String
+    | tomlkit.items.Integer
+    | tomlkit.items.Float
+    | util.TomlConvertibleType,
+) -> util.TomlConvertibleType:
+    """Recursively convert toml types to dicts and builtin types."""
 
 def import_patient_data(filename: PathLike[str]) -> patient.Patient | OSError | None:
     """Import patient data from a file.
@@ -56,6 +90,9 @@ class ChangePath:
         """Get the file path of the change."""
     def range(self) -> tuple[int, int, int, int] | None:
         """Get the range of the change."""
+
+def save_config(config: config.Config, file_path: str | None) -> None:
+    """Save the config to a file."""
 
 class ChangeType(Enum):
     """Type of change."""
@@ -96,7 +133,7 @@ class SaveFile:
     save_path: Path
     meta_data: MetaData
     config_files: list[ZipPath]
-    patient_data: cadicalc.patient.patient.Patient
+    patient_data: patient.Patient
     resource_files: dict[str, ZipPath]
     data_diff: list[Diff]
     is_loaded: bool = ...
@@ -114,3 +151,28 @@ class SaveFile:
         self, date: datetime | None, name: str | None, change: Change | None
     ) -> Diff | None:
         """Get a diff from the save file."""
+
+def load_rules():
+    """Load the rule file and register rule-based validators."""
+
+def load_rule_text() -> None:
+    """Load the rules as text for displaying."""
+
+def save_csv(
+    data: list[tuple[str, str | int | float | bool | date | datetime | None]]
+    | dict[str, str | int | float | bool | date | datetime | None],
+    filename: str,
+    delimiter: str = ",",
+) -> None:
+    """Save data to a CSV file."""
+
+def load_external_scores() -> None:
+    """Load all score algorithms from resources/data/scores and store them in the resource manager.
+
+    This function scans the scores directory for rule files, parses each file using
+    score_from_text, and stores the parsed scores in the resource manager for use
+    throughout the application. Includes defensive error handling for malformed files.
+    """
+
+def load_external_scores_background(max_workers: int = 4) -> threading.Thread:
+    """Load all score algorithms in a background thread, using parallel loading."""

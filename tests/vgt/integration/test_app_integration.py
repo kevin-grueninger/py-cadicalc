@@ -62,9 +62,9 @@ def test_navigation_patient_info_to_clinical_data(
 
     # Check if the button is actually clickable
     assert button_clinical_data.property("enabled") is not False, "Clinical data button is disabled"
-    assert (
-        button_clinical_data.property("visible") is not False
-    ), "Clinical data button is not visible"
+    assert button_clinical_data.property("visible") is not False, (
+        "Clinical data button is not visible"
+    )
 
     # Check current source before clicking
     current_source_before = get_source_string(patient_loader)
@@ -114,9 +114,9 @@ def test_navigation_patient_info_to_clinical_data(
     # Give the TableModel time to load the data
     qtbot.waitUntil(check_table_model_has_data, timeout=100)
     # Verify the TableModel actually loaded data
-    assert (
-        table_model.hasData()
-    ), "TableModel should have data after navigation to clinical data view"
+    assert table_model.hasData(), (
+        "TableModel should have data after navigation to clinical data view"
+    )
     print(f"TableModel loaded {table_model.rowCount()} rows of data")
 
     # Verify that the patient data model is still loaded after navigation

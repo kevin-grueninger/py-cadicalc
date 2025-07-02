@@ -71,7 +71,7 @@ class TestDeferredLoading:
 
         # Time the add operation
         start_time = time.time()
-        rm.add_deferred("slow_resource", slow_loader)
+        rm.add_deferred("slow_resource", slow_loader)  # type: ignore
         add_time = time.time() - start_time
 
         # Adding should be very fast (not blocked by loader)

@@ -1,6 +1,8 @@
-import cadicalc.resource as resource
 from _typeshed import Incomplete
-from enum import Enum
+from aenum import Enum
+
+from . import resource as resource
+from . import util as util
 
 CountryName: Incomplete
 CountryCode: Incomplete
@@ -19,6 +21,19 @@ class Region(Enum):
 
     This type gets generated from the countries.json file in the next part.
     """
+    @staticmethod
+    def get_region(region: Country) -> Region | None:
+        """Return the region from country name."""
+    @staticmethod
+    def from_country_code(country_code: CountryCode) -> Region | None:
+        """Return the region from a country code."""
+    def as_toml(self) -> str:
+        """Return the region as a string for toml serialization."""
+    def as_value_list(self) -> list[str]:
+        """Return the region as a list for toml serialization."""
+    @staticmethod
+    def from_toml(value: str) -> Region:
+        """Return the region from a string."""
 
 class Country(Enum):
     """Country according to https://unstats.un.org/unsd/methodology/m49/overview/.
@@ -57,12 +72,11 @@ def country_to_subregion(country: CountryName) -> SubregionName:
     """Convert a country name to its corresponding subregion name."""
 
 doc: Incomplete
-rm: resource.ResourceManager
+rm: Incomplete
 regions: Incomplete
 countries: Incomplete
 subregions: Incomplete
 country_to_region: Incomplete
 country_to_continent: Incomplete
 country_to_subregion: Incomplete
-SubregionNames: Incomplete
-RegionNames: Incomplete
+enum_name: Incomplete

@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# flake8: noqa: T001
 """Check translation keys usage.
 
 This script searches whether all translation keys in the code
