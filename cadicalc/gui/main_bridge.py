@@ -1,4 +1,4 @@
-"""Main and Topbar bridges for the GUI.
+"""Main and Topbar bridges.
 
 This module contains the MainBridge and TopbarBridge classes that handle the
 main window and top bar functionality.
@@ -19,14 +19,9 @@ from .core import Bridge
 class MainBridge(Bridge, QObject):
     """The main window of the program."""
 
-    @Slot()
-    def open_file_dialog(self) -> None:
-        """Open the file dialog."""
-        logging.debug("Open file dialog")
-
     @Slot(QUrl)  # type: ignore
-    def save_file(self, url: QUrl) -> bool:  # TODO return error type instead of bool
-        """Save the file or open the save dialog."""
+    def save_file(self, url: QUrl) -> bool:
+        """Save the current patient data to a file."""
         filename = url.toLocalFile()
         logging.debug("Saving to file `%s`", filename)
         if not filename:
@@ -39,11 +34,28 @@ class MainBridge(Bridge, QObject):
             logging.warning("No patient data to save.")
             return False
 
-        file_format = (Path(filename).suffix)[1:]
         if isinstance(_patient, Patient):
-            file.save_patient_data(_patient, Path(filename), file_format)
+            # Use the global SaveFileManager for better change tracking
+            save_manager = file.get_save_file_manager()
+
+            # Set config data if available
+            config_resource = resource.ResourceManager.instance().get("data/config")
+            if config_resource is not None:
+                save_manager.set_config_data(config_resource)
+
+            # Save using the new system (defaults to SaveFile format)
+            result = save_manager.save_to_file(_patient, Path(filename))
+
+            if result is not None:
+                logging.error("Failed to save patient data: %s", result)
+                return False
 
         return True
+
+    @Slot()
+    def open_file_dialog(self) -> None:
+        """Open the file dialog."""
+        logging.debug("Open file dialog")
 
     @Slot(QUrl)  # type: ignore
     def load_file(self, url: QUrl) -> None:
@@ -53,13 +65,18 @@ class MainBridge(Bridge, QObject):
         if not filename:
             logging.debug("No file selected.")
             return
-        patient = file.import_patient_data(Path(filename))
+
+        # Use the global SaveFileManager for better state tracking
+        save_manager = file.get_save_file_manager()
+        patient = save_manager.load_from_file(Path(filename))
+
         if patient is None:
             logging.warning("Failed to load patient data.")
             return
         if isinstance(patient, OSError):
             logging.error("Failed to load patient data: %s", patient)
             return
+
         resource.ResourceManager.instance().add_resource("data/patient", resource.Resource(patient))
         patient_data_model: object | None = resource.ResourceManager.instance()[
             "data/patientDataModel"

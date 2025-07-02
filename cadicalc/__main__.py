@@ -14,7 +14,7 @@ import tomlkit
 import tomlkit.exceptions
 import ujson
 
-from . import file, graph, gui, resource, util
+from . import file, gui, resource, util
 from .app import App, create_gui_bridges
 from .config import Config, Language, LoggingLevel, locate_config, read_config
 from .translate import translate_by_key
@@ -30,7 +30,6 @@ def run_cadicalc() -> None:
         app.bridge("patientDataModel").load_patient(patient)  # type: ignore
 
     app.register_qml_types(gui.ScoreBridge, "Score")
-    app.register_qml_types(graph.BarGraphItem, "BarGraph")
 
     if not app.engine.rootObjects():
         sys.exit(-1)
@@ -179,7 +178,10 @@ def main() -> None:
         handler.setFormatter(formatter)
 
     if args.patient_file:
-        patient = file.import_patient_data(args.patient_file)
+        # Use the SaveFileManager for better file handling and change tracking
+        save_manager = file.get_save_file_manager()
+        patient = save_manager.load_from_file(args.patient_file)
+
         if patient is None:
             logging.warning(translate_by_key("m_failed_load_patient"))
             return

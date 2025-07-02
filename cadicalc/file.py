@@ -11,9 +11,9 @@ from enum import Enum
 from os import PathLike
 from pathlib import Path
 from types import NoneType
-from typing import NewType, Optional, ValuesView
+from typing import Any, NewType, Optional, ValuesView
 
-import tomlkit as toml
+import tomlkit
 import tomlkit.items
 import ujson as json
 
@@ -28,7 +28,7 @@ from .validators import register_validator
 def to_toml_item(value: util.TomlConvertibleType) -> util.TomlType:
     """Convert a value to a toml item."""
     if isinstance(value, util.TomlConvertibleType):
-        return toml.item(value)
+        return tomlkit.item(value)
 
 
 class FileFormat(Enum):
@@ -63,11 +63,43 @@ def save_patient_data(
     patient: patient.Patient,
     save_path: PathLike[str],
     file_format: str,
+    use_new_format: bool = True,  # Default to new format
+    config_data: config.Config | None = None,
+    resource_files: dict[str, PathLike[str]] | None = None,
+    previous_save_file: "SaveFile | None" = None,
 ) -> OSError | None:
-    """Save the patiend data to a toml file."""
+    """Save the patient data to a file.
+
+    Args:
+        patient: Patient data to save
+        save_path: Path where to save the file
+        file_format: Format to save in ('toml', 'xlsx', 'zip')
+        use_new_format: Whether to use the new SaveFile format (default: True)
+        config_data: Optional config data to include in SaveFile
+        resource_files: Optional resource files to include in SaveFile
+        previous_save_file: Previous SaveFile for change tracking
+    """
     logging.info(translate_by_key("m_saving_patient_data").format(path=save_path))
 
+    # Auto-detect format based on extension and default to new format
+    path_obj = Path(save_path)
+
+    # Use new format by default, or if explicitly requested, or if ZIP extension
+    if use_new_format or file_format == "zip" or path_obj.suffix.lower() == ".zip":
+        # If user specified a non-zip extension but wants new format, use .zip
+        if use_new_format and path_obj.suffix.lower() not in [".zip"]:
+            save_path = path_obj.with_suffix(".zip")
+            logging.info("Using new SaveFile format, changing extension to .zip: %s", save_path)
+
+        return save_patient_data_advanced(
+            patient, save_path, config_data, resource_files, previous_save_file
+        )
+
+    # Legacy format handling (only when explicitly requested)
     if file_format == "toml":
+        logging.warning(
+            "Using legacy TOML format. Consider migrating to new SaveFile format (.zip)"
+        )
         with open(save_path, "w") as file:
             doc = patient.as_toml()
             file.write(doc.as_string())
@@ -118,7 +150,7 @@ def import_patient_data(filename: PathLike[str]) -> patient.Patient | OSError | 
     """Import patient data from a file.
 
     Delegates to the appropriate import function based on the file extension
-    or type.
+    or type. Supports both legacy formats (.toml, .xlsx) and new SaveFile format (.zip).
     """
     logging.info(translate_by_key("m_loading_patient_data").format(path=filename))
     path = Path(filename)
@@ -127,28 +159,35 @@ def import_patient_data(filename: PathLike[str]) -> patient.Patient | OSError | 
         return None
 
     try:
-        match path.suffix:
+        match path.suffix.lower():
             case ".toml":
+                # Legacy TOML format
                 with open(filename, "r") as file:
-                    doc = toml.loads(file.read())
-
+                    doc = tomlkit.loads(file.read())
                     doc = toml_to_builtin(doc)
-
                     return patient.Patient.from_toml(toml_data=doc)  # type: ignore
-            case ".xslx":
+
+            case ".zip":
+                # New SaveFile format
+                return import_patient_data_advanced(filename)
+
+            case ".xlsx":
                 msg = translate_by_key("m_xlsx_not_supported")
                 logging.error(msg)
-                raise NotImplementedError(msg)  # TODO implement XSLX loading
+                raise NotImplementedError(msg)  # TODO implement XLSX loading
+
             case _:
                 msg = translate_by_key("m_unsupported_format").format(format=path.suffix)
                 logging.error(msg)
                 return None
+
     except OSError as e:
         logging.error(translate_by_key("m_error_reading_file").format(path=filename))
         return e
-    except Exception as _e:
+    except Exception as e:
         logging.error(translate_by_key("m_error_parsing_file").format(path=filename))
-        # TODO: add more specific error handling
+        logging.error("Error details: %s", str(e))
+        return OSError(f"Failed to parse file: {e}")
 
 
 # Save-file format:
@@ -166,27 +205,25 @@ ChangeUri = NewType("ChangeUri", str)
 ZIP_PATH_ALLOWD_CHARS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_./"
 
 
-@dataclass
 class ZipPath(str):
     """Path to a file in a zip archive."""
 
-    path: str
-
     def __new__(cls, path: str) -> "ZipPath":
         """Create a new instance of ZipPath."""
-        instance = str.__new__(cls, path.replace("\\", "/"))
-        return instance
+        # First convert backslashes to forward slashes
+        normalized_path = path.replace("\\", "/")
 
-    def __post_init__(self):
-        invalid_chars = set(self.path) - set(ZIP_PATH_ALLOWD_CHARS)
+        # Check for invalid characters after conversion
+        invalid_chars = set(normalized_path) - set(ZIP_PATH_ALLOWD_CHARS)
         if invalid_chars:
             raise ValueError(f"Invalid characters in path: {''.join(invalid_chars)}")
 
-    def __str__(self) -> str:
-        return self.path
+        # Create the instance
+        instance = str.__new__(cls, normalized_path)
+        return instance
 
     def __repr__(self) -> str:
-        return f"ZipPath({self.path})"
+        return f"ZipPath({self!s})"
 
 
 class ChangePath:
@@ -263,6 +300,14 @@ class Change:
     type: ChangeType
     path: ChangePath | None
 
+    def to_dict(self) -> dict[str, Any]:
+        """Convert to JSON-serializable dictionary."""
+        return {
+            "date": self.date.isoformat(),
+            "type": self.type.value,
+            "path": str(self.path) if self.path else None,
+        }
+
 
 @dataclass
 class Diff:
@@ -271,6 +316,19 @@ class Diff:
     date: datetime
     changes: list[Change]
     data: dict[str, util.TomlType]
+
+    def to_dict(self) -> dict[str, Any]:
+        """Convert to JSON-serializable dictionary."""
+        from . import util
+
+        # Convert data to JSON-serializable format using utility function
+        serializable_data = util.convert_to_json_serializable(self.data)
+
+        return {
+            "date": self.date.isoformat(),
+            "changes": [change.to_dict() for change in self.changes],
+            "data": serializable_data,
+        }
 
 
 @dataclass
@@ -283,33 +341,32 @@ class MetaData:
     change_history: Optional[list[Diff]]
 
 
-@dataclass
 class SaveFile:
     """Class for handling save files."""
-
-    save_path: Path  # Path to the save file, zip format
-    meta_data: MetaData
-    config_files: list[ZipPath]
-    patient_data: patient.Patient
-    resource_files: dict[str, ZipPath]
-    data_diff: list[Diff]
-    is_loaded: bool = False
 
     def __init__(self, save_path: PathLike[str]):
         """Initialize the save file."""
         self.save_path = Path(save_path)
+        self.meta_data: MetaData | None = None
+        self.config_files: list[ZipPath] = []
+        self.config_data: config.Config | None = None
+        self.patient_data: patient.Patient | None = None
+        self.resource_files: dict[str, ZipPath] = {}
+        self.data_diff: list[Diff] = []
+        self.is_loaded: bool = False
 
     def _list_files(self, archive: zipfile.ZipFile | None = None) -> list[ZipPath]:
         """List all files in the save file."""
-        archive = archive or zipfile.ZipFile(self.save_path, "r")
-        with archive as zf:
-            return [ZipPath(n) for n in zf.namelist()]
+        if archive is not None:
+            return [ZipPath(n) for n in archive.namelist()]
+        else:
+            with zipfile.ZipFile(self.save_path, "r") as zf:
+                return [ZipPath(n) for n in zf.namelist()]
 
     def _load_meta_data(self, archive: zipfile.ZipFile | None = None) -> None:
         """Load the meta data from the save file."""
-        archive = archive or zipfile.ZipFile(self.save_path, "r")
-        with archive as zf:
-            with zf.open("meta.json") as f:
+        if archive is not None:
+            with archive.open("meta.json") as f:
                 doc = json.load(f)
                 self.meta_data = MetaData(
                     version=doc["version"],
@@ -317,40 +374,65 @@ class SaveFile:
                     creation_date=datetime.fromisoformat(doc["creation_date"]),
                     change_history=doc.get("change_history"),
                 )
+        else:
+            with zipfile.ZipFile(self.save_path, "r") as zf:
+                with zf.open("meta.json") as f:
+                    doc = json.load(f)
+                    self.meta_data = MetaData(
+                        version=doc["version"],
+                        last_updated=datetime.fromisoformat(doc["last_updated"]),
+                        creation_date=datetime.fromisoformat(doc["creation_date"]),
+                        change_history=doc.get("change_history"),
+                    )
 
     def save(self) -> OSError | None:
         """Save the save file."""
         from . import __version__
 
+        if self.patient_data is None:
+            return OSError("No patient data to save")
+
         logging.info("Saving save file to `%s`.", self.save_path)
 
-        with zipfile.ZipFile(self.save_path, "w") as zf:
-            # save meta data
-            with zf.open("meta.json", "w") as f:
-                doc = {
-                    "version": __version__,
-                    "last_updated": datetime.now().isoformat(),
-                    "creation_date": datetime.now().isoformat(),
-                    "change_history": self.data_diff,
-                }
-                f.write(json.dumps(doc).encode("utf-8"))
+        try:
+            with zipfile.ZipFile(self.save_path, "w") as zf:
+                # save meta data
+                with zf.open("meta.json", "w") as f:
+                    doc = {
+                        "version": __version__,
+                        "last_updated": datetime.now().isoformat(),
+                        "creation_date": datetime.now().isoformat(),
+                        "change_history": [diff.to_dict() for diff in self.data_diff],
+                    }
+                    f.write(json.dumps(doc).encode("utf-8"))
 
-            # save config files
-            for file in self.config_files:
-                zf.write(file, file)
+                # save config files
+                for file in self.config_files:
+                    if Path(file).exists():
+                        zf.write(file, file)
 
-            # save patient data
-            with zf.open("patient.toml", "w") as f:
-                doc = self.patient_data.as_toml()
-                f.write(doc.as_string().encode("utf-8"))
+                # save config data
+                if self.config_data is not None:
+                    with zf.open("config.toml", "w") as f:
+                        config_toml = self.config_data.to_toml()
+                        f.write(config_toml.encode("utf-8"))
 
-            # save resource files
-            for name, file in self.resource_files.items():
-                with zf.open(file, "w") as f:
-                    with open(name, "r") as src:
-                        f.write(src.read().encode("utf-8"))
+                # save patient data
+                with zf.open("patient.toml", "w") as f:
+                    doc = self.patient_data.as_toml()
+                    f.write(doc.as_string().encode("utf-8"))
 
-    def _load_config_files(self, file_list: list[ZipPath] | None = None) -> None:
+                # save resource files
+                for archive_path, file_path in self.resource_files.items():
+                    if Path(file_path).exists():
+                        zf.write(file_path, archive_path)
+
+            return None
+        except Exception as e:
+            logging.error("Failed to save SaveFile: %s", e)
+            return OSError(f"Failed to save SaveFile: {e}")
+
+    def _load_config_files(self, file_list: list[ZipPath] | None) -> None:
         """Load the config files from the save file."""
         self.config_files = []
         file_list = file_list or self._list_files()
@@ -360,11 +442,15 @@ class SaveFile:
 
     def _load_patient_data(self, archive: zipfile.ZipFile | None = None) -> None:
         """Load the patient data from the save file."""
-        archive = archive or zipfile.ZipFile(self.save_path, "r")
-        with archive as zf:
-            with zf.open("patient.toml") as f:
-                doc = toml.parse(f.read())
+        if archive is not None:
+            with archive.open("patient.toml") as f:
+                doc = tomlkit.parse(f.read())
                 self.patient_data = patient.Patient.from_toml(doc)
+        else:
+            with zipfile.ZipFile(self.save_path, "r") as zf:
+                with zf.open("patient.toml") as f:
+                    doc = tomlkit.parse(f.read())
+                    self.patient_data = patient.Patient.from_toml(doc)
 
     def _load_resource_files(self, file_list: list[ZipPath] | None = None) -> None:
         """Load the resource files from the save file."""
@@ -381,14 +467,19 @@ class SaveFile:
             logging.error("Save file `%s` not found.", self.save_path)
             return OSError(f"Save file `{self.save_path}` not found.")
 
-        archive = zipfile.ZipFile(self.save_path, "r")
-        files = self._list_files()
-        self._load_meta_data(archive)
-        self._load_patient_data(archive)
-        self._load_config_files(files)
-        self._load_resource_files(files)
+        try:
+            with zipfile.ZipFile(self.save_path, "r") as archive:
+                files = self._list_files(archive)
+                self._load_meta_data(archive)
+                self._load_patient_data(archive)
+                self._load_config_files(files)
+                self._load_resource_files(files)
 
-        self.is_loaded = True
+            self.is_loaded = True
+            return None
+        except Exception as e:
+            logging.error("Failed to load SaveFile: %s", e)
+            return OSError(f"Failed to load SaveFile: {e}")
 
     def close(self) -> None:
         """Close the save file, clearing all data."""
@@ -436,6 +527,213 @@ class SaveFile:
         for diff in self.data_diff:
             if change in diff.changes:
                 return diff
+        return None
+
+
+def save_patient_data_advanced(
+    patient: patient.Patient,
+    save_path: PathLike[str],
+    config_data: config.Config | None = None,
+    resource_files: dict[str, PathLike[str]] | None = None,
+    previous_save_file: "SaveFile | None" = None,
+) -> OSError | None:
+    """Save patient data using the advanced SaveFile format.
+
+    Args:
+        patient: Patient data to save
+        save_path: Path where to save the file (.zip extension recommended)
+        config_data: Optional config data to include
+        resource_files: Optional resource files to include
+        previous_save_file: Previous SaveFile for change tracking
+    """
+    from . import __version__
+
+    try:
+        # Create a new SaveFile instance
+        save_file = SaveFile(save_path)
+
+        # Set up the SaveFile with current data
+        save_file.patient_data = patient
+        save_file.config_files = []
+        save_file.resource_files = resource_files or {}
+        save_file.data_diff = []
+        save_file.config_data = config_data
+
+        # Create metadata
+        now = datetime.now()
+        save_file.meta_data = MetaData(
+            version=__version__, last_updated=now, creation_date=now, change_history=None
+        )
+
+        # If we have a previous save file, calculate and store the diff
+        if previous_save_file is not None and previous_save_file.is_loaded:
+            diff = calculate_patient_diff(previous_save_file.patient_data, patient)
+            if diff is not None:
+                save_file.add_diff(diff)
+
+        # Save the file
+        return save_file.save()
+
+    except Exception as e:
+        logging.error("Failed to save patient data in advanced format: %s", e)
+        return OSError(f"Failed to save patient data: {e}")
+
+
+def import_patient_data_advanced(filename: PathLike[str]) -> patient.Patient | OSError | None:
+    """Import patient data from a SaveFile (.zip format).
+
+    Args:
+        filename: Path to the SaveFile (.zip)
+
+    Returns:
+        Patient object, OSError if failed, or None if file not found
+    """
+    try:
+        save_file = SaveFile(filename)
+        load_error = save_file.load()
+
+        if load_error is not None:
+            return load_error
+
+        if not save_file.is_loaded:
+            return OSError("Failed to load SaveFile")
+
+        return save_file.patient_data
+
+    except Exception as e:
+        logging.error("Failed to import patient data from SaveFile: %s", e)
+        return OSError(f"Failed to import SaveFile: {e}")
+
+
+def convert_legacy_to_savefile(
+    legacy_file: PathLike[str], output_file: PathLike[str], config_data: config.Config | None = None
+) -> OSError | None:
+    """Convert a legacy patient file (.toml) to the new SaveFile format (.zip).
+
+    Args:
+        legacy_file: Path to the legacy .toml file
+        output_file: Path for the new .zip SaveFile
+        config_data: Optional config data to include
+
+    Returns:
+        None if successful, OSError if failed
+    """
+    # Load patient data from legacy format
+    patient_data = import_patient_data(legacy_file)
+
+    if patient_data is None:
+        return OSError("Failed to load legacy patient file")
+    if isinstance(patient_data, OSError):
+        return patient_data
+
+    # Save in new format
+    return save_patient_data_advanced(patient_data, output_file, config_data=config_data)
+
+
+def detect_file_format(filename: PathLike[str]) -> str:
+    """Detect the file format based on extension and content.
+
+    Args:
+        filename: Path to the file
+
+    Returns:
+        File format string: 'toml', 'zip', 'xlsx', or 'unknown'
+    """
+    path = Path(filename)
+
+    if not path.exists():
+        return "unknown"
+
+    extension = path.suffix.lower()
+
+    if extension == ".toml":
+        return "toml"
+    elif extension == ".zip":
+        # Check if it's a valid SaveFile by looking for meta.json
+        try:
+            with zipfile.ZipFile(path, "r") as zf:
+                if "meta.json" in zf.namelist():
+                    return "zip"
+                else:
+                    return "unknown"
+        except (zipfile.BadZipFile, OSError):
+            return "unknown"
+    elif extension in [".xlsx", ".xls"]:
+        return "xlsx"
+    else:
+        return "unknown"
+
+
+def calculate_patient_diff(
+    old_patient: patient.Patient, new_patient: patient.Patient
+) -> Diff | None:
+    """Calculate the difference between two patient objects.
+
+    Args:
+        old_patient: Previous patient data
+        new_patient: Current patient data
+
+    Returns:
+        Diff object containing the changes, or None if no changes detected
+    """
+    try:
+        # Convert both patients to dictionaries for comparison
+        old_dict = util.object_to_dict(old_patient)
+        new_dict = util.object_to_dict(new_patient)
+
+        if old_dict is None or new_dict is None:
+            return None
+
+        # Find changes between the dictionaries
+        changes = []
+        now = datetime.now()
+
+        # Simple approach: compare flattened dictionaries
+        old_flat_list = util.flatten_preserve_keys(old_dict) if isinstance(old_dict, dict) else []
+        new_flat_list = util.flatten_preserve_keys(new_dict) if isinstance(new_dict, dict) else []
+
+        # Convert to dictionaries for easier comparison
+        old_flat = dict(old_flat_list) if old_flat_list else {}
+        new_flat = dict(new_flat_list) if new_flat_list else {}
+
+        # Find added keys
+        for key in new_flat:
+            if key not in old_flat:
+                changes.append(
+                    Change(
+                        date=now, type=ChangeType.ADD, path=ChangePath(Path(f"patient.toml/{key}"))
+                    )
+                )
+
+        # Find removed keys
+        for key in old_flat:
+            if key not in new_flat:
+                changes.append(
+                    Change(
+                        date=now,
+                        type=ChangeType.REMOVE,
+                        path=ChangePath(Path(f"patient.toml/{key}")),
+                    )
+                )
+
+        # Find updated keys
+        for key in old_flat:
+            if key in new_flat and old_flat[key] != new_flat[key]:
+                changes.append(
+                    Change(
+                        date=now,
+                        type=ChangeType.UPDATE,
+                        path=ChangePath(Path(f"patient.toml/{key}")),
+                    )
+                )
+
+        if not changes:
+            return None
+
+        return Diff(date=now, changes=changes, data=new_flat)
+
+    except Exception as e:
+        logging.error("Failed to calculate patient diff: %s", e)
         return None
 
 
@@ -786,3 +1084,248 @@ def load_external_scores_background(max_workers: int = 4) -> threading.Thread:
     thread = threading.Thread(target=_background_task, name="ScoreLoaderThread", daemon=True)
     thread.start()
     return thread
+
+
+class SaveFileManager:
+    """Manages SaveFile instances and tracks changes for diff generation."""
+
+    def __init__(self):
+        """Initialize the SaveFile manager."""
+        self.current_save_file: SaveFile | None = None
+        self.current_patient: patient.Patient | None = None
+        self.last_save_path: Path | None = None
+        self.config_data: config.Config | None = None
+        self.resource_files: dict[str, PathLike[str]] = {}
+
+    def load_from_file(self, file_path: PathLike[str]) -> patient.Patient | OSError | None:
+        """Load a patient from file and track the SaveFile state.
+
+        Args:
+            file_path: Path to the file to load
+
+        Returns:
+            Patient data if successful, OSError if failed, None if not found
+        """
+        patient_data = import_patient_data(file_path)
+
+        if isinstance(patient_data, patient.Patient):
+            self.current_patient = patient_data
+            self.last_save_path = Path(file_path)
+
+            # If it's a SaveFile format, track the SaveFile instance
+            if detect_file_format(file_path) == "zip":
+                try:
+                    save_file = SaveFile(file_path)
+                    load_error = save_file.load()
+                    if load_error is None:
+                        self.current_save_file = save_file
+                except Exception as e:
+                    logging.warning("Could not load SaveFile for tracking: %s", e)
+                    self.current_save_file = None
+            else:
+                self.current_save_file = None
+
+        return patient_data
+
+    def save_to_file(
+        self,
+        patient_data: patient.Patient,
+        file_path: PathLike[str],
+        file_format: str | None = None,
+        force_legacy: bool = False,
+    ) -> OSError | None:
+        """Save patient data with change tracking.
+
+        Args:
+            patient_data: Patient data to save
+            file_path: Path where to save
+            file_format: File format ('toml', 'zip', or auto-detect)
+            force_legacy: Force use of legacy format
+
+        Returns:
+            None if successful, OSError if failed
+        """
+        path_obj = Path(file_path)
+
+        # Auto-detect format if not specified
+        if file_format is None:
+            if path_obj.suffix.lower() == ".toml":
+                file_format = "toml"
+            elif path_obj.suffix.lower() == ".zip":
+                file_format = "zip"
+            else:
+                file_format = "zip"  # Default to new format
+
+        # Use new format unless legacy is forced
+        use_new_format = not force_legacy and file_format != "toml"
+
+        try:
+            # Save using the appropriate method
+            result = save_patient_data(
+                patient_data,
+                file_path,
+                file_format,
+                use_new_format=use_new_format,
+                config_data=self.config_data,
+                resource_files=self.resource_files,
+                previous_save_file=self.current_save_file,
+            )
+
+            # Update tracking state if save was successful
+            if result is None:
+                self.current_patient = patient_data
+                self.last_save_path = path_obj
+
+                # Update SaveFile tracking for new format
+                if use_new_format:
+                    try:
+                        new_save_file = SaveFile(file_path)
+                        load_error = new_save_file.load()
+                        if load_error is None:
+                            self.current_save_file = new_save_file
+                    except Exception as e:
+                        logging.warning("Could not load new SaveFile for tracking: %s", e)
+
+            return result
+
+        except Exception as e:
+            logging.error("Failed to save patient data: %s", e)
+            return OSError(f"Save failed: {e}")
+
+    def set_config_data(self, config_data: config.Config) -> None:
+        """Set the config data to include in SaveFiles."""
+        self.config_data = config_data
+
+    def add_resource_file(self, name: str, file_path: PathLike[str]) -> None:
+        """Add a resource file to include in SaveFiles."""
+        self.resource_files[name] = file_path
+
+    def clear_state(self) -> None:
+        """Clear the current state."""
+        self.current_save_file = None
+        self.current_patient = None
+        self.last_save_path = None
+        self.resource_files.clear()
+
+    def has_changes(self, new_patient: patient.Patient) -> bool:
+        """Check if there are changes compared to the current patient.
+
+        Args:
+            new_patient: Patient data to compare
+
+        Returns:
+            True if there are changes, False otherwise
+        """
+        if self.current_patient is None:
+            return True
+
+        try:
+            diff = calculate_patient_diff(self.current_patient, new_patient)
+            return diff is not None and len(diff.changes) > 0
+        except Exception:
+            return True  # Assume changes if comparison fails
+
+    def get_change_summary(self, new_patient: patient.Patient) -> str:
+        """Get a human-readable summary of changes.
+
+        Args:
+            new_patient: Patient data to compare against current state
+
+        Returns:
+            String summary of changes
+        """
+        if self.current_patient is None:
+            return "New patient data (no previous state to compare)"
+
+        try:
+            diff = calculate_patient_diff(self.current_patient, new_patient)
+            if diff is None or not diff.changes:
+                return "No changes detected"
+
+            summary_lines = [f"Found {len(diff.changes)} changes:"]
+
+            for change in diff.changes[:10]:  # Limit to first 10 changes for readability
+                change_type = change.type.value.upper()
+                path = change.path.file().name if change.path else "unknown"
+                summary_lines.append(f"  - {change_type}: {path}")
+
+            if len(diff.changes) > 10:
+                summary_lines.append(f"  ... and {len(diff.changes) - 10} more changes")
+
+            return "\n".join(summary_lines)
+
+        except Exception as e:
+            return f"Could not analyze changes: {e}"
+
+
+# Global SaveFile manager instance
+_save_file_manager = SaveFileManager()
+
+
+def get_save_file_manager() -> SaveFileManager:
+    """Get the global SaveFile manager instance."""
+    return _save_file_manager
+
+
+# Convenience functions for easy transition to new file system
+
+
+def save_patient_data_simple(
+    patient_data: patient.Patient, file_path: PathLike[str], use_legacy: bool = False
+) -> OSError | None:
+    """Simplified save function that uses the new SaveFile system by default.
+
+    Args:
+        patient_data: Patient data to save
+        file_path: Path where to save the file
+        use_legacy: If True, forces legacy TOML format
+
+    Returns:
+        None if successful, OSError if failed
+    """
+    save_manager = get_save_file_manager()
+    return save_manager.save_to_file(patient_data, file_path, force_legacy=use_legacy)
+
+
+def load_patient_data_simple(file_path: PathLike[str]) -> patient.Patient | OSError | None:
+    """Simplified load function that handles both formats and tracks state.
+
+    Args:
+        file_path: Path to the patient file
+
+    Returns:
+        Patient data if successful, OSError if failed, None if not found
+    """
+    save_manager = get_save_file_manager()
+    return save_manager.load_from_file(file_path)
+
+
+def migrate_legacy_file(
+    legacy_path: PathLike[str], new_path: PathLike[str] | None = None
+) -> OSError | None:
+    """Migrate a legacy patient file to the new SaveFile format.
+
+    Args:
+        legacy_path: Path to the legacy file (.toml)
+        new_path: Path for the new file (.zip). If None, replaces extension
+
+    Returns:
+        None if successful, OSError if failed
+    """
+    if new_path is None:
+        new_path = Path(legacy_path).with_suffix(".zip")
+
+    return convert_legacy_to_savefile(legacy_path, new_path)
+
+
+def check_file_needs_migration(file_path: PathLike[str]) -> bool:
+    """Check if a file is in legacy format and should be migrated.
+
+    Args:
+        file_path: Path to check
+
+    Returns:
+        True if file is legacy format and should be migrated
+    """
+    format_type = detect_file_format(file_path)
+    return format_type == "toml"

@@ -153,9 +153,9 @@ class Score:
         """Evaluate the score with the given context."""
         # convert context values to Parser-compatible types
         for key, value in context.items():
-            assert isinstance(
-                value, (int, float)
-            ), f"Expected int or float for {key}, got {type(value)}"
+            assert isinstance(value, (int, float)), (
+                f"Expected int or float for {key}, got {type(value)}"
+            )
             try:
                 context[key] = create_number_or_boolean(value)
             except ValueError:

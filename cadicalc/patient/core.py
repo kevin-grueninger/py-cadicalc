@@ -99,8 +99,12 @@ class Patient:
         Raises:
             ValueError: If the TOML data is invalid.
         """
-        name = toml_data.pop("name")
-        param = Parameters.from_toml(toml_data)
+        # Make a copy to avoid modifying the original
+        data = toml_data.copy()
+        name = data.pop("name")
+        # Pass only the parameters section to Parameters.from_toml
+        param_data = data.get("parameters", data)  # Support both nested and flat formats
+        param = Parameters.from_toml(param_data)
         if isinstance(param, ValueError):
             raise param
         return Patient(name=name, parameters=param)

@@ -166,7 +166,8 @@ class Parameters:
             # 1. Handle Optional wrapper:
             optional_inner_type = util.get_optional_type(field_type)
             if optional_inner_type is not None:
-                if value is None or value == "Unknown":  # "Unknown" is a convention
+                if value is None or value in ("Unknown", "None"):
+                    # Handle serialized None values
                     parameters[field_name] = None
                 else:
                     # Recursively parse the inner type.

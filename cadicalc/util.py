@@ -968,6 +968,35 @@ def object_to_dict(obj: Any) -> "dict | str | int | float | bool | date | dateti
     return {}
 
 
+def convert_to_json_serializable(obj: object) -> object:
+    """Convert an object to a JSON-serializable format.
+
+    Args:
+        obj: The object to convert
+
+    Returns:
+        A JSON-serializable version of the object
+    """
+    from datetime import date, datetime
+
+    from .patient.medical_data.demographics import Date as CustomDate
+
+    if isinstance(obj, dict):
+        return {key: convert_to_json_serializable(value) for key, value in obj.items()}
+    elif isinstance(obj, list):
+        return [convert_to_json_serializable(item) for item in obj]
+    elif isinstance(obj, (datetime, date)):
+        return obj.isoformat()
+    elif isinstance(obj, CustomDate):
+        return obj.as_toml()  # Convert custom Date to string format
+    elif hasattr(obj, "__dict__"):
+        # For objects with attributes, convert to dict recursively
+        return convert_to_json_serializable(obj.__dict__)
+    else:
+        # For basic types (str, int, float, bool, None), return as-is
+        return obj
+
+
 def get_default_locale_txt() -> str:
     """Get a fallback default locale for the application."""
     return "en_GB"
