@@ -1,19 +1,15 @@
+from .translate import Language as Language, translate_by_key as translate_by_key
 from dataclasses import dataclass
 from enum import Enum
 
-from .translate import Language as Language
-from .translate import translate_by_key as translate_by_key
-
 class Time(Enum):
     """Time enum for  Base value is in seconds."""
-
     SECOND: int
     MINUTE: int
     HOUR: int
 
 class LoggingLevel(Enum):
     """Logging levels for the logging module."""
-
     DEBUG: str
     INFO: str
     WARNING: str
@@ -23,7 +19,6 @@ class LoggingLevel(Enum):
 @dataclass
 class Config:
     """Config for cadicalc with default values."""
-
     version: str = ...
     default_save_path: str = ...
     autosave_interval: int = ...
@@ -71,6 +66,5 @@ def read_config(filename: str) -> Config:
         tomlkit.exceptions.ParseError: If the TOML file is invalid.
         OSError: If the file cannot be read.
     """
-
-def locate_config(base_path: str = ".") -> str | None:
+def locate_config(base_path: str = '.') -> str | None:
     """Locate the config file in the base path and upwards."""

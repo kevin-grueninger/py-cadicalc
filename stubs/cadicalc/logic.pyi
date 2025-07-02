@@ -1,12 +1,9 @@
+from . import patient as patient, resource as resource
+from .country import Region as Region
+from .patient import Parameters as Parameters, Sex as Sex
 from dataclasses import dataclass
 from enum import Enum
 from typing import Literal, NamedTuple
-
-from . import patient as patient
-from . import resource as resource
-from .country import Region as Region
-from .patient import Parameters as Parameters
-from .patient import Sex as Sex
 
 class SmartReachParams(NamedTuple):
     sex: Sex
@@ -25,11 +22,9 @@ class Score:
     """Score Grading Enum."""
     class Grade(Enum):
         """Score Grade Enum."""
-
         LOW = ...
         INTERMEDIATE = ...
         HIGH = ...
-
     score: int | float
     grade: Grade
 
@@ -42,7 +37,6 @@ def chf_from_parameters(params: Parameters) -> bool:
 
         or any positive indication in the Parameter's HeartInsufficiency section.
     """
-
 def chads_vasc(params: dict) -> Score:
     """Calculate the CHA₂DS₂-VASc score.
 
@@ -71,9 +65,8 @@ def chads_vasc(params: dict) -> Score:
     Raises:
         ValueError: if the score is invalid
     """
-
 def bcn_bio(parameters: dict, model: Literal[1, 2, 3, 4, 5, 6, 7, 8]) -> Score:
-    """Calculate the BCN-BIO score.
+    '''Calculate the BCN-BIO score.
 
     https://doi.org/10.1371/journal.pone.0085466
 
@@ -93,39 +86,14 @@ def bcn_bio(parameters: dict, model: Literal[1, 2, 3, 4, 5, 6, 7, 8]) -> Score:
         β_hat\' * x is the product of coefficients and patient\'s characteristics
         Γ(1 + σ_hat) is call the gamma function of the 1 plus the
         estimated "scale" parameter obtained from the model
-    """
-
-def cardiovascular_model(
-    sex: Sex,
-    smoking: bool,
-    diabetes_mellitus: bool,
-    systolic_bp: int,
-    cholesterol_total: int,
-    creatinine: int,
-    nyha_stage: int,
-    atrial_fibrillation: bool,
-    congestive_hf: bool,
-    geograpgic_region: Region,
-): ...
-def non_cardiovascular_model(
-    sex: Sex,
-    smoking: bool,
-    age: int,
-    diabetes_mellitus: bool,
-    systolic_bp: int,
-    cholesterol_total: int,
-    creatinine: int,
-    nyha_stage: int,
-    atrial_fibrillation: bool,
-    congestive_hf: bool,
-    geograpgic_region: Region,
-): ...
+    '''
+def cardiovascular_model(sex: Sex, smoking: bool, diabetes_mellitus: bool, systolic_bp: int, cholesterol_total: int, creatinine: int, nyha_stage: int, atrial_fibrillation: bool, congestive_hf: bool, geograpgic_region: Region): ...
+def non_cardiovascular_model(sex: Sex, smoking: bool, age: int, diabetes_mellitus: bool, systolic_bp: int, cholesterol_total: int, creatinine: int, nyha_stage: int, atrial_fibrillation: bool, congestive_hf: bool, geograpgic_region: Region): ...
 def smart(params: dict) -> Score:
     """Calculate the SMART score.
 
     http://dx.doi.org/10.1136/heartjnl-2013-303640
     """
-
 def smart2(_patient: patient.Patient) -> Score:
     """Calculate the SMART-2 score.
 

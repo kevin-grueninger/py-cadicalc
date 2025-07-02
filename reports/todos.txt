@@ -1,23 +1,22 @@
+cadicalc\app.py:115: TODO remove this later
+cadicalc\app.py:173: TODO: Figure out how to register this as part of the other modules
 cadicalc\country.py:58: TODO validate region name is in list of regions
-cadicalc\file.py:44: TODO implement Table data format
-cadicalc\file.py:68: TODO implement XSLX saving
-cadicalc\file.py:92: TODO recursively convert to dicts and builtin types
-cadicalc\file.py:123: TODO implement XSLX loading
-cadicalc\file.py:132: TODO: add more specific error handling
-cadicalc\gui.py:32: TODO refactor and move to gui module
-cadicalc\gui.py:183: TODO return error type instead of bool
-cadicalc\gui.py:262: TODO remove dummy data
-cadicalc\gui.py:267: TODO remove dummy data
-cadicalc\gui.py:335: TODO add get parameter names function in patient
-cadicalc\logic.py:238: TODO replace with correct µ value
-cadicalc\logic.py:241: TODO replace with correct sigma value
-cadicalc\logic.py:246: TODO score calculation
-cadicalc\logic.py:261: TODO implement
-cadicalc\logic.py:269: TODO implement
-cadicalc\parameters.py:227: TODO implement validators from global store
-cadicalc\patient.py:16: TODO allow the table to display more complex data
-cadicalc\patient.py:28: TODO dont convert to string, but convert to a all types displayable by Qt
-cadicalc\resource.py:127: TODO ADD TYPE HINTS
+cadicalc\file.py:53: TODO implement Table data format
+cadicalc\file.py:109: TODO implement XSLX saving
+cadicalc\file.py:177: TODO implement XLSX loading
+cadicalc\logic.py:160: TODO: fill _smart_parameter_limits with the correct values
+cadicalc\logic.py:196: TODO how should we correctly handle the furosemide doses?
+cadicalc\logic.py:287: TODO check wether actual datasets will list this
+cadicalc\logic.py:347: TODO specific class for bcn score
+cadicalc\logic.py:469: TODO CVD? PAD?
+cadicalc\logic.py:487: TODO implement
+cadicalc\resource.py:242: TODO ADD TYPE HINTS
 cadicalc\util.py:3: TODO implement loaders and validators
-cadicalc\util.py:41: TODO Move to cadicalc.util
-cadicalc\util.py:43: TODO Move to cadicalc.util
+cadicalc\util.py:939: TODO: Add the keys for the SMART score
+cadicalc\__main__.py:164: TODO set to INFO in production
+cadicalc\__main__.py:228: TODO: fix horrible performance of the parser before re-enabling this
+cadicalc\parsers\parser_definitions.py:392: TODO check wether we want to return the parser types or raw
+cadicalc\parsers\parser_definitions.py:494: TODO: fix to prevent kwargs key collision with __value
+cadicalc\parsers\parser_definitions.py:515: TODO investigate when ParseResults are passed here
+cadicalc\patient\parameters.py:373: TODO implement validators from global store
+cadicalc\patient\medical_data\demographics.py:39: TODO: Add validation for year, month, day ranges (e.g., month 1-12)
