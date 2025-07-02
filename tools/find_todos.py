@@ -3,6 +3,26 @@
 # flake8: noqa
 # type: ignore
 
+"""
+TODO Finder Script with Change Detection
+
+This script searches for TODO, NOTE, FIXME, and BUG comments in Python files
+and maintains a reports/todos.txt file. It includes change detection to avoid
+unnecessary file updates when TODOs haven't changed.
+
+Features:
+- Automatically detects changes in TODOs (location, text, etc.)
+- Only updates the output file when changes are detected
+- Shows added and removed TODOs when changes occur
+- Supports force update with --force or -f flag
+- Provides help with --help or -h flag
+
+Usage:
+    python find_todos.py           # Normal operation with change detection
+    python find_todos.py --force   # Force update even if no changes
+    python find_todos.py --help    # Show help message
+"""
+
 import os
 import sys
 from pathlib import Path

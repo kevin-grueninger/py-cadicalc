@@ -17,7 +17,7 @@ import ujson
 from . import file, gui, resource, util
 from .app import App, create_gui_bridges
 from .config import Config, Language, LoggingLevel, locate_config, read_config
-from .translate import translate_by_key
+from .translate import load_keys, load_translation_file, translate_by_key
 
 
 def run_cadicalc() -> None:
@@ -155,6 +155,18 @@ def override_config_params(config: Config, args: Namespace) -> None:
 
 def main() -> None:
     """Main entry point for cadicalc."""
+    # Initialize ResourceManager and load translation table before parsing args
+    # This is needed because argument help text uses translatable strings
+    with resource.ResourceManager.instance() as manager:
+        # Load translation table early so help text can be translated
+        try:
+            translation_table = load_translation_file()
+            if translation_table is not None:
+                translation_table["keys"] = load_keys()
+                manager.add_resource("translation", resource.Resource(translation_table))
+        except Exception as e:
+            logging.warning("Could not load translation table for argument parsing: %s", e)
+    
     args = parse_args()
 
     # set up logging

@@ -197,7 +197,16 @@
         "k_gauge_graph": "Gauge Graph",
         "k_systolic_blood_pressure": "Systolic Blood Pressure",
         "k_hdl": "HDL",
-        "k_total_cholesterol": "Total Cholesterol"
+        "k_total_cholesterol": "Total Cholesterol",
+        "m_cadicalc_description": "CadiCalc - A medical calculator for cardiovascular risk assessment",
+        "m_config_file_help": "Path to configuration file",
+        "m_debug_mode_help": "Enable debug mode for verbose logging",
+        "m_default_log_file": "cadicalc.log",
+        "m_log_file_help": "Path to log file (default: cadicalc.log)",
+        "m_log_level_help": "Set the logging level",
+        "m_patient_file_help": "Path to patient data file",
+        "m_locale_help": "Set the application locale (e.g., en-gb, de-de)",
+        "m_reading_config": "Reading configuration file"
     },
     "de-de": {
         "k_no": "Nein",
@@ -326,7 +335,16 @@
         "k_gauge_graph": "Zeigerdiagramm",
         "k_systolic_blood_pressure": "Systolischer Blutdruck",
         "k_hdl": "HDL",
-        "k_total_cholesterol": "Gesamtcholesterin"
+        "k_total_cholesterol": "Gesamtcholesterin",
+        "m_cadicalc_description": "CadiCalc - Ein medizinischer Rechner für die Bewertung kardiovaskulärer Risiken",
+        "m_config_file_help": "Pfad zur Konfigurationsdatei",
+        "m_debug_mode_help": "Debug-Modus für ausführliche Protokollierung aktivieren",
+        "m_default_log_file": "cadicalc.log",
+        "m_log_file_help": "Pfad zur Protokolldatei (Standard: cadicalc.log)",
+        "m_log_level_help": "Protokollierungsstufe festlegen",
+        "m_patient_file_help": "Pfad zur Patientendatei",
+        "m_locale_help": "Anwendungssprache festlegen (z.B. en-gb, de-de)",
+        "m_reading_config": "Konfigurationsdatei wird gelesen"
     },
     "phrases": {
         "en-gb": {},
