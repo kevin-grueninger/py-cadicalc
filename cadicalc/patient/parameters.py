@@ -381,23 +381,30 @@ class Parameters:
         """Return the parameters as a TOML dictionary."""
         doc = tomlkit.toml_document.TOMLDocument()
         for key, value in self.__dict__.items():
+            # Sanitize QVariant contamination before processing
+            sanitized_value = _sanitize_qvariant_value(value)
+
             # Special handling for Dob/Date: always serialize as tomlkit.date
-            if key == "dob" and hasattr(value, "as_toml") and callable(value.as_toml):
+            if (
+                key == "dob"
+                and hasattr(sanitized_value, "as_toml")
+                and callable(sanitized_value.as_toml)
+            ):
                 # Parse the string to a tomlkit date
-                doc.add(key, tomlkit.date(value.as_toml()))
-            elif isinstance(value, util.tomlconvertible):
-                doc.add(key, tomlkit.item(value))
-            elif hasattr(value, "as_toml") and callable(value.as_toml):
-                toml_value = value.as_toml()
+                doc.add(key, tomlkit.date(sanitized_value.as_toml()))
+            elif isinstance(sanitized_value, util.tomlconvertible):
+                doc.add(key, tomlkit.item(sanitized_value))
+            elif hasattr(sanitized_value, "as_toml") and callable(sanitized_value.as_toml):
+                toml_value = sanitized_value.as_toml()
                 assert isinstance(toml_value, util.tomlconvertible), "Value must be a toml item"
                 doc.add(key, tomlkit.item(toml_value))
             else:
                 logging.warning(
                     "Value `%s` of field `%s` not supported, trying to add as string",
-                    value,
+                    sanitized_value,
                     key,
                 )
-                doc.add(key, tomlkit.item(str(value)))
+                doc.add(key, tomlkit.item(str(sanitized_value)))
 
         return dict(doc.items())
 
@@ -418,6 +425,90 @@ class Parameters:
             else:
                 raise AttributeError(f"Parameter '{part}' not found in '{parts[0]}'.")
         return current
+
+
+def _sanitize_qvariant_value(value: Any) -> Any:
+    """Sanitize QVariant-like objects by extracting their actual values.
+
+    Handles structures like:
+    - {"value": 180, "qt_type": "int"} -> 180
+    - {"value": 75.5, "qt_type": "double"} -> 75.5
+    - Normal values pass through unchanged
+    """
+    if isinstance(value, dict):
+        return _sanitize_qvariant_dict(value)
+    elif isinstance(value, (list, tuple)):
+        return _sanitize_qvariant_sequence(value)
+    else:
+        # Normal values pass through unchanged
+        return value
+
+
+def _sanitize_qvariant_dict(value: dict) -> dict | int | float | str | bool:
+    """Sanitize a dictionary that might be a QVariant-like structure."""
+    # Check for simple QVariant-like structure
+    if "value" in value and "qt_type" in value and len(value) == 2:
+        return _convert_qvariant_by_type(value["value"], value["qt_type"])
+
+    # Check for nested QVariant contamination in complex dicts
+    sanitized_dict = {}
+    has_contamination = False
+    for k, v in value.items():
+        # Skip qt_type keys entirely - they're metadata that shouldn't be serialized
+        if k == "qt_type":
+            has_contamination = True
+            continue
+
+        sanitized_v = _sanitize_qvariant_value(v)
+        if sanitized_v != v:
+            has_contamination = True
+        sanitized_dict[k] = sanitized_v
+
+    return sanitized_dict if has_contamination else value
+
+
+def _sanitize_qvariant_sequence(value: list | tuple) -> list | tuple:
+    """Sanitize a list or tuple that might contain QVariant objects."""
+    sanitized_list = []
+    has_contamination = False
+    for item in value:
+        sanitized_item = _sanitize_qvariant_value(item)
+        if sanitized_item != item:
+            has_contamination = True
+        sanitized_list.append(sanitized_item)
+
+    return sanitized_list if has_contamination else value
+
+
+def _convert_qvariant_by_type(
+    actual_value: int | float | str | bool, qt_type: str
+) -> int | float | str | bool:
+    """Convert a QVariant value based on its qt_type."""
+    try:
+        if qt_type == "int":
+            return int(actual_value)
+        elif qt_type in ("double", "float"):
+            return float(actual_value)
+        elif qt_type in ("string", "str"):
+            return str(actual_value)
+        elif qt_type in ("bool", "Boolean"):
+            return _convert_to_bool(actual_value)
+        else:
+            # Unknown qt_type, return the value as-is
+            return actual_value
+    except (ValueError, TypeError):
+        logging.warning(f"Could not convert QVariant value {actual_value} to {qt_type}")
+        return actual_value
+
+
+def _convert_to_bool(actual_value: int | float | str | bool) -> bool:
+    """Convert a value to boolean with QVariant-aware logic."""
+    if isinstance(actual_value, bool):
+        return actual_value
+    elif isinstance(actual_value, str):
+        return actual_value.lower() in ("true", "1", "yes", "on")
+    else:
+        return bool(actual_value)
 
 
 ParameterValue = int | float | str | date | bool

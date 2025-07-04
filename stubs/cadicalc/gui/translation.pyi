@@ -1,12 +1,16 @@
+from _typeshed import Incomplete
+from PySide6.QtCore import QObject
+
 from .. import translate as translate
 from .core import Bridge as Bridge
-from PySide6.QtCore import QObject
-from _typeshed import Incomplete
 
 class TranslationBridge(Bridge, QObject):
     """The bridge for translating text."""
+
     languageChanged: Incomplete
-    def __init__(self, /, parent: QObject | None = None, *, objectName: str | None = None) -> None: ...
+    def __init__(
+        self, /, parent: QObject | None = None, *, objectName: str | None = None
+    ) -> None: ...
     def tr(self, key: str) -> str:
         """Translate the text based on the key."""
     def key(self, key: str) -> str:

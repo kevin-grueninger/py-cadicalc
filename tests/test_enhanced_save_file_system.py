@@ -348,7 +348,7 @@ class TestSaveFileIsolated:
         save_file = SaveFile(save_path)
 
         # Mock the TOML loading
-        with patch("cadicalc.file.toml.parse") as mock_toml_parse:
+        with patch("cadicalc.file.tomlkit.parse") as mock_toml_parse:
             mock_toml_parse.return_value = {"parameters": {}}
             with patch("cadicalc.patient.Patient.from_toml") as mock_patient_from_toml:
                 mock_patient_from_toml.return_value = minimal_patient

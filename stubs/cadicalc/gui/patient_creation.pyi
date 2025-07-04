@@ -1,9 +1,12 @@
-from .. import resource as resource, util as util
-from ..patient import Parameters as Parameters, Patient as Patient
+from PySide6.QtCore import QObject
+
+from .. import resource as resource
+from .. import util as util
+from ..patient import Parameters as Parameters
+from ..patient import Patient as Patient
 from .convert import dict_to_data as dict_to_data
 from .core import Bridge as Bridge
 from .models import PatientDataModel as PatientDataModel
-from PySide6.QtCore import QObject
 
 class CreatePatientBridge(Bridge, QObject):
     """The bridge for creating a new patient."""

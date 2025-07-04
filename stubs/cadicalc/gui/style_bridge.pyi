@@ -1,5 +1,6 @@
-from _typeshed import Incomplete
 from typing import Any
+
+from _typeshed import Incomplete
 
 logger: Incomplete
 
@@ -12,11 +13,11 @@ class StyleBridge:
     def __init__(self) -> None:
         """Initialize the StyleBridge with default values."""
     def set_theme(self, theme: str) -> None:
-        '''Set the current theme.
+        """Set the current theme.
 
         Args:
             theme: The theme name ("light" or "dark")
-        '''
+        """
     def get_color(self, color_name: str) -> str:
         """Get a color value by name.
 

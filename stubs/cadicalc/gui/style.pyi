@@ -1,10 +1,11 @@
-from PySide6.QtCore import QObject
 from _typeshed import Incomplete
+from PySide6.QtCore import QObject
 
 logger: Incomplete
 
 class StyleBridge(QObject):
     """Bridge between QML and Python for handling styles."""
+
     stylesChanged: Incomplete
     themeChanged: Incomplete
     def __init__(self, parent: QObject | None = None) -> None:

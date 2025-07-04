@@ -166,7 +166,7 @@ def main() -> None:
                 manager.add_resource("translation", resource.Resource(translation_table))
         except Exception as e:
             logging.warning("Could not load translation table for argument parsing: %s", e)
-    
+
     args = parse_args()
 
     # set up logging
@@ -211,6 +211,10 @@ def main() -> None:
 
     # override the config with command line arguments
     override_config_params(config, args)
+
+    # register the config in the ResourceManager
+    with resource.ResourceManager.instance() as manager:
+        manager.add_resource("data/config", resource.Resource(config))
 
     # setup logging level
     logger.setLevel(config.log_level.value)  # type: ignore

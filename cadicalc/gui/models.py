@@ -149,6 +149,11 @@ class PatientDataModel(Bridge, QAbstractListModel):
             return {"isValid": False, "errorMessage": "No patient data loaded."}
         if not hasattr(self.patient_props, field):
             return {"isValid": False, "errorMessage": f"Attribute `{field}` not found."}
+
+        # Validate input type - value must be a dict
+        if not isinstance(value, dict):
+            return {"isValid": False, "errorMessage": f"Expected dict, got {type(value).__name__}."}
+
         try:
             field_value = dict_to_data(
                 value,

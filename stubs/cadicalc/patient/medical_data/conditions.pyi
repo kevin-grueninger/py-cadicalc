@@ -1,19 +1,23 @@
-import tomlkit.items
-from ... import util as util
 from dataclasses import dataclass
 from datetime import date
 from enum import Enum
 from typing import Any
+
+import tomlkit.items
+
+from ... import util as util
 
 @dataclass
 class HeartInsufficiency(util.AsDict):
     """Heart Insufficiency details."""
     class NyhaStage(Enum):
         """NYHA Stage of Heart Insufficiency."""
+
         StageI = ...
         StageII = ...
         StageIII = ...
         StageIV = ...
+
     first_diagnosis: date
     treatment_in_hospital: bool | None
     nyha_stage: NyhaStage
@@ -28,6 +32,7 @@ class HeartInsufficiency(util.AsDict):
 @dataclass
 class EmbolicVascularOcclusion(util.AsDict):
     """Embolic Vascular Occlusion details."""
+
     peripheral: bool | None
     cerebro_vascular: bool | None
     def __bool__(self) -> bool:

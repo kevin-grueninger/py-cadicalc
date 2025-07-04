@@ -10,6 +10,7 @@ from pathlib import Path
 from PySide6.QtCore import QObject, QUrl, Slot
 
 from .. import file, resource, translate, util
+from ..config import Config
 from ..patient import Patient
 from ..patient.parameters import Parameters
 from ..translate import translate_text
@@ -39,7 +40,8 @@ class MainBridge(Bridge, QObject):
             save_manager = file.get_save_file_manager()
 
             # Set config data if available
-            config_resource = resource.ResourceManager.instance().get("data/config")
+            config_resource = resource.ResourceManager.instance()["data/config"]
+            assert isinstance(config_resource, Config), "Config resource must be of type Config."
             if config_resource is not None:
                 save_manager.set_config_data(config_resource)
 

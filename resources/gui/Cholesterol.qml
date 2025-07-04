@@ -16,13 +16,13 @@ ContentRect {
     Component.onCompleted: {
         hdlField.valueEdited.connect(function(numValue) {
             if (cholesterol) {
-                if (typeof cholesterol.hdl !== 'object' || cholesterol.hdl === null)
-                    cholesterol.hdl = {
-                    "qt_type": "double"
-                };
+                if (typeof cholesterol.dict !== 'object' || cholesterol.dict === null)
+                    cholesterol.dict = {};
                 
-                cholesterol.hdl.value = numValue;
-                // Ensure the cholesterol object has the correct qt_type
+                if (typeof cholesterol.dict.hdl !== 'object' || cholesterol.dict.hdl === null)
+                    cholesterol.dict.hdl = {"qt_type": "double"};
+                
+                cholesterol.dict.hdl.value = numValue;
                 cholesterol.qt_type = "Cholesterol";
                 cholesterolComponent.valueChanged(cholesterol);
             }
@@ -30,13 +30,13 @@ ContentRect {
         
         ldlField.valueEdited.connect(function(numValue) {
             if (cholesterol) {
-                if (typeof cholesterol.ldl !== 'object' || cholesterol.ldl === null)
-                    cholesterol.ldl = {
-                    "qt_type": "double"
-                };
+                if (typeof cholesterol.dict !== 'object' || cholesterol.dict === null)
+                    cholesterol.dict = {};
                 
-                cholesterol.ldl.value = numValue;
-                // Ensure the cholesterol object has the correct qt_type
+                if (typeof cholesterol.dict.ldl !== 'object' || cholesterol.dict.ldl === null)
+                    cholesterol.dict.ldl = {"qt_type": "double"};
+                
+                cholesterol.dict.ldl.value = numValue;
                 cholesterol.qt_type = "Cholesterol";
                 cholesterolComponent.valueChanged(cholesterol);
             }
@@ -44,13 +44,13 @@ ContentRect {
         
         totalField.valueEdited.connect(function(numValue) {
             if (cholesterol) {
-                if (typeof cholesterol.total !== 'object' || cholesterol.total === null)
-                    cholesterol.total = {
-                    "qt_type": "double"
-                };
+                if (typeof cholesterol.dict !== 'object' || cholesterol.dict === null)
+                    cholesterol.dict = {};
                 
-                cholesterol.total.value = numValue;
-                // Ensure the cholesterol object has the correct qt_type
+                if (typeof cholesterol.dict.total !== 'object' || cholesterol.dict.total === null)
+                    cholesterol.dict.total = {"qt_type": "double"};
+                
+                cholesterol.dict.total.value = numValue;
                 cholesterol.qt_type = "Cholesterol";
                 cholesterolComponent.valueChanged(cholesterol);
             }

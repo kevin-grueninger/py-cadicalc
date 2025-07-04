@@ -1,11 +1,14 @@
-import tomlkit.items
-from ... import util as util
 from dataclasses import dataclass
 from typing import Any
+
+import tomlkit.items
+
+from ... import util as util
 
 @dataclass
 class AntiplateletTherapy(util.AsDict):
     """Antiplatelet Therapy details."""
+
     aspirin_plus_dual_antiplatelet: str
     aspirin_plus_low_dose_doac: str
     aspirin: str
@@ -31,6 +34,7 @@ class AntiplateletTherapy(util.AsDict):
 @dataclass
 class Diuretics(util.AsDict):
     """Diuretics details."""
+
     loop_diuretics: bool
     torasemide: util.Drug
     furosemide: util.Drug
@@ -57,6 +61,7 @@ class Diuretics(util.AsDict):
 @dataclass
 class Statins(util.AsDict):
     """Statins details."""
+
     fluvastatin: bool
     pravastatin: bool
     simvastatin: bool

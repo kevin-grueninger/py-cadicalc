@@ -1,13 +1,18 @@
-import aenum
-from ... import country as country, resource as resource, util as util
-from _typeshed import Incomplete
 from dataclasses import dataclass
 from datetime import date as datetime_date
 from enum import Enum
 
+import aenum
+from _typeshed import Incomplete
+
+from ... import country as country
+from ... import resource as resource
+from ... import util as util
+
 @dataclass
 class Date(util.AsDict):
     """Date of an event."""
+
     year: int
     month: int
     day: int
@@ -24,6 +29,7 @@ Dob: Incomplete
 
 class Sex(Enum):
     """Sex of a patient."""
+
     Male: str
     Female: str
     Other: str
@@ -35,6 +41,7 @@ class Sex(Enum):
 
 class SmokingStatus(Enum):
     """Smoking status of a patient."""
+
     Never: str
     Former: str
     Current: str

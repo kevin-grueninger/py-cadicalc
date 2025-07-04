@@ -13,8 +13,8 @@ cadicalc\logic.py:487: TODO implement
 cadicalc\resource.py:242: TODO ADD TYPE HINTS
 cadicalc\util.py:3: TODO implement loaders and validators
 cadicalc\util.py:939: TODO: Add the keys for the SMART score
-cadicalc\__main__.py:164: TODO set to INFO in production
-cadicalc\__main__.py:228: TODO: fix horrible performance of the parser before re-enabling this
+cadicalc\__main__.py:176: TODO set to INFO in production
+cadicalc\__main__.py:244: TODO: fix horrible performance of the parser before re-enabling this
 cadicalc\parsers\parser_definitions.py:392: TODO check wether we want to return the parser types or raw
 cadicalc\parsers\parser_definitions.py:494: TODO: fix to prevent kwargs key collision with __value
 cadicalc\parsers\parser_definitions.py:515: TODO investigate when ParseResults are passed here

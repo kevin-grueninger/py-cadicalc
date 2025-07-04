@@ -14,38 +14,38 @@ ContentRect {
 
     onBloodPressureChanged: {
         // Update the text fields when the bloodPressure property changes from Python
-        if (bloodPressure && bloodPressure.systolic && typeof bloodPressure.systolic.value !== 'undefined' && bloodPressure.systolic.value !== null)
-            systolicField.value = bloodPressure.systolic.value;
+        if (bloodPressure && bloodPressure.dict && bloodPressure.dict.systolic && typeof bloodPressure.dict.systolic.value !== 'undefined' && bloodPressure.dict.systolic.value !== null)
+            systolicField.value = bloodPressure.dict.systolic.value;
         else
             systolicField.value = null;
-        if (bloodPressure && bloodPressure.diastolic && typeof bloodPressure.diastolic.value !== 'undefined' && bloodPressure.diastolic.value !== null)
-            diastolicField.value = bloodPressure.diastolic.value;
+        if (bloodPressure && bloodPressure.dict && bloodPressure.dict.diastolic && typeof bloodPressure.dict.diastolic.value !== 'undefined' && bloodPressure.dict.diastolic.value !== null)
+            diastolicField.value = bloodPressure.dict.diastolic.value;
         else
             diastolicField.value = null;
     }
     Component.onCompleted: {
         systolicField.valueEdited.connect(function(numValue) {
             if (bloodPressure) {
-                if (typeof bloodPressure.systolic !== 'object' || bloodPressure.systolic === null)
-                    bloodPressure.systolic = {
-                    "qt_type": "int"
-                };
+                if (typeof bloodPressure.dict !== 'object' || bloodPressure.dict === null)
+                    bloodPressure.dict = {};
 
-                bloodPressure.systolic.value = numValue;
-                // Ensure the bloodPressure object has the correct qt_type
+                if (typeof bloodPressure.dict.systolic !== 'object' || bloodPressure.dict.systolic === null)
+                    bloodPressure.dict.systolic = {"qt_type": "int"};
+
+                bloodPressure.dict.systolic.value = numValue;
                 bloodPressure.qt_type = "BloodPressure";
                 valueChanged(bloodPressure);
             }
         });
         diastolicField.valueEdited.connect(function(numValue) {
             if (bloodPressure) {
-                if (typeof bloodPressure.diastolic !== 'object' || bloodPressure.diastolic === null)
-                    bloodPressure.diastolic = {
-                    "qt_type": "int"
-                };
+                if (typeof bloodPressure.dict !== 'object' || bloodPressure.dict === null)
+                    bloodPressure.dict = {};
 
-                bloodPressure.diastolic.value = numValue;
-                // Ensure the bloodPressure object has the correct qt_type
+                if (typeof bloodPressure.dict.diastolic !== 'object' || bloodPressure.dict.diastolic === null)
+                    bloodPressure.dict.diastolic = {"qt_type": "int"};
+
+                bloodPressure.dict.diastolic.value = numValue;
                 bloodPressure.qt_type = "BloodPressure";
                 valueChanged(bloodPressure);
             }

@@ -1180,6 +1180,7 @@ class SaveFileManager:
                 if use_new_format:
                     try:
                         new_save_file = SaveFile(file_path)
+                        logging.debug("Loading new SaveFile for tracking: %s", file_path)
                         load_error = new_save_file.load()
                         if load_error is None:
                             self.current_save_file = new_save_file

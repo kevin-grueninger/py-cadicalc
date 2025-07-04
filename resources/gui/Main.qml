@@ -216,7 +216,7 @@ ApplicationWindow {
         id: openDialog
 
         title: translate.tr("k_open_file")
-        nameFilters: ["Patient toml (*.toml)", "Patient xslx (*.xlsx)"]
+        nameFilters: ["Patient toml (*.toml)", "Patient xslx (*.xlsx)", "Patient csv (*.csv)", "Patient zip (*.zip)"]
         onAccepted: {
             mainBridge.load_file(openDialog.selectedFile);
         }
@@ -231,24 +231,15 @@ ApplicationWindow {
 
     }
 
-    FileDialog {
+
+
+    SaveDialog {
         id: saveDialog
 
         title: translate.tr("k_save_file")
-        nameFilters: ["Patient toml (*.toml)", "Patient xslx (*.xlsx)"]
         onAccepted: {
             mainBridge.save_file(saveDialog.selectedFile);
         }
-        fileMode: FileDialog.SaveFile
-
-        Connections {
-            function onLanguageChanged() {
-                openDialog.title = translate.tr("k_save_file");
-            }
-
-            target: translate
-        }
-
     }
 
     menuBar: MenuBar {
@@ -402,7 +393,7 @@ ApplicationWindow {
     component SaveDialog: FileDialog {
         id: saveDialog
 
-        nameFilters: ["CSV (*.csv)", "Excel (*.xlsx)", "PDF (*.pdf)"]
+        nameFilters: ["CSV (*.csv)", "Excel (*.xlsx)", "PDF (*.pdf)", "zip (*.zip)"]
         fileMode: FileDialog.SaveFile
 
         Connections {
