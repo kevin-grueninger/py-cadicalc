@@ -1,15 +1,11 @@
-from dataclasses import dataclass
-
 import tomlkit.toml_document
-
 from .. import util as util
-from .parameters import Parameters as Parameters
-from .parameters import ParameterValue as ParameterValue
+from .parameters import ParameterValue as ParameterValue, Parameters as Parameters
+from dataclasses import dataclass
 
 @dataclass
 class Patient:
     """Class for storing a patient's medical data."""
-
     name: str
     parameters: Parameters
     def age(self) -> int:
@@ -38,7 +34,7 @@ class Patient:
             ValueError: If the TOML data is invalid.
         """
     @staticmethod
-    def default_patient(name: str = "New Patient") -> Patient:
+    def default_patient(name: str = 'New Patient') -> Patient:
         """Create a Patient instance with default values.
 
         Args:

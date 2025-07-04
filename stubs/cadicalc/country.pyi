@@ -1,8 +1,6 @@
+from . import resource as resource, util as util
 from _typeshed import Incomplete
 from aenum import Enum
-
-from . import resource as resource
-from . import util as util
 
 CountryName: Incomplete
 CountryCode: Incomplete
@@ -52,22 +50,17 @@ def country_to_region(country: CountryName) -> RegionName:
 
     Note that the UN definition of region and subregion differs from what is used here.
     """
-
 def country_to_continent(country: CountryName) -> Continent:
     """Return the region of a country.
 
     Note that the UN definition of region and subregion differs from what is used here.
     """
-
 def regions() -> list[RegionName]:
     """Return a list of all region names."""
-
 def countries() -> list[CountryName]:
     """Return a list of all country names."""
-
 def subregions() -> list[SubregionName]:
     """Return a list of all subregion names."""
-
 def country_to_subregion(country: CountryName) -> SubregionName:
     """Convert a country name to its corresponding subregion name."""
 

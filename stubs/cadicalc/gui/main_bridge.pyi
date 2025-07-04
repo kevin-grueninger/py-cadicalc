@@ -1,14 +1,10 @@
-from PySide6.QtCore import QObject, QUrl
-
-from .. import file as file
-from .. import resource as resource
-from .. import translate as translate
-from .. import util as util
+from .. import file as file, resource as resource, translate as translate, util as util
 from ..config import Config as Config
 from ..patient import Patient as Patient
 from ..patient.parameters import Parameters as Parameters
 from ..translate import translate_text as translate_text
 from .core import Bridge as Bridge
+from PySide6.QtCore import QObject, QUrl
 
 class MainBridge(Bridge, QObject):
     """The main window of the program."""

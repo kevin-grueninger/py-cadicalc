@@ -1,23 +1,12 @@
-from _typeshed import Incomplete
-from PySide6.QtCore import (
-    QAbstractListModel,
-    QByteArray,
-    QModelIndex,
-    QObject,
-    QPersistentModelIndex,
-)
-
-from .. import logic as logic
-from .. import resource as resource
-from .. import translate as translate
-from .. import util as util
-from ..patient import Parameters as Parameters
-from ..patient import Patient as Patient
+from .. import logic as logic, resource as resource, translate as translate, util as util
+from ..patient import Parameters as Parameters, Patient as Patient
 from ..patient.medical_data.demographics import Dob as Dob
 from ..util import SimpleTableType as SimpleTableType
 from ..validators import validate_field as validate_field
 from .convert import dict_to_data as dict_to_data
 from .core import Bridge as Bridge
+from PySide6.QtCore import QAbstractListModel, QByteArray, QModelIndex, QObject, QPersistentModelIndex
+from _typeshed import Incomplete
 
 class ScoreBridge(Bridge, QObject):
     """Bridge to expose the scores to QML."""
@@ -27,7 +16,6 @@ class ScoreBridge(Bridge, QObject):
 
 class PatientDataModel(Bridge, QAbstractListModel):
     """Model to store patient data."""
-
     patientLoaded: Incomplete
     dataChanged: Incomplete
     scoreChanged: Incomplete
@@ -36,9 +24,7 @@ class PatientDataModel(Bridge, QAbstractListModel):
     TypeRole: int
     patient_props: Incomplete
     def __init__(self, patient: Patient | None = None) -> None: ...
-    def data(
-        self, index: QModelIndex | QPersistentModelIndex, role: int = ...
-    ) -> SimpleTableType | dict | None:
+    def data(self, index: QModelIndex | QPersistentModelIndex, role: int = ...) -> SimpleTableType | dict | None:
         """Return the data for the given index and role."""
     def rowCount(self, parent: QModelIndex | QPersistentModelIndex | None = None) -> int:
         """Return the number of rows in the model."""
@@ -81,14 +67,12 @@ class PatientDataModel(Bridge, QAbstractListModel):
 
         Nested class to expose patient data as properties.
         """
-
         name: Incomplete
         age: Incomplete
         def __init__(self, patient: Patient | None = None) -> None: ...
 
 class TableModel(Bridge, QAbstractListModel):
     """Model Bridge to display a generic Table from a dict of values."""
-
     dataChanged: Incomplete
     NameRole: Incomplete
     ValueRole: Incomplete
@@ -98,9 +82,7 @@ class TableModel(Bridge, QAbstractListModel):
         """Load the data into the model."""
     def load_resource(self, resource_name: str) -> None:
         """Load a resource from the resource manager."""
-    def data(
-        self, index: QModelIndex | QPersistentModelIndex, role: int = ...
-    ) -> SimpleTableType | dict | None:
+    def data(self, index: QModelIndex | QPersistentModelIndex, role: int = ...) -> SimpleTableType | dict | None:
         """Return the data for the given index and role."""
     def hasData(self) -> bool:
         """Check if the model has data."""
@@ -111,7 +93,6 @@ class TableModel(Bridge, QAbstractListModel):
 
 class LogModel(Bridge, QAbstractListModel):
     """Model for the log view."""
-
     LogRole: Incomplete
     def __init__(self, log_list: list[tuple[str, str]]) -> None: ...
     def data(self, index: QModelIndex | QPersistentModelIndex, role: int = ...) -> str | None:

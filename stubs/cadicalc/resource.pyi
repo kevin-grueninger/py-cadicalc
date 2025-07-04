@@ -1,10 +1,9 @@
-from typing import Any, Callable, Generic, Self, TypeVar
-
 from _typeshed import Incomplete
+from typing import Any, Callable, Generic, Self, TypeVar
 
 CompatibleType = str | int | float | bool
 compatibletypes: Incomplete
-T = TypeVar("T")
+T = TypeVar('T')
 
 class ResourceManagerError(Exception):
     """Base class for exceptions raised by ResourceManager."""
@@ -18,7 +17,6 @@ class Resource(Generic[T], ResourceType):
     def __init__(self, value: T) -> None: ...
     def value(self) -> T:
         """Return the value of the resource."""
-
 LoaderReturnType = ResourceType | CompatibleType
 LoaderFunc = Callable[[], LoaderReturnType]
 
@@ -55,9 +53,7 @@ class ResourceManager:
         """Add a resource to the manager."""
     def add_later(self, key: str, loader: Callable[[], ResourceType | CompatibleType]) -> LaterType:
         """Add a resource that will be lazily loaded when accessed."""
-    def add_deferred(
-        self, key: str, loader: Callable[[], ResourceType | CompatibleType]
-    ) -> DeferredType:
+    def add_deferred(self, key: str, loader: Callable[[], ResourceType | CompatibleType]) -> DeferredType:
         """Add a resource that will be loaded in a background thread immediately.
 
         Unlike add_later(), this starts loading the resource immediately in a
@@ -104,8 +100,7 @@ class StringResource(ResourceType):
     def __init__(self, value: str | None) -> None: ...
     def __eq__(self, other: Any) -> bool: ...
     def __hash__(self) -> int: ...
-
-U = TypeVar("U")
+U = TypeVar('U')
 
 class CallableResource(ResourceType, Generic[T, U]):
     """Resource for storing a callable value. For use with ResourceManager."""
@@ -115,16 +110,13 @@ class CallableResource(ResourceType, Generic[T, U]):
 
 def later_load_file(filename: str) -> str:
     """Load a file and return the contents."""
-
-def csv_as_list(content: str, delimiter: str = ",") -> list:
+def csv_as_list(content: str, delimiter: str = ',') -> list:
     """Split file content by lines and commas (default csv)."""
-
-T = TypeVar("T")
-U = TypeVar("U")
+T = TypeVar('T')
+U = TypeVar('U')
 
 class Then(Generic[T, U]):
     """Utility class for chaining functions."""
-
     value: Incomplete
     def __init__(self, value: Callable[[], T]) -> None: ...
     def then(self, func: Callable[[T], U]) -> Then[U, U]:

@@ -1,48 +1,8 @@
+from .. import country as country, util as util
+from .medical_data import AntiplateletTherapy as AntiplateletTherapy, BloodPressure as BloodPressure, Cholesterol as Cholesterol, Diuretics as Diuretics, Dob as Dob, EmbolicVascularOcclusion as EmbolicVascularOcclusion, Ethnicity as Ethnicity, HeartInsufficiency as HeartInsufficiency, Height as Height, Sex as Sex, SmokingStatus as SmokingStatus, Statins as Statins, Weight as Weight
 from dataclasses import dataclass
 from datetime import date
 from typing import Any
-
-from .. import country as country
-from .. import util as util
-from .medical_data import (
-    AntiplateletTherapy as AntiplateletTherapy,
-)
-from .medical_data import (
-    BloodPressure as BloodPressure,
-)
-from .medical_data import (
-    Cholesterol as Cholesterol,
-)
-from .medical_data import (
-    Diuretics as Diuretics,
-)
-from .medical_data import (
-    Dob as Dob,
-)
-from .medical_data import (
-    EmbolicVascularOcclusion as EmbolicVascularOcclusion,
-)
-from .medical_data import (
-    Ethnicity as Ethnicity,
-)
-from .medical_data import (
-    HeartInsufficiency as HeartInsufficiency,
-)
-from .medical_data import (
-    Height as Height,
-)
-from .medical_data import (
-    Sex as Sex,
-)
-from .medical_data import (
-    SmokingStatus as SmokingStatus,
-)
-from .medical_data import (
-    Statins as Statins,
-)
-from .medical_data import (
-    Weight as Weight,
-)
 
 @dataclass
 class Parameters:
@@ -51,7 +11,6 @@ class Parameters:
     The Attributes are the parameters that are used to calculate the risk of a patient.
     These get validated post initialization.
     """
-
     dob: Dob
     sex: Sex
     region: country.Region
@@ -130,5 +89,4 @@ class Parameters:
         """Return the parameters as a dictionary of values."""
     def from_address(self, address: str) -> Any:
         """Get parameter by dot delimited address."""
-
 ParameterValue = int | float | str | date | bool

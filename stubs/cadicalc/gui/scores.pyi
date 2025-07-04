@@ -1,8 +1,7 @@
-from PySide6.QtCore import QObject
-
 from .. import logic as logic
 from ..patient import Patient as Patient
 from .core import Bridge as Bridge
+from PySide6.QtCore import QObject
 
 class ChadsVascBridge(Bridge, QObject):
     """The bridge for the CHA₂DS₂-VASc score."""

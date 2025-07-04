@@ -1,16 +1,12 @@
+import tomlkit.items
+from ... import util as util, validators as validators
+from _typeshed import Incomplete
 from dataclasses import dataclass
 from typing import Any
-
-import tomlkit.items
-from _typeshed import Incomplete
-
-from ... import util as util
-from ... import validators as validators
 
 @dataclass
 class BloodPressure(util.AsDict, util.Validate):
     """Blood pressure of a patient. in mmHg."""
-
     systolic: int
     diastolic: int
     def as_toml(self) -> tomlkit.items.Table:
@@ -25,7 +21,6 @@ class BloodPressure(util.AsDict, util.Validate):
 @dataclass
 class Cholesterol(util.AsDict):
     """Cholesterol details."""
-
     total: int
     hdl: int
     ldl: int

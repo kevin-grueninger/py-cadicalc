@@ -1,45 +1,17 @@
+from ..patient import BloodPressure as BloodPressure, Cholesterol as Cholesterol, Diuretics as Diuretics, EmbolicVascularOcclusion as EmbolicVascularOcclusion, HeartInsufficiency as HeartInsufficiency, Statins as Statins
+from ..util import Drug as Drug
 from datetime import date
 from enum import Enum
 from typing import Any, TypeVar
 
-from ..patient import (
-    BloodPressure as BloodPressure,
-)
-from ..patient import (
-    Cholesterol as Cholesterol,
-)
-from ..patient import (
-    Diuretics as Diuretics,
-)
-from ..patient import (
-    EmbolicVascularOcclusion as EmbolicVascularOcclusion,
-)
-from ..patient import (
-    HeartInsufficiency as HeartInsufficiency,
-)
-from ..patient import (
-    Statins as Statins,
-)
-from ..util import Drug as Drug
-
-T = TypeVar("T")
+T = TypeVar('T')
 PrimitiveType = str | bool | int | float
-DomainType = (
-    Drug
-    | BloodPressure
-    | Cholesterol
-    | Statins
-    | Diuretics
-    | EmbolicVascularOcclusion
-    | HeartInsufficiency
-    | date
-    | Enum
-)
+DomainType = Drug | BloodPressure | Cholesterol | Statins | Diuretics | EmbolicVascularOcclusion | HeartInsufficiency | date | Enum
 ConvertedType = PrimitiveType | dict[str, Any] | list[Any] | DomainType | None
 QMLDataType = dict[str, Any] | PrimitiveType | None
 
 def dict_to_data(data: QMLDataType, expected_type: type[T] | None = None) -> ConvertedType:
-    """Convert a dictionary from QML to the appropriate Python data type.
+    '''Convert a dictionary from QML to the appropriate Python data type.
 
     Expects QML data in the unified format:
     - Primitives: {"value": X, "qt_type": "int|double|string|bool"}
@@ -52,7 +24,7 @@ def dict_to_data(data: QMLDataType, expected_type: type[T] | None = None) -> Con
 
     Returns:
         The converted Python value
-    """
+    '''
 
 class DictToData:
     """Utility class to convert dictionaries from QML to Python data types."""

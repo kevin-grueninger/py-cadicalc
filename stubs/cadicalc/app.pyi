@@ -1,53 +1,11 @@
 import logging
-from typing import Self
-
+from . import file as file, resource as resource
+from .gui import BcnBioBridge as BcnBioBridge, Bridge as Bridge, ChadsVascBridge as ChadsVascBridge, CreatePatientBridge as CreatePatientBridge, LogModel as LogModel, MainBridge as MainBridge, PatientDataModel as PatientDataModel, Smart2Bridge as Smart2Bridge, SmartBridge as SmartBridge, TableModel as TableModel, TopbarBridge as TopbarBridge, TranslationBridge as TranslationBridge, ValidatorBridge as ValidatorBridge
 from _typeshed import Incomplete
-
-from . import file as file
-from . import resource as resource
-from .gui import (
-    BcnBioBridge as BcnBioBridge,
-)
-from .gui import (
-    Bridge as Bridge,
-)
-from .gui import (
-    ChadsVascBridge as ChadsVascBridge,
-)
-from .gui import (
-    CreatePatientBridge as CreatePatientBridge,
-)
-from .gui import (
-    LogModel as LogModel,
-)
-from .gui import (
-    MainBridge as MainBridge,
-)
-from .gui import (
-    PatientDataModel as PatientDataModel,
-)
-from .gui import (
-    Smart2Bridge as Smart2Bridge,
-)
-from .gui import (
-    SmartBridge as SmartBridge,
-)
-from .gui import (
-    TableModel as TableModel,
-)
-from .gui import (
-    TopbarBridge as TopbarBridge,
-)
-from .gui import (
-    TranslationBridge as TranslationBridge,
-)
-from .gui import (
-    ValidatorBridge as ValidatorBridge,
-)
+from typing import Self
 
 class ListHandler(logging.Handler):
     """Custom logging handler that stores log records in a list."""
-
     log_list: Incomplete
     log_model: Incomplete
     def __init__(self, log_list: list[tuple[str, str]], log_model: LogModel) -> None: ...
