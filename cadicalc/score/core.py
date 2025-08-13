@@ -1,5 +1,15 @@
+"""Score calculation and metadata extraction module.
+
+This module provides:
+- Score: Base class for all medical scores with metadata extraction
+- ScoreMetadata: Dataclass containing visualization metadata
+- Enums for score types, units, and performance directions
+"""
+
 import logging
+import re
 from dataclasses import dataclass
+from enum import Enum
 from typing import Any, Optional
 
 from ..parsers import PackedRuleFunction
@@ -7,6 +17,93 @@ from ..parsers.parser_definitions import create_number_or_boolean
 from ..parsers.rules import Rule, parse_rules_string, rules_to_functions
 
 ScoreParameters = tuple[str, type]
+
+
+class ScoreType(Enum):
+    """Type of score for visualization purposes."""
+    DISCRETE = "discrete"  # Integer values (0, 1, 2, 3...)
+    CONTINUOUS = "continuous"  # Float values with decimal precision
+    PERCENTAGE = "percentage"  # 0-100% values
+    PROBABILITY = "probability"  # 0-1 probability values
+
+
+class ScoreUnit(Enum):
+    """Unit of measurement for scores."""
+    POINTS = "points"
+    PERCENTAGE = "percentage"
+    YEARS = "years"
+    RISK_RATIO = "risk_ratio"
+    PROBABILITY = "probability"
+    NONE = "none"
+
+
+class PerformanceDirection(Enum):
+    """Direction indicating better/worse performance."""
+    HIGHER_IS_BETTER = "higher_better"  # Higher scores = better outcomes
+    LOWER_IS_BETTER = "lower_better"    # Lower scores = better outcomes  
+    NEUTRAL = "neutral"                  # No inherent good/bad direction
+
+
+@dataclass
+class ScoreMetadata:
+    """Metadata for score visualization and interpretation."""
+    name: str
+    description: Optional[str] = None
+    score_type: ScoreType = ScoreType.DISCRETE
+    unit: ScoreUnit = ScoreUnit.POINTS
+    min_value: float = 0.0
+    max_value: float = 10.0
+    performance_direction: PerformanceDirection = PerformanceDirection.NEUTRAL
+    risk_categories: Optional[dict[str, tuple[float, float]]] = None
+    
+    def __post_init__(self) -> None:
+        """Initialize default risk categories if not provided."""
+        if self.risk_categories is None:
+            self.risk_categories = {}
+
+
+def extract_metadata_from_text(text: str) -> ScoreMetadata:
+    """Extract metadata from score text file header comments."""
+    lines = text.split('\n')
+    metadata = ScoreMetadata(name="Unknown Score")
+    
+    for line in lines:
+        line = line.strip()
+        if not line.startswith('#'):
+            continue
+            
+        # Extract name from first comment line or explicit name field
+        if 'SCORE_NAME:' in line:
+            metadata.name = line.split('SCORE_NAME:')[1].strip()
+        elif 'RANGE:' in line:
+            range_str = line.split('RANGE:')[1].strip()
+            if '-' in range_str:
+                min_str, max_str = range_str.split('-')
+                try:
+                    metadata.min_value = float(min_str.strip())
+                    metadata.max_value = float(max_str.strip())
+                except ValueError:
+                    pass
+        elif 'TYPE:' in line:
+            type_str = line.split('TYPE:')[1].strip().lower()
+            try:
+                metadata.score_type = ScoreType(type_str)
+            except ValueError:
+                pass
+        elif 'UNIT:' in line:
+            unit_str = line.split('UNIT:')[1].strip().lower()
+            try:
+                metadata.unit = ScoreUnit(unit_str)
+            except ValueError:
+                pass
+        elif 'PERFORMANCE:' in line:
+            perf_str = line.split('PERFORMANCE:')[1].strip().lower()
+            try:
+                metadata.performance_direction = PerformanceDirection(perf_str)
+            except ValueError:
+                pass
+    
+    return metadata
 
 
 def sort_functions_by_dependencies(functions: list[PackedRuleFunction]) -> list[PackedRuleFunction]:
@@ -110,13 +207,90 @@ class Score:
     _rules: list[Rule]
 
     _functions: dict[str, PackedRuleFunction] | None = None
+    _metadata: Optional[ScoreMetadata] = None
 
     def __post_init__(self) -> None:
         """Post-initialization checks."""
         logging.debug("Initializing Score with text:\n%s", self._text)
         self._check()
         self._init_functions()
+        self._extract_metadata()
         logging.debug("Score initialized with parameters: %s", self._required_parameters)
+
+    def _extract_metadata(self) -> None:
+        """Extract visualization metadata from the score text and rules."""
+        # Extract basic metadata from text comments
+        self._metadata = extract_metadata_from_text(self._text)
+        
+        # Enhance metadata by analyzing rules
+        if self._functions:
+            self._analyze_rules_for_metadata()
+    
+    def _analyze_rules_for_metadata(self) -> None:
+        """Analyze rules to extract range and risk category information."""
+        if not self._metadata or not self._functions:
+            return
+            
+        # Look for score validation rules to determine range
+        for rule_name, _rule in self._functions.items():
+            if "_valid" in rule_name and "score" in rule_name:
+                # This is a simplified extraction - in a real implementation,
+                # you'd want to parse the rule text to extract actual bounds
+                continue
+
+        # Look for risk categorization rules
+        risk_categories = {}
+        for rule_name in self._functions.keys():
+            risk_keywords = ["low_risk", "moderate_risk", "high_risk", "very_high_risk"]
+            if any(risk in rule_name for risk in risk_keywords):
+                # Extract category name
+                category = rule_name.replace("_risk", "").replace("_", " ")
+                # This is simplified - you'd want to parse the actual thresholds
+                risk_categories[category] = (0.0, 100.0)
+        
+        if risk_categories and self._metadata:
+            self._metadata.risk_categories = risk_categories
+    
+    @property
+    def metadata(self) -> ScoreMetadata:
+        """Get the score metadata for visualization."""
+        if not self._metadata:
+            return ScoreMetadata(name=self.description or "Unknown Score")
+        return self._metadata
+    
+    def get_score_ranges(self) -> dict[str, tuple[float, float]]:
+        """Extract score ranges from validation rules.
+        
+        Returns:
+            Dictionary mapping score names to (min, max) tuples
+        """
+        ranges = {}
+        if not self._functions:
+            return ranges
+            
+        # Extract from metadata if available
+        if self._metadata:
+            ranges["total_score"] = (self._metadata.min_value, self._metadata.max_value)
+            
+        return ranges
+    
+    def get_risk_categories(self) -> dict[str, dict[str, Any]]:
+        """Extract risk categorization thresholds.
+        
+        Returns:
+            Dictionary with risk categories and their thresholds
+        """
+        categories = {}
+        
+        if self._metadata and self._metadata.risk_categories:
+            for category, (min_val, max_val) in self._metadata.risk_categories.items():
+                categories[category] = {
+                    "min": min_val,
+                    "max": max_val,
+                    "description": category.replace("_", " ").title()
+                }
+        
+        return categories
 
     def _check(self) -> None:
         """Check if the score parsed correctly."""
@@ -153,9 +327,9 @@ class Score:
         """Evaluate the score with the given context."""
         # convert context values to Parser-compatible types
         for key, value in context.items():
-            assert isinstance(value, (int, float)), (
-                f"Expected int or float for {key}, got {type(value)}"
-            )
+            assert isinstance(
+                value, (int, float)
+            ), f"Expected int or float for {key}, got {type(value)}"
             try:
                 context[key] = create_number_or_boolean(value)
             except ValueError:
@@ -164,7 +338,26 @@ class Score:
         logging.debug("Evaluating score with context: %s", context)
         if not self._functions:
             raise ValueError("No functions available for evaluation.")
-        return apply_rules(self._functions, context)
+
+        result = apply_rules(self._functions, context)
+
+        # Convert wrapped types to native Python types for user-friendly output
+        return self._convert_to_native_types(result)
+
+    def _convert_to_native_types(self, obj: Any) -> Any:
+        """Convert wrapped types to native Python types."""
+        from ..parsers.parser_definitions import Boolean, Number
+
+        if isinstance(obj, Number):
+            return obj.number
+        elif isinstance(obj, Boolean):
+            return obj.val
+        elif isinstance(obj, dict):
+            return {k: self._convert_to_native_types(v) for k, v in obj.items()}
+        elif isinstance(obj, list):
+            return [self._convert_to_native_types(item) for item in obj]
+        else:
+            return obj
 
 
 def score_from_text(

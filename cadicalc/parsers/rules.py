@@ -168,9 +168,9 @@ operand = number | boolean | identifier
 operand.set_name("operand")
 
 binary_operators = pp.one_of("+ - * / ^ %").set_results_name("operator")("operator")
-binary_boolean_operators = pp.one_of(" < > <= >= == and & or | xor").set_results_name("operator")(
-    "boolean operator"
-)
+# Separate comparison and logical operators for correct precedence
+comparison_operators = pp.one_of("< > <= >= ==").set_results_name("operator")("comparison operator")
+logical_operators = pp.one_of("and & or | xor").set_results_name("operator")("logical operator")
 
 prefix_unary_operators = pp.one_of(" ".join(_prefix_unary_operators)).set_results_name("operator")(
     "unary operator"
@@ -236,7 +236,7 @@ def resolve_unary_expr(results: ParseResults) -> UnaryExpression:
     return UnaryExpression(op=op, operand=operand)  # type: ignore
 
 
-# Define the expression using infix_notation
+# Define the expression using infix_notation with proper operator precedence
 expression <<= pp.infix_notation(
     term,
     [
@@ -246,12 +246,9 @@ expression <<= pp.infix_notation(
             pp.opAssoc.RIGHT,
             resolve_unary_expr,
         ),
-        (binary_operators, 2, pp.opAssoc.LEFT),  # Arithmetic (higher precedence - comes first)
-        (
-            binary_boolean_operators,
-            2,
-            pp.opAssoc.LEFT,
-        ),  # Comparison/logical (lower precedence - comes second)
+        (binary_operators, 2, pp.opAssoc.LEFT),  # Arithmetic operators (highest precedence)
+        (comparison_operators, 2, pp.opAssoc.LEFT),  # Comparison operators (medium precedence)
+        (logical_operators, 2, pp.opAssoc.LEFT),  # Logical operators (lowest precedence)
     ],
 )("expression")
 

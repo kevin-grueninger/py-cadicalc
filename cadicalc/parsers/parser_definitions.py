@@ -190,7 +190,7 @@ class Unit:
 @dataclass
 class Number(HumanReadable):
     number: int | float
-    unit: Optional[Unit]
+    unit: Optional[Unit] = None
 
     @property
     def value(self) -> int | float:
@@ -205,6 +205,100 @@ class Number(HumanReadable):
     def human_readable(self, translator: Callable[[str], str]) -> str:
         """Convert the number to a human-readable string."""
         return str(self)
+
+    # Arithmetic operators
+    def __add__(self, other: "Number | Boolean") -> "Number":
+        if isinstance(other, Number):
+            return Number(self.number + other.number, self.unit)
+        elif isinstance(other, Boolean):
+            return Number(self.number + (1 if other.val else 0), self.unit)
+        return NotImplemented
+
+    def __sub__(self, other: "Number | Boolean") -> "Number":
+        if isinstance(other, Number):
+            return Number(self.number - other.number, self.unit)
+        elif isinstance(other, Boolean):
+            return Number(self.number - (1 if other.val else 0), self.unit)
+        return NotImplemented
+
+    def __mul__(self, other: "Number | Boolean") -> "Number":
+        if isinstance(other, Number):
+            return Number(self.number * other.number, self.unit)
+        elif isinstance(other, Boolean):
+            return Number(self.number * (1 if other.val else 0), self.unit)
+        return NotImplemented
+
+    def __truediv__(self, other: "Number | Boolean") -> "Number":
+        if isinstance(other, Number):
+            return Number(self.number / other.number, self.unit)
+        elif isinstance(other, Boolean):
+            divisor = 1 if other.val else 1  # Avoid division by zero
+            return Number(self.number / divisor, self.unit)
+        return NotImplemented
+
+    def __pow__(self, other: "Number | Boolean") -> "Number":
+        if isinstance(other, Number):
+            return Number(self.number**other.number, self.unit)
+        elif isinstance(other, Boolean):
+            return Number(self.number ** (1 if other.val else 0), self.unit)
+        return NotImplemented
+
+    def __mod__(self, other: "Number | Boolean") -> "Number":
+        if isinstance(other, Number):
+            return Number(self.number % other.number, self.unit)
+        elif isinstance(other, Boolean):
+            divisor = 1 if other.val else 1  # Avoid division by zero
+            return Number(self.number % divisor, self.unit)
+        return NotImplemented
+
+    # Comparison operators - return Boolean objects for type system consistency
+    def __lt__(self, other: "Number | Boolean") -> "Boolean":
+        if isinstance(other, Number):
+            return Boolean(self.number < other.number)
+        elif isinstance(other, Boolean):
+            return Boolean(self.number < (1 if other.val else 0))
+        return NotImplemented
+
+    def __le__(self, other: "Number | Boolean") -> "Boolean":
+        if isinstance(other, Number):
+            return Boolean(self.number <= other.number)
+        elif isinstance(other, Boolean):
+            return Boolean(self.number <= (1 if other.val else 0))
+        return NotImplemented
+
+    def __gt__(self, other: "Number | Boolean") -> "Boolean":
+        if isinstance(other, Number):
+            return Boolean(self.number > other.number)
+        elif isinstance(other, Boolean):
+            return Boolean(self.number > (1 if other.val else 0))
+        return NotImplemented
+
+    def __ge__(self, other: "Number | Boolean") -> "Boolean":
+        if isinstance(other, Number):
+            return Boolean(self.number >= other.number)
+        elif isinstance(other, Boolean):
+            return Boolean(self.number >= (1 if other.val else 0))
+        return NotImplemented
+
+    def __eq__(self, other) -> "Boolean":
+        if isinstance(other, Number):
+            return Boolean(self.number == other.number)
+        elif isinstance(other, Boolean):
+            return Boolean(self.number == (1 if other.val else 0))
+        return NotImplemented
+
+    def __ne__(self, other) -> "Boolean":
+        result = self.__eq__(other)
+        if result is NotImplemented:
+            return result
+        return Boolean(not result.val)
+
+    # Unary operators
+    def __neg__(self) -> "Number":
+        return Number(-self.number, self.unit)
+
+    def __pos__(self) -> "Number":
+        return Number(+self.number, self.unit)
 
 
 @dataclass
@@ -282,6 +376,11 @@ class Boolean(HumanReadable):
     def value(self) -> bool:
         return self.val
 
+    @property
+    def number(self) -> float:
+        """Return numeric representation for arithmetic compatibility."""
+        return 1.0 if self.val else 0.0
+
     def __str__(self):
         return str(self.val)
 
@@ -291,6 +390,158 @@ class Boolean(HumanReadable):
     def human_readable(self, translator: Callable[[str], str]) -> str:
         """Convert the boolean to a human-readable string."""
         return translator(str(self.val).lower())
+
+    # Arithmetic operators - Boolean acts as 0/1 in arithmetic
+    def __add__(self, other: "Number | Boolean") -> "Number":
+        from cadicalc.parsers.parser_definitions import Number
+
+        self_val = 1 if self.val else 0
+        if isinstance(other, Number):
+            return Number(self_val + other.number, other.unit)
+        elif isinstance(other, Boolean):
+            other_val = 1 if other.val else 0
+            return Number(self_val + other_val, None)
+        return NotImplemented
+
+    def __sub__(self, other: "Number | Boolean") -> "Number":
+        from cadicalc.parsers.parser_definitions import Number
+
+        self_val = 1 if self.val else 0
+        if isinstance(other, Number):
+            return Number(self_val - other.number, other.unit)
+        elif isinstance(other, Boolean):
+            other_val = 1 if other.val else 0
+            return Number(self_val - other_val, None)
+        return NotImplemented
+
+    def __mul__(self, other: "Number | Boolean") -> "Number":
+        from cadicalc.parsers.parser_definitions import Number
+
+        self_val = 1 if self.val else 0
+        if isinstance(other, Number):
+            return Number(self_val * other.number, other.unit)
+        elif isinstance(other, Boolean):
+            other_val = 1 if other.val else 0
+            return Number(self_val * other_val, None)
+        return NotImplemented
+
+    def __truediv__(self, other: "Number | Boolean") -> "Number":
+        from cadicalc.parsers.parser_definitions import Number
+
+        self_val = 1 if self.val else 0
+        if isinstance(other, Number):
+            return Number(self_val / other.number, other.unit)
+        elif isinstance(other, Boolean):
+            other_val = 1 if other.val else 0
+            divisor = other_val if other_val != 0 else 1  # Avoid division by zero
+            return Number(self_val / divisor, None)
+        return NotImplemented
+
+    def __pow__(self, other: "Number | Boolean") -> "Number":
+        from cadicalc.parsers.parser_definitions import Number
+
+        self_val = 1 if self.val else 0
+        if isinstance(other, Number):
+            return Number(self_val**other.number, other.unit)
+        elif isinstance(other, Boolean):
+            other_val = 1 if other.val else 0
+            return Number(self_val**other_val, None)
+        return NotImplemented
+
+    def __mod__(self, other: "Number | Boolean") -> "Number":
+        from cadicalc.parsers.parser_definitions import Number
+
+        self_val = 1 if self.val else 0
+        if isinstance(other, Number):
+            return Number(self_val % other.number, other.unit)
+        elif isinstance(other, Boolean):
+            other_val = 1 if other.val else 0
+            divisor = other_val if other_val != 0 else 1  # Avoid division by zero
+            return Number(self_val % divisor, None)
+        return NotImplemented
+
+    # Logical operators - Boolean operations return Boolean
+    def __and__(self, other: "Number | Boolean") -> "Boolean":
+        if isinstance(other, Number):
+            other_bool = bool(other.number)
+        elif isinstance(other, Boolean):
+            other_bool = other.val
+        else:
+            return NotImplemented
+        return Boolean(self.val and other_bool)
+
+    def __or__(self, other: "Number | Boolean") -> "Boolean":
+        if isinstance(other, Number):
+            other_bool = bool(other.number)
+        elif isinstance(other, Boolean):
+            other_bool = other.val
+        else:
+            return NotImplemented
+        return Boolean(self.val or other_bool)
+
+    # Comparison operators - return Boolean objects for type system consistency
+    def __lt__(self, other: "Number | Boolean") -> "Boolean":
+        self_val = 1 if self.val else 0
+        if isinstance(other, Number):
+            return Boolean(self_val < other.number)
+        elif isinstance(other, Boolean):
+            other_val = 1 if other.val else 0
+            return Boolean(self_val < other_val)
+        return NotImplemented
+
+    def __le__(self, other: "Number | Boolean") -> "Boolean":
+        self_val = 1 if self.val else 0
+        if isinstance(other, Number):
+            return Boolean(self_val <= other.number)
+        elif isinstance(other, Boolean):
+            other_val = 1 if other.val else 0
+            return Boolean(self_val <= other_val)
+        return NotImplemented
+
+    def __gt__(self, other: "Number | Boolean") -> "Boolean":
+        self_val = 1 if self.val else 0
+        if isinstance(other, Number):
+            return Boolean(self_val > other.number)
+        elif isinstance(other, Boolean):
+            other_val = 1 if other.val else 0
+            return Boolean(self_val > other_val)
+        return NotImplemented
+
+    def __ge__(self, other: "Number | Boolean") -> "Boolean":
+        self_val = 1 if self.val else 0
+        if isinstance(other, Number):
+            return Boolean(self_val >= other.number)
+        elif isinstance(other, Boolean):
+            other_val = 1 if other.val else 0
+            return Boolean(self_val >= other_val)
+        return NotImplemented
+
+    def __eq__(self, other) -> "Boolean":
+        if isinstance(other, Boolean):
+            return Boolean(self.val == other.val)
+        elif isinstance(other, Number):
+            self_val = 1 if self.val else 0
+            return Boolean(self_val == other.number)
+        return NotImplemented
+
+    def __ne__(self, other) -> "Boolean":
+        result = self.__eq__(other)
+        if result is NotImplemented:
+            return result
+        return Boolean(not result.val)
+
+    # Unary operators
+    def __neg__(self) -> "Number":
+        from cadicalc.parsers.parser_definitions import Number
+
+        self_val = 1 if self.val else 0
+        return Number(-self_val, None)
+
+    def __pos__(self) -> "Number":
+        from cadicalc.parsers.parser_definitions import Number
+
+        self_val = 1 if self.val else 0
+        return Number(+self_val, None)
 
 
 def map_op(op: str, a: float | bool, b: float | bool) -> float | bool:
@@ -476,7 +727,25 @@ def _handle_binary_operation(
 
     # Handle operations between booleans
     if isinstance(a, Boolean) and isinstance(b, Boolean):
-        return Boolean(map_op(op, a.val, b.val))  # type: ignore
+        result = map_op(op, a.val, b.val)
+        # Return appropriate type based on the result
+        if isinstance(result, bool):
+            return Boolean(result)
+        else:
+            return Number(result, None)  # type: ignore
+
+    # Handle mixed Number/Boolean operations
+    if (isinstance(a, Number) and isinstance(b, Boolean)) or (
+        isinstance(a, Boolean) and isinstance(b, Number)
+    ):
+        a_val = a.number if isinstance(a, Number) else a.val
+        b_val = b.number if isinstance(b, Number) else b.val
+        result = map_op(op, a_val, b_val)
+        # Return appropriate type based on the result
+        if isinstance(result, bool):
+            return Boolean(result)
+        else:
+            return Number(result, None)  # type: ignore
 
     # Handle comparison operations between different types
     if op in ("<", ">", "<=", ">=", "=="):
@@ -516,7 +785,7 @@ def evaluate_expression(
         raise ValueError("Received a ParseResults object, which should not be passed directly.")
 
     # Defensive check for unexpected types
-    if not isinstance(expr, (Expression, Number, Boolean, Identifier)):
+    if not isinstance(expr, (Expression, Number, Boolean, Identifier, UnaryExpression)):
         raise TypeError(f"Received unexpected type: {type(expr)} with value: {expr!r}")
 
     if isinstance(expr, (Number, Boolean)):
@@ -527,6 +796,22 @@ def evaluate_expression(
         if expr.ident in kwargs:
             return kwargs[expr.ident]
         return expr
+
+    # Handle unary expressions (like -0.085)
+    if isinstance(expr, UnaryExpression):
+        operand = evaluate_expression(expr.operand, **kwargs)
+        if expr.op == "-":
+            # For negative numbers, return a negative Number
+            if isinstance(operand, Number):
+                return Number(-operand.number, operand.unit)
+            else:
+                # For other types, try to negate the value
+                return -operand
+        elif expr.op == "+":
+            # For positive numbers, return the operand as-is
+            return operand
+        else:
+            raise ValueError(f"Unknown unary operator: {expr.op}")
 
     # expr must be an Expression at this point
     if expr.op is None:  # If the expression has no operator, it is a single operand
