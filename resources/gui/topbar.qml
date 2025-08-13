@@ -25,7 +25,10 @@ Rectangle {
     Component.onCompleted: {
         if (patient.is_loaded)
             loadPatientData();
-
+        
+        // Initialize file path display
+        if (topbarBridge)
+            topbarBridge.update_file_path_display();
     }
     onVisibleChanged: {
         if (visible && patient.is_loaded)
@@ -34,6 +37,43 @@ Rectangle {
     }
     height: 100
     color: "#333333"
+
+    // File status display area
+    Rectangle {
+        id: fileStatusArea
+        width: 300
+        height: 30
+        color: "transparent"
+        anchors.left: parent.left
+        anchors.leftMargin: 20
+        anchors.verticalCenter: parent.verticalCenter
+
+        Text {
+            id: filePathText
+            text: topbarBridge.active_file_name || "Untitled"
+            color: "#ffffff"
+            font.pixelSize: 14
+            font.family: "Arial"
+            anchors.left: parent.left
+            anchors.verticalCenter: parent.verticalCenter
+            elide: Text.ElideLeft
+            width: parent.width - 20
+        }
+
+        // Tooltip showing full path on hover
+        MouseArea {
+            id: filePathMouseArea
+            anchors.fill: parent
+            hoverEnabled: true
+            
+            ToolTip {
+                id: filePathTooltip
+                text: topbarBridge.active_file_path || "No file loaded"
+                visible: filePathMouseArea.containsMouse && topbarBridge.active_file_path
+                delay: 500
+            }
+        }
+    }
 
     // User profile icon
     Rectangle {
@@ -90,6 +130,14 @@ Rectangle {
         }
 
         target: patient
+    }
+
+    // Connection to update file path display
+    Connections {
+        target: topbarBridge
+        function onActiveFilePathChanged() {
+            filePathText.text = topbarBridge.active_file_name || "Untitled"
+        }
     }
 
 }

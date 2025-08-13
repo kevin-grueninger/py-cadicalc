@@ -4,7 +4,7 @@ import QtQuick 2.15
 
 Text {
     // translation key
-    property string key: undefined
+    property string key: ""
 
     function updateText() {
         if (key !== "")

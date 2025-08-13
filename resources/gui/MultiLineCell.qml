@@ -23,8 +23,9 @@ Rectangle {
     GridLayout {
         id: grid
 
-        property var titles: Object.keys(cell.cellData)
+        property var titles: cell.cellData ? Object.keys(cell.cellData) : []
         property var values: {
+            if (!cell.cellData) return []
             var values = [];
             for (var val of Object.values(cell.cellData)) {
                 values.push(val["value"]);
@@ -59,14 +60,16 @@ Rectangle {
                 id: cellRow
 
                 property var modelData: parent.modelData
-                property var cellValue: cell.cellData[modelData].dict || cell.cellData[modelData]
+                property var cellValue: (cell.cellData && cell.cellData[modelData]) ? 
+                    (cell.cellData[modelData].dict || cell.cellData[modelData]) : undefined
 
                 Layout.preferredWidth: parent.width * 0.6
                 sourceComponent: {
-                    if (cell.cellData[modelData] === undefined || cell.cellData[modelData] === null) {
+                    if (!cell.cellData || cell.cellData[modelData] === undefined || cell.cellData[modelData] === null) {
                         return textFieldComponent; // Fallback to text field if no data
                     }
-                    let unwrappedValue = cell.cellData[modelData].dict || cell.cellData[modelData];
+                    let unwrappedValue = (cell.cellData && cell.cellData[modelData]) ? 
+                        (cell.cellData[modelData].dict || cell.cellData[modelData]) : null;
                     if (typeof unwrappedValue === "object" && unwrappedValue !== null) {
                         switch (unwrappedValue["qt_type"]) {
                         case "int":

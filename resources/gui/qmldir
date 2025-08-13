@@ -1,5 +1,8 @@
 module Gui
 
+# Singletons
+singleton Style 1.0 Style/Style.qml
+
 # Component declarations
 AntiplateletTherapy 1.0 AntiplateletTherapy.qml
 BcnBio 1.0 BcnBio.qml
@@ -48,6 +51,18 @@ Tuple 1.0 Tuple.qml
 Report 1.0 Report.qml
 ScoreManager 1.0 ScoreManager.qml
 
+# Report Components
+ReportHeader 1.0 Report/ReportHeader.qml
+ReportSection 1.0 Report/ReportSection.qml
+SectionControls 1.0 Report/SectionControls.qml
+ResizeHandle 1.0 Report/ResizeHandle.qml
+GraphSelector 1.0 Report/GraphSelector.qml
+TextEditor 1.0 Report/TextEditor.qml
+TextEditorToolbar 1.0 Report/TextEditorToolbar.qml
+ResponsiveBarGraph 1.0 Report/ResponsiveBarGraph.qml
+ResponsiveRadarGraph 1.0 Report/ResponsiveRadarGraph.qml
+ResponsiveGaugeGraph 1.0 Report/ResponsiveGaugeGraph.qml
+ResponsiveTrafficLightGraph 1.0 Report/ResponsiveTrafficLightGraph.qml
 
 CButton 1.0 Base/CButton.qml
 CCheckBox 1.0 Base/CCheckBox.qml

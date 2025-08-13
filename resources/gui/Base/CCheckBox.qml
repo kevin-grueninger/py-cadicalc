@@ -13,12 +13,6 @@ CheckBox {
     implicitHeight: Math.max(Style.checkbox.size, contentItem.implicitHeight)
     spacing: Style.checkbox.labelSpacing
     
-    // Text style
-    font {
-        family: Style.fontFamily
-        pixelSize: Style.fontSizeDefault
-    }
-    
     // Custom indicator
     indicator: Rectangle {
         implicitWidth: Style.checkbox.size
@@ -75,7 +69,10 @@ CheckBox {
     // Text label
     contentItem: Text {
         text: baseCheckbox.text
-        font: baseCheckbox.font
+        font {
+            family: Style.fontFamily
+            pixelSize: Style.fontSizeDefault
+        }
         opacity: enabled ? 1.0 : 0.3
         color: baseCheckbox.enabled ? Style.checkbox.labelColor : Style.checkbox.labelColorDisabled
         verticalAlignment: Text.AlignVCenter
