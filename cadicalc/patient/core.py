@@ -17,25 +17,25 @@ from .parameters import Parameters, ParameterValue
 
 
 def _to_value_dict(values: dict) -> dict[str, str]:
-    """Convert a dictionary to a dictionary of ParameterValues."""
+    """Convert a dictionary to a dictionary of string values."""
     parameter_list = {}
 
     for key, value in values.items():
         # If the value is a list or tuple
         if isinstance(value, (list, tuple)):
-            parameter_list[key] = ParameterValue(";".join([str(x) for x in value]))  # type:ignore # Constructors are in fact callable # pylint: disable=not-callable
+            parameter_list[key] = ";".join([str(x) for x in value])
         # If the value is a dictionary
         elif isinstance(value, dict):
-            parameter_list[key] = ParameterValue(str(value))  # type:ignore # Constructors are in fact callable # pylint: disable=not-callable
+            parameter_list[key] = str(value)
         # If the value is an AsDict
         elif hasattr(value, "as_dict") and callable(value.as_dict):
-            parameter_list[key] = ParameterValue(str(value.as_dict()))  # type:ignore # Constructors are in fact callable # pylint: disable=not-callable
+            parameter_list[key] = str(value.as_dict())
         # If the value is an enum
         elif isinstance(value, Enum):
-            parameter_list[key] = ParameterValue(value.name)  # type:ignore # Constructors are in fact callable # pylint: disable=not-callable
+            parameter_list[key] = value.name
         # Otherwise, convert to string
         else:
-            parameter_list[key] = ParameterValue(str(value))  # type:ignore # Constructors are in fact callable # pylint: disable=not-callable
+            parameter_list[key] = str(value)
 
     return parameter_list
 
@@ -203,21 +203,22 @@ class Patient:
         Returns:
             A dictionary of parameters.
         """
-        from .medical_data.demographics import SmokingStatus
+        from .medical_data.demographics import Sex, SmokingStatus
 
         return {
-            "sex": self.parameters.sex,
-            "smoking": (self.parameters.smoking_status == SmokingStatus.Current),
-            "diabetes_mellitus": bool(self.parameters.diabetis_mellitus),
+            "age": self.age(),
+            "sex": int(self.parameters.sex == Sex.Male),  # 1 for male, 0 for female
+            "smoking": int(self.parameters.smoking_status == SmokingStatus.Current),
+            "diabetes_mellitus": int(self.parameters.diabetis_mellitus or 0),
             "systolic_bp": self.parameters.blood_pressure.systolic,
             "cholesterol_total": self.parameters.cholesterol.total,
             "creatinine": self.parameters.creatinine,
             "nyha_stage": 0
             if (nh := self.parameters.heart_insufficiency) is None
             else nh.nyha_stage.value,
-            "atrial_fibrillation": bool(self.parameters.atrial_fibrillation),
-            "congestive_hf": bool(self.parameters.heart_insufficiency),
-            "geograpgic_region": self.parameters.region,
+            "atrial_fibrillation": int(self.parameters.atrial_fibrillation or 0),
+            "congestive_hf": int(self.parameters.heart_insufficiency is not None),
+            "geographic_region": hash(self.parameters.region.value) % 100,  # Fixed parameter name
         }
 
     def get_bcn_bio_params(self) -> dict:
@@ -230,7 +231,7 @@ class Patient:
 
         return {
             "age": self.age(),
-            "female": self.parameters.sex == Sex.Female,
+            "female": int(self.parameters.sex == Sex.Female),
             "nyha": self.parameters.heart_insufficiency.nyha_stage.value
             if self.parameters.heart_insufficiency
             else 0,
@@ -241,34 +242,41 @@ class Patient:
             "furosemide/torasemide": self.parameters.diuretics.furosemide.convert_dosage("day")
             if hasattr(self.parameters.diuretics.furosemide, "convert_dosage")
             else 0,
-            "no. hospitalizations": None,
-            "diabetes mellitus": bool(self.parameters.diabetis_mellitus),
-            "acei/arb": (dosage := self.parameters.ace_inhibitor.dosage) is not None
-            and dosage.amount > 0,
-            "beta blocker treatment": (dosage := self.parameters.beta_blocker.dosage) is not None
-            and dosage.amount > 0,
-            "statin treatment": self.parameters.statins is not None
-            and any(
-                [
-                    self.parameters.statins.atorvastatin,
-                    self.parameters.statins.fluvastatin,
-                    self.parameters.statins.rosuvastatin,
-                    self.parameters.statins.simvastatin,
-                ]
+            "no. hospitalizations": 0,  # Default to 0 instead of None
+            "diabetes mellitus": int(self.parameters.diabetis_mellitus or 0),
+            "acei/arb": int(
+                (dosage := self.parameters.ace_inhibitor.dosage) is not None and dosage.amount > 0
             ),
-            "mra": False,  # Mineralocorticoid receptor antagonist status
-            "crt": False,  # Cardiac Resynchronization Therapy status
-            "icd": False,  # Implantable Cardioverter Defibrillator status
-            "sglt2i": (dosage := self.parameters.sglt_inhibitor.dosage) is not None
-            and dosage.amount > 0,
+            "beta blocker treatment": int(
+                (dosage := self.parameters.beta_blocker.dosage) is not None and dosage.amount > 0
+            ),
+            "statin treatment": int(
+                self.parameters.statins is not None
+                and any(
+                    [
+                        self.parameters.statins.atorvastatin,
+                        self.parameters.statins.fluvastatin,
+                        self.parameters.statins.rosuvastatin,
+                        self.parameters.statins.simvastatin,
+                    ]
+                )
+            ),
+            "mra": 0,  # Mineralocorticoid receptor antagonist status
+            "crt": 0,  # Cardiac Resynchronization Therapy status
+            "icd": 0,  # Implantable Cardioverter Defibrillator status
+            "sglt2i": int(
+                (dosage := self.parameters.sglt_inhibitor.dosage) is not None and dosage.amount > 0
+            ),
             "hf duration": self.parameters.time_since_first_event,
             "ntprobnp": math.log(self.parameters.nt_probnp)
             if self.parameters.nt_probnp > 0
-            else None,
-            "hs-ctnt": None,
+            else 0,  # Default to 0 instead of None
+            "hs_ctnt": 0,  # Fixed parameter name for BCN-BIO
             "st2": self.parameters.st2,
-            "arni": (dosage := self.parameters.angiotensin_receptor_blocker.dosage) is not None
-            and dosage.amount > 0,
+            "arni": int(
+                (dosage := self.parameters.angiotensin_receptor_blocker.dosage) is not None
+                and dosage.amount > 0
+            ),
         }
 
     def get_smart_params(self) -> dict:
@@ -281,24 +289,26 @@ class Patient:
 
         return {
             "age": self.age(),
-            "male": self.parameters.sex == Sex.Male,
-            "smoking": self.parameters.smoking_status == SmokingStatus.Current,
-            "systolic bp": self.parameters.blood_pressure.systolic,
-            "diabetes mellitus": bool(self.parameters.diabetis_mellitus),
-            "coronary heart disease": bool(self.parameters.coronary_heart_disease),
-            "cerebrovascular disease": bool(
-                (evo := self.parameters.embolic_vascular_occlusion) and bool(evo.cerebro_vascular)
+            "male": int(self.parameters.sex == Sex.Male),
+            "smoking": int(self.parameters.smoking_status == SmokingStatus.Current),
+            "systolic_bp": self.parameters.blood_pressure.systolic,
+            "diabetes_mellitus": int(self.parameters.diabetis_mellitus or 0),
+            "coronary_heart_disease": int(self.parameters.coronary_heart_disease or 0),
+            "cerebrovascular_disease": int(
+                (evo := self.parameters.embolic_vascular_occlusion) is not None
+                and evo.cerebro_vascular is not None
             ),
-            "peripheral arterial disease": bool(
-                (cvd := self.parameters.embolic_vascular_occlusion) and bool(cvd.peripheral)
+            "peripheral_arterial_disease": int(
+                (cvd := self.parameters.embolic_vascular_occlusion) is not None
+                and cvd.peripheral is not None
             ),
-            "abdominal aortic aneurysm": bool(self.parameters.abdominal_aortic_aneurysm),
-            "hf duration": self.parameters.time_since_first_event,
-            "hdl cholesterol": self.parameters.cholesterol.hdl,
-            "total cholesterol": self.parameters.cholesterol.total,
+            "abdominal_aortic_aneurysm": int(self.parameters.abdominal_aortic_aneurysm or 0),
+            "hf_duration": self.parameters.time_since_first_event,
+            "hdl_cholesterol": self.parameters.cholesterol.hdl,
+            "total_cholesterol": self.parameters.cholesterol.total,
             "egfr": self.parameters.egfr,
-            "hs-crp": self.parameters.hs_crp,
-            "antithrombotic": any(self.parameters.antiplatelet_therapy.as_value_list()),
+            "hs_crp": self.parameters.hs_crp,
+            "antithrombotic": int(any(self.parameters.antiplatelet_therapy.as_value_list())),
         }
 
     def get_chads_vasc_params(self) -> dict:
@@ -307,14 +317,37 @@ class Patient:
         Returns:
             A dictionary of parameters.
         """
+        from .medical_data.demographics import Sex
+
         return {
-            "congestive_heart_failure": self.parameters.heart_insufficiency is not None,
-            "arterial_hypertension": self.parameters.arterial_hypertension,
+            "congestive_heart_failure": int(self.parameters.heart_insufficiency is not None),
+            "arterial_hypertension": int(self.parameters.arterial_hypertension or 0),
             "age": self.age(),
-            "diabetis_mellitus": self.parameters.diabetis_mellitus,
-            "stroke": self.parameters.stroke,
-            "vascular_disease": self.parameters.embolic_vascular_occlusion is not None,
-            "sex": self.parameters.sex,
+            "diabetes_mellitus": int(
+                self.parameters.diabetis_mellitus or 0
+            ),  # Fixed parameter name
+            "stroke": int(self.parameters.stroke or 0),
+            "vascular_disease": int(self.parameters.embolic_vascular_occlusion is not None),
+            "sex": int(self.parameters.sex == Sex.Female),  # 1 for female, 0 for male
+        }
+
+    def get_has_bled_params(self) -> dict:
+        """Return the parameters needed to calculate the HAS-BLED score.
+
+        Returns:
+            A dictionary of parameters.
+        """
+        return {
+            "age": self.age(),
+            "arterial_hypertension": int(self.parameters.arterial_hypertension or 0),
+            "abnormal_renal_function": int(self.parameters.chronic_kidney_insufficiency or 0),
+            "abnormal_liver_function": int(self.parameters.chronic_liver_disease or 0),
+            "stroke": int(self.parameters.stroke or 0),
+            "previous_bleeding": int(self.parameters.previous_bleeding or 0),
+            "labile_inr": 0,  # Default to 0 as this is hard to determine from available data
+            "elderly": int(self.age() > 65),
+            "drugs_alcohol": int(self.parameters.alcohol_consumption or 0),
+            "systolic_blood_pressure": self.parameters.blood_pressure.systolic,
         }
 
     def translate_parameter(self, parameter: str) -> int | float | str | bool:
@@ -356,3 +389,40 @@ class Patient:
             A TOML document.
         """
         return self.to_toml()
+
+
+# Standalone functions for test compatibility
+def get_chads_vasc_params(patient: "Patient") -> dict:
+    """Return the parameters needed to calculate the CHA₂DS₂-VASc score.
+    
+    Args:
+        patient: Patient instance
+        
+    Returns:
+        A dictionary of parameters.
+    """
+    return patient.get_chads_vasc_params()
+
+
+def get_smart_params(patient: "Patient") -> dict:
+    """Return the parameters needed to calculate the SMART score.
+    
+    Args:
+        patient: Patient instance
+        
+    Returns:
+        A dictionary of parameters.
+    """
+    return patient.get_smart_params()
+
+
+def get_has_bled_params(patient: "Patient") -> dict:
+    """Return the parameters needed to calculate the HAS-BLED score.
+    
+    Args:
+        patient: Patient instance
+        
+    Returns:
+        A dictionary of parameters.
+    """
+    return patient.get_has_bled_params()

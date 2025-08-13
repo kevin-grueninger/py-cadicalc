@@ -21,28 +21,30 @@ from . import config, patient, resource, util
 from .parsers import rules
 from .parsers.rules import Boolean, Number
 from .score.core import score_from_text
+from .score.importer import ScoreImporter
 from .translate import translate_by_key
 from .validators import register_validator
 
 
 def to_toml_item(value: util.TomlConvertibleType) -> util.TomlType:
     """Convert a value to a toml item."""
-    if isinstance(value, util.TomlConvertibleType):
-        return tomlkit.item(value)
+    return tomlkit.item(value)
 
 
 class FileFormat(Enum):
     """Supported file formats."""
 
     TOML = "toml"
-    XLSX = "xslx"
+    XLSX = "xlsx"
 
     @staticmethod
     def from_str(fmt: str) -> "FileFormat | ValueError":
         """Return the file format from a string."""
-        if fmt not in FileFormat.__members__:
-            return ValueError(f"Invalid file format `{fmt}`.")
-        return FileFormat[fmt.upper()]
+        # Check if the format matches any of the enum values
+        for file_format in FileFormat:
+            if file_format.value == fmt.lower():
+                return file_format
+        return ValueError(f"Invalid file format `{fmt}`.")
 
 
 def file_formats() -> ValuesView[FileFormat]:
@@ -103,10 +105,13 @@ def save_patient_data(
         with open(save_path, "w") as file:
             doc = patient.as_toml()
             file.write(doc.as_string())
-    elif file_format == "xslx":
-        msg = translate_by_key("m_xlsx_not_supported")
-        logging.error(msg)
-        raise NotImplementedError(msg)  # TODO implement XSLX saving
+    elif file_format == "xlsx":
+        try:
+            _save_patient_to_xlsx(patient, save_path)
+        except Exception as e:
+            msg = translate_by_key("m_xlsx_save_error").format(error=str(e))
+            logging.error(msg)
+            return OSError(msg)
     else:
         msg = translate_by_key("m_unsupported_format").format(format=file_format)
         logging.error(msg)
@@ -172,9 +177,7 @@ def import_patient_data(filename: PathLike[str]) -> patient.Patient | OSError | 
                 return import_patient_data_advanced(filename)
 
             case ".xlsx":
-                msg = translate_by_key("m_xlsx_not_supported")
-                logging.error(msg)
-                raise NotImplementedError(msg)  # TODO implement XLSX loading
+                return _load_patient_from_xlsx(filename)
 
             case _:
                 msg = translate_by_key("m_unsupported_format").format(format=path.suffix)
@@ -202,7 +205,7 @@ def import_patient_data(filename: PathLike[str]) -> patient.Patient | OSError | 
 
 ChangeUri = NewType("ChangeUri", str)
 
-ZIP_PATH_ALLOWD_CHARS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_./"
+ZIP_PATH_ALLOWD_CHARS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_./ "
 
 
 class ZipPath(str):
@@ -223,7 +226,7 @@ class ZipPath(str):
         return instance
 
     def __repr__(self) -> str:
-        return f"ZipPath({self!s})"
+        return f"ZipPath({str(self)!r})"
 
 
 class ChangePath:
@@ -1001,49 +1004,6 @@ def _log_loading_summary(loaded_scores: int, failed_scores: int, scores_dir: Pat
     )
 
 
-def load_external_scores() -> None:
-    """Load all score algorithms from resources/data/scores and store them in the resource manager.
-
-    This function scans the scores directory for rule files, parses each file using
-    score_from_text, and stores the parsed scores in the resource manager for use
-    throughout the application. Includes defensive error handling for malformed files.
-    """
-    scores_dir = Path("resources/data/scores")
-
-    logging.debug("Starting external score loading from directory: %s", scores_dir)
-
-    # Validate scores directory
-    if not _validate_scores_directory(scores_dir):
-        return
-
-    # Find score files
-    score_files = _find_score_files(scores_dir)
-    if score_files is None:
-        return
-
-    if not score_files:
-        logging.warning("No score files found in directory: %s", scores_dir)
-        return
-
-    # Process each score file
-    loaded_scores = 0
-    failed_scores = 0
-
-    with resource.ResourceManager.instance() as rm:
-        for score_file in score_files:
-            try:
-                if _process_single_score_file(score_file, rm):
-                    loaded_scores += 1
-                else:
-                    failed_scores += 1
-            except Exception as e:
-                logging.error("Unexpected error processing score file %s: %s", score_file.name, e)
-                failed_scores += 1
-
-    # Log summary
-    _log_loading_summary(loaded_scores, failed_scores, scores_dir)
-
-
 def load_external_scores_background(max_workers: int = 4) -> threading.Thread:
     """Load all score algorithms in a background thread, using parallel loading."""
 
@@ -1330,3 +1290,152 @@ def check_file_needs_migration(file_path: PathLike[str]) -> bool:
     """
     format_type = detect_file_format(file_path)
     return format_type == "toml"
+
+
+def _save_patient_to_xlsx(patient_data: patient.Patient, save_path: PathLike[str]) -> None:
+    """Save patient data to an XLSX file."""
+    from openpyxl import Workbook
+
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Patient Data"
+
+    # Header
+    ws.append(["Field", "Value"])
+
+    # Patient basic info
+    ws.append(["Name", patient_data.name])
+
+    # Get patient data as value dictionary
+    patient_dict = patient_data.as_value_dict()
+
+    # Add all parameter values
+    for key, value in patient_dict.items():
+        if key != "name":  # Skip name as we already added it
+            ws.append([key, str(value)])
+
+    # Save the workbook
+    wb.save(save_path)
+
+
+def _load_patient_from_xlsx(file_path: PathLike[str]) -> patient.Patient | OSError:
+    """Load patient data from an XLSX file.
+
+    Args:
+        file_path: Path to the XLSX file
+
+    Returns:
+        Patient object if successful, OSError if failed
+    """
+    try:
+        from openpyxl import load_workbook
+    except ImportError as e:
+        return OSError(f"openpyxl library not available: {e}")
+
+    try:
+        wb = load_workbook(file_path)
+        ws = wb.active
+
+        if ws is None:
+            wb.close()
+            return OSError("No active worksheet found in XLSX file")
+
+        # Create a dictionary to store the data
+        data = {}
+
+        # Skip header row and read data
+        for row in ws.iter_rows(min_row=2, values_only=True):
+            if len(row) >= 2 and row[0]:
+                field, value = row[0], row[1]
+                data[field] = value
+
+        wb.close()
+
+        # Try to create a patient with the loaded data
+        try:
+            # For XLSX files, we need to provide some default values for required fields
+            # Since XLSX format may not contain all required data, create minimal structure
+            patient_name = data.get("name", "Unknown")
+
+            # Try to create parameters from available data, but this will likely fail
+            # due to missing required fields in typical XLSX exports
+            if len(data) > 1:  # More than just name
+                try:
+                    params = patient.Parameters.from_toml(data)
+                    return patient.Patient(name=patient_name, parameters=params)
+                except (ValueError, KeyError) as e:
+                    logging.warning(f"Could not create full parameters from XLSX data: {e}")
+
+            # If full parameter creation fails, return an error indicating incomplete data
+            return OSError(
+                f"XLSX file does not contain sufficient data to create a complete patient record. "
+                f"Found fields: {list(data.keys())}"
+            )
+
+        except Exception as e:
+            logging.error(f"Failed to create patient object from XLSX data: {e}")
+            return OSError(f"Failed to create patient from XLSX data: {e}")
+
+    except Exception as e:
+        logging.error(f"Failed to load XLSX file {file_path}: {e}")
+        return OSError(f"Failed to load XLSX file: {e}")
+        minimal_params = patient.Parameters()
+        return patient.Patient(name=data.get("name", "Unknown"), parameters=minimal_params)
+
+
+def load_external_scores() -> None:
+    """Load all score algorithms using the enhanced ScoreImporter.
+
+    This function uses the ScoreImporter class to load and validate scores
+    from the resources/data/scores directory with better error handling
+    and metadata extraction.
+    """
+    scores_dir = Path("resources/data/scores")
+
+    logging.debug("Starting enhanced external score loading from directory: %s", scores_dir)
+
+    try:
+        # Initialize the importer
+        importer = ScoreImporter(scores_dir)
+
+        # Import all scores
+        imported_scores = importer.import_all_scores()
+
+        # Store scores in resource manager
+        with resource.ResourceManager.instance() as rm:
+            for score_name, (score_obj, metadata) in imported_scores.items():
+                # Store the score object
+                score_resource_key = f"scores/{score_name}"
+                rm.add_resource(score_resource_key, resource.Resource(score_obj))
+
+                # Store metadata separately
+                metadata_resource_key = f"scores/{score_name}/metadata"
+                rm.add_resource(metadata_resource_key, resource.Resource(metadata))
+
+                logging.debug(
+                    "Successfully loaded enhanced score '%s' with %d parameters and %d functions",
+                    score_name,
+                    len(score_obj.required_parameters),
+                    len(score_obj.functions),
+                )
+
+        logging.info(
+            "Enhanced external score loading completed. Successfully loaded: %d scores",
+            len(imported_scores),
+        )
+
+    except Exception as e:
+        logging.error("Failed to load external scores with enhanced importer: %s", e)
+
+
+def get_score_importer() -> Optional[ScoreImporter]:
+    """Get a ScoreImporter instance for the default scores directory.
+
+    Returns:
+        ScoreImporter instance or None if initialization fails
+    """
+    try:
+        return ScoreImporter(Path("resources/data/scores"))
+    except Exception as e:
+        logging.error("Failed to create ScoreImporter: %s", e)
+        return None

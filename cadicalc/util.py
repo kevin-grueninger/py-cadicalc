@@ -977,23 +977,44 @@ def convert_to_json_serializable(obj: object) -> object:
     Returns:
         A JSON-serializable version of the object
     """
+    # TODO: Consider refactoring this function in a future system rework to:
+    # 1. Use a more systematic approach with type dispatch
+    # 2. Leverage tomlkit's built-in JSON compatibility more effectively
+    # 3. Potentially use custom JSON encoders for better performance
+    # 4. Add comprehensive type hints and validation
+
     from datetime import date, datetime
 
     from .patient.medical_data.demographics import Date as CustomDate
 
+    # Handle tomlkit objects first (most common in our TOML-heavy application)
+    if hasattr(obj, "unwrap") and callable(obj.unwrap):
+        try:
+            unwrapped = obj.unwrap()
+            return convert_to_json_serializable(unwrapped)
+        except Exception:
+            # If unwrap fails, fall back to other methods
+            pass
+
+    # Handle collections
     if isinstance(obj, dict):
         return {key: convert_to_json_serializable(value) for key, value in obj.items()}
     elif isinstance(obj, list):
         return [convert_to_json_serializable(item) for item in obj]
+
+    # Handle date/time objects
     elif isinstance(obj, (datetime, date)):
         return obj.isoformat()
     elif isinstance(obj, CustomDate):
         return obj.as_toml()  # Convert custom Date to string format
+
+    # Handle objects with attributes
     elif hasattr(obj, "__dict__"):
         # For objects with attributes, convert to dict recursively
         return convert_to_json_serializable(obj.__dict__)
+
+    # For basic types (str, int, float, bool, None), return as-is
     else:
-        # For basic types (str, int, float, bool, None), return as-is
         return obj
 
 
