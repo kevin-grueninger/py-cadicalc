@@ -9,12 +9,12 @@ ApplicationWindow {
     id: mainWindow
 
     function showCreatePatient() {
-        patientLoader.source = "CreatePatient.qml";
-        patientLoader.onLoaded = function() {
-            if (patientLoader.item && patientLoader.item.patientCreated)
-                patientLoader.item.patientCreated.connect(function(success) {
+        mainLoader.source = "CreatePatient.qml";
+        mainLoader.onLoaded = function() {
+            if (mainLoader.item && mainLoader.item.patientCreated)
+                mainLoader.item.patientCreated.connect(function(success) {
                 console.log("Patient created: " + success);
-                patientLoader.source = "PatientInfo.qml";
+                mainLoader.source = "PatientInfo.qml";
             });
 
         };
@@ -35,9 +35,9 @@ ApplicationWindow {
         height: Math.max(parent.height - logConsole.height, 100)
 
         Loader {
-            id: patientLoader
+            id: mainLoader
 
-            objectName: "patientLoader"
+            objectName: "mainLoader"
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top
@@ -70,7 +70,7 @@ ApplicationWindow {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     onClicked: {
-                        patientLoader.source = "PatientInfo.qml";
+                        mainLoader.source = "PatientInfo.qml";
                     }
 
                     contentItem: TText {
@@ -89,7 +89,7 @@ ApplicationWindow {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     onClicked: {
-                        patientLoader.source = "PatientTable.qml";
+                        mainLoader.source = "PatientTable.qml";
                     }
 
                     contentItem: TText {
@@ -107,19 +107,19 @@ ApplicationWindow {
                     Layout.fillHeight: true
                     visible: !patientDataModel.is_loaded
                     onClicked: {
-                        patientLoader.source = "CreatePatient.qml";
+                        mainLoader.source = "CreatePatient.qml";
                     }
 
                     Connections {
                         function onLoaded() {
-                            if (patientLoader.item && patientLoader.item.patientCreated)
-                                patientLoader.item.patientCreated.connect(function() {
-                                patientLoader.source = "PatientInfo.qml";
+                            if (mainLoader.item && mainLoader.item.patientCreated)
+                                mainLoader.item.patientCreated.connect(function() {
+                                mainLoader.source = "PatientInfo.qml";
                             });
 
                         }
 
-                        target: patientLoader
+                        target: mainLoader
                     }
 
                     contentItem: TText {
@@ -135,7 +135,7 @@ ApplicationWindow {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     onClicked: {
-                        patientLoader.source = "Graph.qml";
+                        mainLoader.source = "Graph.qml";
                     }
 
                     contentItem: TText {
@@ -153,7 +153,7 @@ ApplicationWindow {
                     Layout.fillHeight: true
                     onClicked: {
                         tableModel.load_resource("data/clinical_data");
-                        patientLoader.source = "Table.qml";
+                        mainLoader.source = "Table.qml";
                     }
 
                     contentItem: TText {
@@ -169,7 +169,7 @@ ApplicationWindow {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     onClicked: {
-                        patientLoader.source = "Rules.qml";
+                        mainLoader.source = "Rules.qml";
                     }
 
                     contentItem: TText {
@@ -180,12 +180,29 @@ ApplicationWindow {
                 }
 
                 Button {
-                    id: reportButton
+                    id: scoreManagerButton
 
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     onClicked: {
-                        patientLoader.source = "Report.qml";
+                        mainLoader.source = "ScoreManager.qml";
+                    }
+
+                    contentItem: TText {
+                        anchors.centerIn: parent
+                        key: "k_score_management"
+                    }
+
+                }
+
+                Button {
+                    id: reportButton
+                    objectName: "reportButton"
+
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    onClicked: {
+                        mainLoader.source = "Report.qml";
                     }
 
                     contentItem: TText {
@@ -212,33 +229,24 @@ ApplicationWindow {
         width: mainWindow.width
     }
 
-    FileDialog {
+    OpenFileDialog {
         id: openDialog
-
-        title: translate.tr("k_open_file")
-        nameFilters: ["Patient toml (*.toml)", "Patient xslx (*.xlsx)", "Patient csv (*.csv)", "Patient zip (*.zip)"]
         onAccepted: {
             mainBridge.load_file(openDialog.selectedFile);
         }
-
-        Connections {
-            function onLanguageChanged() {
-                openDialog.title = translate.tr("k_open_file");
-            }
-
-            target: translate
-        }
-
     }
 
-
-
-    SaveDialog {
+    SaveFileDialog {
         id: saveDialog
-
-        title: translate.tr("k_save_file")
         onAccepted: {
             mainBridge.save_file(saveDialog.selectedFile);
+        }
+    }
+
+    SaveAsFileDialog {
+        id: saveAsDialog
+        onAccepted: {
+            mainBridge.save_as_file(saveAsDialog.selectedFile);
         }
     }
 
@@ -262,6 +270,13 @@ ApplicationWindow {
                 textKey: "k_save_file"
                 onTriggered: {
                     saveDialog.open();
+                }
+            }
+
+            CMenuItem {
+                textKey: "k_save_as"
+                onTriggered: {
+                    saveAsDialog.open();
                 }
             }
 
@@ -299,10 +314,8 @@ ApplicationWindow {
                     exportDialog.open();
                 }
 
-                SaveDialog {
+                ExportFileDialog {
                     id: exportDialog
-
-                    title: translate.tr("k_export")
                     onAccepted: {
                         mainBridge.export_file(exportDialog.selectedNameFilter.extensions[0], exportDialog.selectedFile);
                     }
@@ -390,20 +403,119 @@ ApplicationWindow {
 
     }
 
-    component SaveDialog: FileDialog {
-        id: saveDialog
+    // File Dialog Components
+    component OpenFileDialog: FileDialog {
+        id: openFileDialog
 
-        nameFilters: ["CSV (*.csv)", "Excel (*.xlsx)", "PDF (*.pdf)", "zip (*.zip)"]
-        fileMode: FileDialog.SaveFile
+        title: translate.tr("k_open_file")
+        nameFilters: [
+            translate.tr("k_filter_all_patient_files") + " (*.toml *.xlsx *.csv *.zip)",
+            translate.tr("k_filter_patient_toml") + " (*.toml)", 
+            translate.tr("k_filter_patient_excel") + " (*.xlsx)", 
+            translate.tr("k_filter_patient_csv") + " (*.csv)", 
+            translate.tr("k_filter_patient_archive") + " (*.zip)",
+            translate.tr("k_filter_all_files") + " (*)"
+        ]
+        defaultSuffix: "toml"
+        fileMode: FileDialog.OpenFile
 
         Connections {
             function onLanguageChanged() {
-                saveDialog.title = translate.tr("k_export");
+                openFileDialog.title = translate.tr("k_open_file");
+                openFileDialog.nameFilters = [
+                    translate.tr("k_filter_all_patient_files") + " (*.toml *.xlsx *.csv *.zip)",
+                    translate.tr("k_filter_patient_toml") + " (*.toml)", 
+                    translate.tr("k_filter_patient_excel") + " (*.xlsx)", 
+                    translate.tr("k_filter_patient_csv") + " (*.csv)", 
+                    translate.tr("k_filter_patient_archive") + " (*.zip)",
+                    translate.tr("k_filter_all_files") + " (*)"
+                ];
             }
 
             target: translate
         }
+    }
 
+    component SaveFileDialog: FileDialog {
+        id: saveFileDialog
+
+        title: translate.tr("k_save_file")
+        nameFilters: [
+            translate.tr("k_filter_patient_toml") + " (*.toml)",
+            translate.tr("k_filter_patient_archive") + " (*.zip)",
+            translate.tr("k_filter_all_files") + " (*)"
+        ]
+        defaultSuffix: "toml"
+        fileMode: FileDialog.SaveFile
+
+        Connections {
+            function onLanguageChanged() {
+                saveFileDialog.title = translate.tr("k_save_file");
+                saveFileDialog.nameFilters = [
+                    translate.tr("k_filter_patient_toml") + " (*.toml)",
+                    translate.tr("k_filter_patient_archive") + " (*.zip)",
+                    translate.tr("k_filter_all_files") + " (*)"
+                ];
+            }
+
+            target: translate
+        }
+    }
+
+    component SaveAsFileDialog: FileDialog {
+        id: saveAsFileDialog
+
+        title: translate.tr("k_save_as")
+        nameFilters: [
+            translate.tr("k_filter_patient_toml") + " (*.toml)",
+            translate.tr("k_filter_patient_archive") + " (*.zip)",
+            translate.tr("k_filter_all_files") + " (*)"
+        ]
+        defaultSuffix: "toml"
+        fileMode: FileDialog.SaveFile
+
+        Connections {
+            function onLanguageChanged() {
+                saveAsFileDialog.title = translate.tr("k_save_as");
+                saveAsFileDialog.nameFilters = [
+                    translate.tr("k_filter_patient_toml") + " (*.toml)",
+                    translate.tr("k_filter_patient_archive") + " (*.zip)",
+                    translate.tr("k_filter_all_files") + " (*)"
+                ];
+            }
+
+            target: translate
+        }
+    }
+
+    component ExportFileDialog: FileDialog {
+        id: exportFileDialog
+
+        title: translate.tr("k_export")
+        nameFilters: [
+            translate.tr("k_filter_all_export_formats") + " (*.csv *.xlsx *.pdf *.zip)",
+            translate.tr("k_filter_csv_spreadsheet") + " (*.csv)", 
+            translate.tr("k_filter_excel_workbook") + " (*.xlsx)", 
+            translate.tr("k_filter_pdf_document") + " (*.pdf)", 
+            translate.tr("k_filter_archive") + " (*.zip)"
+        ]
+        defaultSuffix: "csv"
+        fileMode: FileDialog.SaveFile
+
+        Connections {
+            function onLanguageChanged() {
+                exportFileDialog.title = translate.tr("k_export");
+                exportFileDialog.nameFilters = [
+                    translate.tr("k_filter_all_export_formats") + " (*.csv *.xlsx *.pdf *.zip)",
+                    translate.tr("k_filter_csv_spreadsheet") + " (*.csv)", 
+                    translate.tr("k_filter_excel_workbook") + " (*.xlsx)", 
+                    translate.tr("k_filter_pdf_document") + " (*.pdf)", 
+                    translate.tr("k_filter_archive") + " (*.zip)"
+                ];
+            }
+
+            target: translate
+        }
     }
 
 }
