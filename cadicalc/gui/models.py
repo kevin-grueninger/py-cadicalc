@@ -16,6 +16,7 @@ from PySide6.QtCore import (
     QObject,
     QPersistentModelIndex,
     Qt,
+    QTimer,
     Signal,
     Slot,
 )
@@ -67,6 +68,21 @@ class PatientDataModel(Bridge, QAbstractListModel):
         self._patient = patient
         self.patient_props = self.PatientProps(patient)
         self._score = None
+
+        # Initialize autosave functionality
+        self._autosave_timer = QTimer()
+        self._autosave_timer.setSingleShot(True)  # Only trigger once after delay
+        self._autosave_timer.timeout.connect(self._perform_autosave)
+        self._last_autosave_path: str | None = None
+
+        # Connect dataChanged signal to autosave timer
+        self.dataChanged.connect(self._schedule_autosave)
+
+        # Get config to check autosave settings
+        try:
+            self._config = resource.ResourceManager.instance()["data/config"]
+        except (KeyError, AttributeError):
+            self._config = None
 
     def data(
         self,
@@ -206,6 +222,63 @@ class PatientDataModel(Bridge, QAbstractListModel):
         self._score = None
         self.dataChanged.emit()
 
+    def _schedule_autosave(self) -> None:
+        """Schedule an autosave after a delay to avoid excessive saving."""
+        if not self._config or not self._config.autosave or not self._last_autosave_path:
+            return
+
+        # Restart the timer - this implements debouncing
+        interval_ms = self._config.autosave_interval * 1000  # Convert seconds to milliseconds
+        self._autosave_timer.start(interval_ms)
+
+    def _perform_autosave(self) -> None:
+        """Perform the actual autosave operation."""
+        # TODO: Add comprehensive edge case testing for autosave robustness:
+        # - Disk full scenarios, permission errors, file locking conflicts
+        # - Network drive failures, path validation, recovery mechanisms
+        # See AUTOSAVE_TESTING_REQUIREMENTS.md for detailed test cases
+        if not self._patient or not self._last_autosave_path:
+            return
+
+        try:
+            from pathlib import Path
+
+            from .. import file
+
+            # Use the save file manager for autosave
+            save_manager = file.get_save_file_manager()
+
+            # Set config data if available
+            if self._config:
+                save_manager.set_config_data(self._config)
+
+            # Perform autosave
+            path = Path(self._last_autosave_path)
+            result = save_manager.save_to_file(self._patient, path)
+
+            if result:
+                logging.info(f"Autosaved patient data to {path}")
+            else:
+                logging.warning(f"Autosave failed for {path}")
+
+        except Exception as e:
+            logging.error(f"Autosave error: {e}")
+
+    @Slot(str)
+    def set_autosave_path(self, path: str) -> None:
+        """Set the path for autosave operations."""
+        self._last_autosave_path = path
+        logging.debug(f"Autosave path set to: {path}")
+
+    @Slot(bool)
+    def enable_autosave(self, enabled: bool) -> None:
+        """Enable or disable autosave functionality."""
+        if self._config:
+            self._config.autosave = enabled
+            if not enabled:
+                self._autosave_timer.stop()
+            logging.info(f"Autosave {'enabled' if enabled else 'disabled'}")
+
     def set_props(self) -> None:
         """Set the patient properties."""
         self.patient_props = self.PatientProps(self._patient)
@@ -316,6 +389,30 @@ class PatientDataModel(Bridge, QAbstractListModel):
                     }
                 )
         return graph_data
+
+    @Slot(result="QVariant")  # type: ignore
+    def get_patient(self) -> dict:
+        """Get the current patient data as a dictionary for QML access."""
+        if self._patient is None:
+            return {}
+
+        # Convert patient to a dictionary format suitable for QML
+        patient_dict = {
+            "name": self._patient.name,
+            "age": self._patient.age(),
+        }
+
+        # Add basic parameters that are commonly needed
+        if self._patient.parameters:
+            patient_dict.update({
+                "sex": getattr(self._patient.parameters.sex, 'value', self._patient.parameters.sex),
+                "dob": str(self._patient.parameters.dob) if self._patient.parameters.dob else "",
+                "height": self._patient.parameters.height,
+                "weight": self._patient.parameters.weight,
+                "bmi": self._patient.parameters.bmi,
+            })
+
+        return patient_dict
 
     @Slot(list, result="QVariantList")  # type: ignore
     def get_graph_data(self, keys: list[str]) -> list[dict]:

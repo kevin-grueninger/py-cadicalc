@@ -26,6 +26,7 @@ from .gui import (
     TranslationBridge,
     ValidatorBridge,
 )
+from .gui.score_manager import ScoreManagerBridge
 
 
 class ListHandler(logging.Handler):
@@ -170,8 +171,9 @@ class App:
         self._register_context_properties(properties=self.bridges)
         self._register_qml_modules()
 
-        # TODO: Figure out how to register this as part of the other modules
+        # Register QML types
         qmlRegisterType(QUrl.fromLocalFile("resources/gui/TText.qml"), "Gui", 1, 0, "TText")  # type: ignore
+        qmlRegisterType(ScoreManagerBridge, "Gui", 1, 0, "ScoreManagerBridge")  # type: ignore
 
         self._load_resources()
         self._register_style_singleton()
@@ -219,5 +221,6 @@ def create_gui_bridges() -> dict[str, Bridge]:
         "validatorBridge": ValidatorBridge(),
         "translate": TranslationBridge(),
         "tableModel": TableModel(),
+        "scoreManagerBridge": ScoreManagerBridge(),
     }
     return bridges

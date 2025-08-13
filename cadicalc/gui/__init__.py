@@ -12,6 +12,7 @@ from .core import Bridge
 from .main_bridge import MainBridge, TopbarBridge
 from .models import LogModel, PatientDataModel, ScoreBridge, TableModel, TableRowBridge
 from .patient_creation import CreatePatientBridge, ValidatorBridge
+from .score_manager import ScoreManagerBridge
 from .scores import BcnBioBridge, ChadsVascBridge, Smart2Bridge, SmartBridge
 from .translation import TranslationBridge
 
@@ -25,6 +26,7 @@ __all__ = [
     "MainBridge",
     "PatientDataModel",
     "ScoreBridge",
+    "ScoreManagerBridge",
     "Smart2Bridge",
     "SmartBridge",
     "TableModel",

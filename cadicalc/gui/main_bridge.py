@@ -7,7 +7,7 @@ main window and top bar functionality.
 import logging
 from pathlib import Path
 
-from PySide6.QtCore import QObject, QUrl, Slot
+from PySide6.QtCore import Property, QObject, QUrl, Signal, Slot
 
 from .. import file, resource, translate, util
 from ..config import Config
@@ -19,6 +19,12 @@ from .core import Bridge
 
 class MainBridge(Bridge, QObject):
     """The main window of the program."""
+
+    def _update_topbar_file_display(self) -> None:
+        """Update the topbar file path display."""
+        # Note: topbar is not currently used in Main.qml
+        # This method is kept for potential future use
+        pass
 
     @Slot(QUrl)  # type: ignore
     def save_file(self, url: QUrl) -> bool:
@@ -51,6 +57,67 @@ class MainBridge(Bridge, QObject):
             if result is not None:
                 logging.error("Failed to save patient data: %s", result)
                 return False
+
+            # Update topbar file path display
+            self._update_topbar_file_display()
+
+            # Set autosave path after successful save
+            try:
+                patient_model = resource.ResourceManager.instance()["gui/patientDataModel"]
+                if patient_model and hasattr(patient_model, "set_autosave_path"):
+                    patient_model.set_autosave_path(filename)
+            except (KeyError, AttributeError):
+                pass  # No patient model available
+
+        return True
+
+    @Slot(QUrl)  # type: ignore
+    def save_as_file(self, url: QUrl) -> bool:
+        """Save the current patient data to a new file and switch to it."""
+        filename = url.toLocalFile()
+        logging.debug("Save As to file `%s`", filename)
+        if not filename:
+            logging.debug("No file selected.")
+            return False
+
+        _patient = resource.ResourceManager.instance()["data/patient"]
+
+        if _patient is None:
+            logging.warning("No patient data to save.")
+            return False
+
+        if isinstance(_patient, Patient):
+            # Use the global SaveFileManager for better change tracking
+            save_manager = file.get_save_file_manager()
+
+            # Set config data if available
+            config_resource = resource.ResourceManager.instance()["data/config"]
+            assert isinstance(config_resource, Config), "Config resource must be of type Config."
+            if config_resource is not None:
+                save_manager.set_config_data(config_resource)
+
+            # Save to new file using the new system
+            result = save_manager.save_to_file(_patient, Path(filename))
+
+            if result is not None:
+                logging.error("Failed to save patient data to new file: %s", result)
+                return False
+
+            # The save operation automatically updates the last_save_path,
+            # which makes this the new active file
+
+            # Update topbar file path display
+            self._update_topbar_file_display()
+
+            # Set autosave path to the new file after successful save
+            try:
+                patient_model = resource.ResourceManager.instance()["gui/patientDataModel"]
+                if patient_model and hasattr(patient_model, "set_autosave_path"):
+                    patient_model.set_autosave_path(filename)
+            except (KeyError, AttributeError):
+                pass  # No patient model available
+
+            logging.info("Successfully saved as new file and switched context: %s", filename)
 
         return True
 
@@ -90,6 +157,9 @@ class MainBridge(Bridge, QObject):
             if isinstance(patient_data_model, PatientDataModel):
                 patient_data_model.load_patient(patient)
 
+        # Update topbar file path display after successful load
+        self._update_topbar_file_display()
+
     @Slot()
     def new_patient(
         self,
@@ -102,6 +172,10 @@ class MainBridge(Bridge, QObject):
         """Close the active file and clear the data, returning to a blank project."""
         logging.debug("Close file")
 
+        # Clear the SaveFileManager state
+        save_manager = file.get_save_file_manager()
+        save_manager.clear_state()
+
         patient_data_model: object | None = resource.ResourceManager.instance()[
             "data/patientDataModel"
         ]
@@ -111,6 +185,9 @@ class MainBridge(Bridge, QObject):
 
             if isinstance(patient_data_model, PatientDataModel):
                 patient_data_model.reset()
+
+        # Update topbar file path display after closing file
+        self._update_topbar_file_display()
 
     @Slot()
     def print_file(self) -> None:
@@ -230,6 +307,44 @@ class MainBridge(Bridge, QObject):
 
 class TopbarBridge(Bridge, QObject):
     """The programs header containing the menu bar and status displays."""
+
+    # Signal for active file path changes
+    activeFilePathChanged = Signal()
+
+    def __init__(self) -> None:
+        super().__init__()
+        self._active_file_path: str = ""
+
+    @Property(str, notify=activeFilePathChanged)  # type: ignore
+    def active_file_path(self) -> str:
+        """Get the current active file path for display."""
+        return self._active_file_path
+
+    @Property(str, notify=activeFilePathChanged)  # type: ignore
+    def active_file_name(self) -> str:
+        """Get just the filename of the active file."""
+        if self._active_file_path:
+            return Path(self._active_file_path).name
+        return ""
+
+    @Slot()
+    def update_file_path_display(self) -> None:
+        """Update the file path display from SaveFileManager."""
+        save_manager = file.get_save_file_manager()
+        new_path = str(save_manager.last_save_path) if save_manager.last_save_path else ""
+
+        if new_path != self._active_file_path:
+            self._active_file_path = new_path
+            self.activeFilePathChanged.emit()
+            logging.debug("File path display updated: %s", new_path)
+
+    @Slot()
+    def clear_file_path_display(self) -> None:
+        """Clear the file path display."""
+        if self._active_file_path:
+            self._active_file_path = ""
+            self.activeFilePathChanged.emit()
+            logging.debug("File path display cleared")
 
     @Slot()
     def open_profile(self) -> None:
