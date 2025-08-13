@@ -1,0 +1,33 @@
+# CHA2DS2-VASc Score
+# Description: Stroke risk assessment in atrial fibrillation
+# Version: 1.0
+# Author: Clinical Team
+# Reference: https://doi.org/10.1378/chest.09-1584
+
+# PARAMETERS USED IN THIS SCORE:
+# age: int                         # Patient age in years
+# sex: int                         # Sex (0 = Male, 1 = Female)
+# congestive_heart_failure: bool   # Congestive heart failure
+# arterial_hypertension: bool      # Hypertension
+# diabetes_mellitus: bool          # Diabetes mellitus
+# stroke: bool                     # Stroke/TIA/Thromboembolism history
+# vascular_disease: bool           # Vascular disease
+
+# Individual risk factor scoring rules
+chf_score: congestive_heart_failure
+hypertension_score: arterial_hypertension
+age_75_plus_score: age >= 75
+diabetes_score: diabetes_mellitus
+stroke_score: stroke * 2
+vascular_disease_score: vascular_disease
+age_65_to_74_score: age >= 65 and age < 75
+female_score: sex == 1
+
+# Total CHA2DS2-VASc score calculation
+total_score: (chf_score + hypertension_score + age_75_plus_score + diabetes_score +
+              stroke_score + vascular_disease_score + age_65_to_74_score + female_score)
+
+# Risk stratification
+low_risk: total_score == 0
+intermediate_risk: total_score == 1
+high_risk: total_score >= 2

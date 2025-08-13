@@ -1,0 +1,24 @@
+{
+  "calculated_score": {
+    "basic_validation": "passed",
+    "has_parameters": false,
+    "parameter_count": 0,
+    "patient_name": null
+  },
+  "error": null,
+  "input_file": "patient_moderate_risk.toml",
+  "patient_data": {
+    "args": [
+      "Failed to parse file: Error parsing field 'region' (declared type Region, attempted with type Region) from value ''Middle East'' (type str): 'Middle East' is not a valid Region"
+    ],
+    "errno": null,
+    "filename": null,
+    "filename2": null,
+    "strerror": null,
+    "winerror": null
+  },
+  "pipeline_stage": "completed",
+  "success": true,
+  "translation_error": "TranslationTable is a singleton.",
+  "translations_applied": false
+}

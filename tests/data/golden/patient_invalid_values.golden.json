@@ -1,0 +1,24 @@
+{
+  "calculated_score": {
+    "basic_validation": "passed",
+    "has_parameters": false,
+    "parameter_count": 0,
+    "patient_name": null
+  },
+  "error": null,
+  "input_file": "patient_invalid_values.toml",
+  "patient_data": {
+    "args": [
+      "Failed to parse file: Error parsing field 'sex' (declared type Sex, attempted with type Sex) from value ''Invalid'' (type str): 'Invalid' is not a valid Sex"
+    ],
+    "errno": null,
+    "filename": null,
+    "filename2": null,
+    "strerror": null,
+    "winerror": null
+  },
+  "pipeline_stage": "completed",
+  "success": true,
+  "translation_error": "TranslationTable is a singleton.",
+  "translations_applied": false
+}

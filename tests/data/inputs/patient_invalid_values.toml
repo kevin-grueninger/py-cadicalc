@@ -1,0 +1,84 @@
+# Edge case: Invalid values
+name = "Invalid Patient"
+dob = 1900-01-01  # Very old patient
+sex = "Invalid"   # Invalid sex value
+region = "Unknown Region"
+ethnicity = "Unknown"
+smoking_status = "InvalidStatus"
+arterial_hypertension = "maybe"  # Invalid boolean
+diabetis_mellitus = false
+alcohol_consumption = false
+time_since_first_event = -1  # Invalid negative time
+lvef = 150  # Invalid LVEF > 100
+atrial_fibrillation = false
+pavk = false
+stroke = false
+tia = false
+cerebral_hemorrhage = false
+aortic_plaques = false
+abdominal_aortic_aneurysm = false
+pulmonary_embolism = false
+previous_bleeding = false
+chronic_kidney_insufficiency = false
+chronic_lung_disease = false
+chronic_liver_disease = false
+cardiac_device_implantation = false
+coronary_heart_disease = false
+myokardial_infarction = false
+ezetimibe = 0
+sodium = 0
+creatinine = 0
+egfr = 0
+cystatin_c = 0
+gdf_15 = 0
+total_bilirubin = 0
+alt = 0
+ast = 0
+troponin_t_hs_ctnt = 0
+nt_probnp = 0
+st2 = 0
+hs_crp = 0
+hemoglobin = 0
+height = 0
+weight = 0
+bmi = 0
+
+[blood_pressure]
+systolic = 0
+diastolic = 0
+
+[cholesterol]
+total = 0
+hdl = 0
+ldl = 0
+
+[antiplatelet_therapy]
+aspirin_plus_dual_antiplatelet = ""
+aspirin_plus_low_dose_doac = ""
+aspirin = ""
+marcumar_falithrom = ""
+
+[ace_inhibitor]
+
+[angiotensin_receptor_blocker]
+
+[mineralocorticoid_receptor_antagonist]
+
+[sacubitril_valsartan]
+
+[sglt_inhibitor]
+
+[beta_blocker]
+
+[diuretics]
+loop_diuretics = false
+
+[diuretics.torasemide]
+
+[diuretics.furosemide]
+
+[diuretics.thiazide_diuretics]
+
+[calcium_channel_blocker]
+
+[pcsk9_inhibitor]

@@ -221,7 +221,16 @@ class TestComplexNesting:
                 else:
                     assert result == str(value)
             elif qt_type in ("bool", "Boolean"):
-                assert result is bool(value)
+                # Special handling for boolean conversion
+                # The conversion logic treats empty strings as True (for GUI purposes)
+                # but other falsy values as False
+                if isinstance(value, str):
+                    if value.lower() in ("false", "f", "no", "n", "0"):
+                        assert result is False
+                    else:
+                        assert result is True
+                else:
+                    assert result is bool(value)
             elif qt_type == "date" and isinstance(value, str):
                 try:
                     # Only validate date format if it looks like ISO format

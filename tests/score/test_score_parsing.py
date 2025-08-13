@@ -171,7 +171,7 @@ def test_score_application(text: str, context: dict, expected: bool) -> None:
     try:
         result = score.evaluate(context)
         rule_name = text.split(":", 1)[0].strip()
-        assert result[rule_name].value is expected
+        assert result[rule_name] is expected
     except ValueError as e:
         if isinstance(expected, ValueError):
             assert str(e) == str(expected)

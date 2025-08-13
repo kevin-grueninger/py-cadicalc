@@ -1,0 +1,83 @@
+name = "Robert Johnson"
+dob = 1960-11-08
+sex = "Male"
+region = "Northern Europe"
+ethnicity = "European"
+smoking_status = "Current"
+arterial_hypertension = true
+diabetis_mellitus = true
+alcohol_consumption = true
+time_since_first_event = 30
+coronary_heart_disease = true
+myokardial_infarction = true
+lvef = 25
+atrial_fibrillation = true
+pavk = true
+stroke = true
+tia = false
+cerebral_hemorrhage = false
+aortic_plaques = true
+abdominal_aortic_aneurysm = true
+pulmonary_embolism = false
+previous_bleeding = true
+chronic_kidney_insufficiency = true
+chronic_lung_disease = true
+chronic_liver_disease = false
+cardiac_device_implantation = true
+ezetimibe = false
+sodium = 140
+creatinine = 2.2
+egfr = 30
+cystatin_c = 1.8
+gdf_15 = 0
+total_bilirubin = 0
+alt = 35
+ast = 40
+troponin_t_hs_ctnt = 0
+nt_probnp = 1500
+st2 = 35
+hs_crp = 8.5
+hemoglobin = 10
+height = 180
+weight = 95
+bmi = 29
+
+[blood_pressure]
+systolic = 160
+diastolic = 95
+
+[cholesterol]
+total = 0
+hdl = 0
+ldl = 0
+
+[antiplatelet_therapy]
+aspirin_plus_dual_antiplatelet = ""
+aspirin_plus_low_dose_doac = ""
+aspirin = ""
+marcumar_falithrom = ""
+
+[ace_inhibitor]
+
+[angiotensin_receptor_blocker]
+
+[mineralocorticoid_receptor_antagonist]
+
+[sacubitril_valsartan]
+
+[sglt_inhibitor]
+
+[beta_blocker]
+
+[diuretics]
+loop_diuretics = true
+
+[diuretics.torasemide]
+
+[diuretics.furosemide]
+
+[diuretics.thiazide_diuretics]
+
+[calcium_channel_blocker]
+
+[pcsk9_inhibitor]

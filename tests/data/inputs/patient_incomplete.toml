@@ -1,0 +1,47 @@
+# Edge case: Missing required fields
+name = "Incomplete Patient"
+# Missing dob intentionally 
+sex = "Female"
+# Missing region intentionally
+ethnicity = "European"
+smoking_status = "Never"
+
+[blood_pressure]
+systolic = 0
+diastolic = 0
+
+[cholesterol]
+total = 0
+hdl = 0
+ldl = 0
+
+[antiplatelet_therapy]
+aspirin_plus_dual_antiplatelet = ""
+aspirin_plus_low_dose_doac = ""
+aspirin = ""
+marcumar_falithrom = ""
+
+[ace_inhibitor]
+
+[angiotensin_receptor_blocker]
+
+[mineralocorticoid_receptor_antagonist]
+
+[sacubitril_valsartan]
+
+[sglt_inhibitor]
+
+[beta_blocker]
+
+[diuretics]
+loop_diuretics = false
+
+[diuretics.torasemide]
+
+[diuretics.furosemide]
+
+[diuretics.thiazide_diuretics]
+
+[calcium_channel_blocker]
+
+[pcsk9_inhibitor]

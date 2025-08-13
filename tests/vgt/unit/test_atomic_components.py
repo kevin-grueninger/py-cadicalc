@@ -19,7 +19,7 @@ from PySide6.QtQuickWidgets import QQuickWidget
 from PySide6.QtWidgets import QMainWindow, QVBoxLayout, QWidget
 from pytestqt.qtbot import QtBot
 
-from tests.vgt.mocks import MockStyle, MockTranslate
+from ..mocks import MockStyle, MockTranslate
 
 
 class AtomicComponentTestMain(QMainWindow):
@@ -136,12 +136,12 @@ class TestTriState:
             except AttributeError:
                 pass
 
-        assert combo_box is not None, (
-            "triStateComboBox QObject not found using findChild or as a direct property"
-        )
-        assert isinstance(combo_box, QObject), (
-            f"triStateComboBox is not a QObject, but {type(combo_box)}"
-        )
+        assert (
+            combo_box is not None
+        ), "triStateComboBox QObject not found using findChild or as a direct property"
+        assert isinstance(
+            combo_box, QObject
+        ), f"triStateComboBox is not a QObject, but {type(combo_box)}"
 
         return root_item, combo_box
 

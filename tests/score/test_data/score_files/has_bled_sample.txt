@@ -1,0 +1,36 @@
+# HAS-BLED Score
+# Description: Bleeding risk assessment in atrial fibrillation
+# Version: 1.0
+# Author: Clinical Team
+# Reference: https://doi.org/10.1378/chest.09-1584
+
+# PARAMETERS USED IN THIS SCORE:
+# arterial_hypertension: bool      # Hypertension
+# renal_disease: bool              # Renal disease
+# liver_disease: bool              # Liver disease
+# stroke: bool                     # Stroke history
+# bleeding_predisposition: bool    # Bleeding predisposition
+# labile_inr: bool                 # Labile INR
+# elderly: bool                    # Age > 65
+# drugs: bool                      # Drugs predisposing to bleeding
+# alcohol: bool                    # Alcohol use
+
+# Individual HAS-BLED components
+hypertension_score: arterial_hypertension
+abnormal_renal_function: renal_disease
+abnormal_liver_function: liver_disease
+stroke_score: stroke
+bleeding_history: bleeding_predisposition
+labile_inr_score: labile_inr
+elderly_score: elderly
+drugs_score: drugs
+alcohol_score: alcohol
+
+# Total HAS-BLED score
+total_score: (hypertension_score + abnormal_renal_function + abnormal_liver_function +
+              stroke_score + bleeding_history + labile_inr_score + elderly_score +
+              drugs_score + alcohol_score)
+
+# Risk interpretation
+low_bleeding_risk: total_score <= 2
+high_bleeding_risk: total_score >= 3

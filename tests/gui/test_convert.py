@@ -95,9 +95,13 @@ class TestDictToData:
 
     def test_date_values(self) -> None:
         """Test conversion of date values."""
-        # Valid date
+        # Valid date (legacy format)
         date_data = {"qt_type": "date", "value": "2025-06-30"}
         assert dict_to_data(date_data) == date(2025, 6, 30)
+
+        # DatePickerToggle format
+        date_picker_data = {"qt_type": "date", "year": 2023, "month": 12, "day": 15}
+        assert dict_to_data(date_picker_data) == date(2023, 12, 15)
 
         # Invalid date format
         invalid_date = {"qt_type": "date", "value": "30-06-2025"}  # Wrong format

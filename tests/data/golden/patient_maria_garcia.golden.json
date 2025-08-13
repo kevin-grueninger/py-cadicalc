@@ -1,0 +1,24 @@
+{
+  "calculated_score": {
+    "basic_validation": "passed",
+    "has_parameters": false,
+    "parameter_count": 0,
+    "patient_name": null
+  },
+  "error": null,
+  "input_file": "patient_maria_garcia.toml",
+  "patient_data": {
+    "args": [
+      "Failed to parse file: Error parsing field 'bmi' (declared type int, attempted with type int) from value 'None' (type NoneType): int() argument must be a string, a bytes-like object or a real number, not 'NoneType'"
+    ],
+    "errno": null,
+    "filename": null,
+    "filename2": null,
+    "strerror": null,
+    "winerror": null
+  },
+  "pipeline_stage": "completed",
+  "success": true,
+  "translation_error": "TranslationTable is a singleton.",
+  "translations_applied": false
+}

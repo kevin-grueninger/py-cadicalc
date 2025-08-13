@@ -9,7 +9,7 @@ from PySide6.QtQuickWidgets import QQuickWidget
 from PySide6.QtWidgets import QMainWindow, QVBoxLayout, QWidget
 from pytestqt.qtbot import QtBot
 
-from tests.vgt.mocks import MockMainBridge, MockPatientDataModel, MockStyle, MockTranslate
+from ..mocks import MockMainBridge, MockPatientDataModel, MockStyle, MockTranslate
 
 
 class ReportComponentTestMain(QMainWindow):

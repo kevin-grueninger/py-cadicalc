@@ -6,6 +6,7 @@ from .mock_objects import (
     MockFont,
     MockMainBridge,
     MockPatientDataModel,
+    MockScoreManagerBridge,
     MockStyle,
     MockTranslate,
 )
@@ -16,6 +17,7 @@ __all__ = [
     "MockFont",
     "MockMainBridge",
     "MockPatientDataModel",
+    "MockScoreManagerBridge",
     "MockStyle",
     "MockTranslate",
 ]

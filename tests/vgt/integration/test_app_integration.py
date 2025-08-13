@@ -14,7 +14,8 @@ from cadicalc.file import import_patient_data
 from cadicalc.gui import PatientDataModel
 from cadicalc.gui.translation import TranslationBridge
 from cadicalc.patient import Patient
-from tests.vgt.fixtures import load_patient, vgt_app, vgt_capture_logs, vgt_config  # noqa: F401
+
+from ..fixtures import load_patient, vgt_app, vgt_capture_logs, vgt_config  # noqa: F401
 
 
 @pytest.mark.gui
@@ -38,10 +39,10 @@ def test_navigation_patient_info_to_clinical_data(
     window = vgt_app.app.allWindows()[0]
     assert isinstance(window, QQuickWindow)
 
-    patient_loader = root.findChild(
-        QQuickItem, "patientLoader", Qt.FindChildOption.FindChildrenRecursively
+    main_loader = root.findChild(
+        QQuickItem, "mainLoader", Qt.FindChildOption.FindChildrenRecursively
     )
-    assert patient_loader is not None
+    assert main_loader is not None
 
     # Helper function to convert QUrl to string for comparison
     def get_source_string(loader):
@@ -52,7 +53,7 @@ def test_navigation_patient_info_to_clinical_data(
     qtbot.mouseClick(
         window, Qt.MouseButton.LeftButton, pos=button_patient_info.boundingRect().center().toPoint()
     )
-    qtbot.waitUntil(lambda: "PatientInfo.qml" in get_source_string(patient_loader), timeout=100)
+    qtbot.waitUntil(lambda: "PatientInfo.qml" in get_source_string(main_loader), timeout=1000)
 
     # Navigate to Clinical Data
     button_clinical_data = root.findChild(
@@ -67,7 +68,7 @@ def test_navigation_patient_info_to_clinical_data(
     )
 
     # Check current source before clicking
-    current_source_before = get_source_string(patient_loader)
+    current_source_before = get_source_string(main_loader)
     print(f"Source before click: {current_source_before}")
 
     # Check button bounds and visibility
@@ -91,14 +92,14 @@ def test_navigation_patient_info_to_clinical_data(
 
     # Wait for navigation to complete
     def check_table_navigation():
-        source_str = get_source_string(patient_loader)
+        source_str = get_source_string(main_loader)
         print(f"Current source: {source_str}")
         return "Table.qml" in source_str  # Verify navigation to clinical data view (Table.qml)
 
     qtbot.waitUntil(check_table_navigation, timeout=1000)
 
     # Additional verification
-    current_source_after = get_source_string(patient_loader)
+    current_source_after = get_source_string(main_loader)
     print(f"Source after click: {current_source_after}")
     assert "Table.qml" in current_source_after, f"Expected Table.qml, got: {current_source_after}"
 

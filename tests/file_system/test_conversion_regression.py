@@ -64,9 +64,9 @@ class TestQVariantRegression:
             # Regression check: these artifacts should NEVER appear
             assert "qt_type" not in toml_content, "QVariant qt_type artifacts found in saved file"
             assert "QVariant" not in toml_content, "QVariant class references found in saved file"
-            assert '"value"' not in toml_content.replace("value = ", ""), (
-                "Nested value objects found"
-            )
+            assert '"value"' not in toml_content.replace(
+                "value = ", ""
+            ), "Nested value objects found"
 
         # Load and verify data integrity
         save_file = SaveFile(save_path)
@@ -168,9 +168,9 @@ class TestDataConversionRegression:
         for input_data, expected_type, value_type in test_cases:
             if expected_type in (Height, Weight):
                 result = dict_to_data(input_data, expected_type)
-                assert isinstance(result, int), (
-                    f"Expected int for {expected_type}, got {type(result)}"
-                )
+                assert isinstance(
+                    result, int
+                ), f"Expected int for {expected_type}, got {type(result)}"
                 assert result == input_data["value"]
             else:
                 result = dict_to_data(input_data, expected_type)

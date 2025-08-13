@@ -2,7 +2,7 @@
 
 from typing import Optional
 
-from PySide6.QtCore import Property, QObject, Slot
+from PySide6.QtCore import Property, QObject, Signal, Slot
 
 
 class MockTableStyle(QObject):
@@ -31,6 +31,8 @@ class MockFieldStyle(QObject):
 
 class MockTranslate(QObject):
     """Mock translate object for testing."""
+
+    languageChanged = Signal()
 
     def __init__(self, parent: Optional[QObject] = None) -> None:
         super().__init__(parent)
@@ -668,6 +670,11 @@ class MockPatientDataModel(QObject):
     def __init__(self, parent: QObject | None = None) -> None:
         super().__init__(parent)
 
+    @Property(bool, constant=True)  # type: ignore[misc]
+    def is_loaded(self) -> bool:
+        """Mock is_loaded property - default to True for most tests."""
+        return True
+
     @Slot(list, result=list)  # type: ignore[misc]
     def get_graph_data(self, keys: list[str]) -> list[dict]:
         """Return mock graph data for the given keys."""
@@ -693,3 +700,52 @@ class MockPatientDataModel(QObject):
                 }
             )
         return result
+
+
+class MockScoreManagerBridge(QObject):
+    """Mock score manager bridge for testing."""
+
+    def __init__(self, parent: Optional[QObject] = None) -> None:
+        super().__init__(parent)
+
+    @Slot(result=list)  # type: ignore[misc]
+    def getAvailableScores(self) -> list:
+        """Mock get available scores."""
+        return ["CHADS2-VASc", "HAS-BLED", "CHA2DS2-VASc"]
+
+    @Slot(str, result=str)  # type: ignore[misc]
+    def getScoreMetadata(self, score_name: str) -> str:
+        """Mock get score metadata."""
+        import json
+
+        metadata = {
+            "name": score_name,
+            "description": f"Mock description for {score_name}",
+            "version": "1.0",
+            "author": "Test Author",
+            "reference": "Test Reference",
+            "parameters": ["age", "sex", "diabetes"],
+        }
+        return json.dumps(metadata)
+
+    @Slot(str, str, result=str)  # type: ignore[misc]
+    def calculateScore(self, score_name: str, parameters_json: str) -> str:
+        """Mock calculate score."""
+        import json
+
+        try:
+            params = json.loads(parameters_json)
+            results = {
+                "success": True,
+                "score_name": score_name,
+                "results": {"total_score": 2, "risk_level": "moderate"},
+                "parameters": params,
+            }
+            return json.dumps(results)
+        except Exception:
+            return json.dumps({"error": "Calculation failed"})
+
+    @Slot(str, result=bool)  # type: ignore[misc]
+    def validateScore(self, score_name: str) -> bool:
+        """Mock validate score."""
+        return True

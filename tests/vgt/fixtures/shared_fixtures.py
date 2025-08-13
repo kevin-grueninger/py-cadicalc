@@ -30,15 +30,20 @@ def vgt_config() -> Generator[Config, Any, None]:
 
 @pytest.fixture(scope="session")
 def vgt_app(vgt_config: Config) -> Generator[App, Any, None]:
-    """Shared app fixture for VGT tests."""
+    """Shared app fixture for VGT tests with enhanced QML loading."""
     app = App.instance()
     if app is None:
         # for now use all bridges
         app = App(bridges=create_gui_bridges())
     assert app is not None
-    app.load(str(resource.ResourceManager.instance()["gui/main"]))
+
+    # Register QML types BEFORE loading
     app.register_qml_types(gui.ScoreBridge, "Score")
     # app.register_qml_types(graph.BarGraphItem, "BarGraph")
+
+    # Load the QML file and wait for it to actually finish loading
+    app.load(str(resource.ResourceManager.instance()["gui/main"]))
+
     # Ensure clinical_data is available synchronously for Table.qml onCompleted
     import ujson
 
@@ -51,6 +56,36 @@ def vgt_app(vgt_config: Config) -> Generator[App, Any, None]:
         rm.add_resource("data/clinical_data", Resource(clinical_data))
     except Exception:
         pass
+
+    # The critical fix: wait for QML loading to complete by checking root objects
+    import time
+    max_wait_time = 1.0  # 1 second maximum - if it takes longer, there's a real problem
+    wait_interval = 0.05  # Check every 50ms
+    elapsed = 0.0
+
+    while elapsed < max_wait_time:
+        # Check if QML loading is complete
+        root_objects = app.engine.rootObjects()
+        if root_objects and len(root_objects) > 0 and root_objects[0] is not None:
+            # Also verify that critical context properties are accessible
+            try:
+                root_context = app.engine.rootContext()
+                if (root_context and
+                    root_context.contextProperty("translate") is not None and
+                    root_context.contextProperty("mainBridge") is not None):
+                    break  # QML is fully loaded and context properties are available
+            except Exception:
+                pass  # Continue waiting
+
+        time.sleep(wait_interval)
+        elapsed += wait_interval
+
+    # If we reach here and still don't have root objects, there's a fundamental problem
+    if elapsed >= max_wait_time:
+        root_objects = app.engine.rootObjects()
+        if not root_objects or root_objects[0] is None:
+            raise RuntimeError(f"QML failed to load within {max_wait_time}s - check QML file and context properties")
+
     yield app
 
     # Cleanup after all tests in session

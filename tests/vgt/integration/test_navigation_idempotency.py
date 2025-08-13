@@ -16,7 +16,8 @@ from pytestqt.qtbot import QtBot
 
 from cadicalc.app import App
 from cadicalc.gui import models
-from tests.vgt.fixtures import load_patient, vgt_app, vgt_capture_logs, vgt_config  # noqa: F401
+
+from ..fixtures import load_patient, vgt_app, vgt_capture_logs, vgt_config  # noqa: F401
 
 
 @pytest.mark.gui
@@ -135,9 +136,9 @@ class TestNavigationIdempotency:
         # Verify route independence - both routes should yield identical state
         assert route_a_source == route_b_source, "Different routes should yield same source"
         assert route_a_has_data == route_b_has_data, "Different routes should yield same data state"
-        assert route_a_row_count == route_b_row_count, (
-            "Different routes should yield same row count"
-        )
+        assert (
+            route_a_row_count == route_b_row_count
+        ), "Different routes should yield same row count"
 
     def test_rapid_navigation_stability(
         self, vgt_app: App, vgt_capture_logs: list[Any], qtbot: QtBot
@@ -217,9 +218,9 @@ class TestNavigationIdempotency:
 
         # Verify idempotency of data presence and row counts
         assert first_has_data == second_has_data == third_has_data, "hasData should be idempotent"
-        assert first_row_count == second_row_count == third_row_count, (
-            "Row count should be idempotent"
-        )
+        assert (
+            first_row_count == second_row_count == third_row_count
+        ), "Row count should be idempotent"
         # Ensure we actually loaded rows
         assert first_row_count > 0, "Should actually load data"
 
@@ -255,12 +256,12 @@ class TestNavigationIdempotency:
         state_b_table_has_data = table_model.hasData()
 
         # Verify commutativity (where order shouldn't matter)
-        assert state_a_patient_loaded == state_b_patient_loaded, (
-            "Patient loading should be commutative"
-        )
-        assert state_a_table_has_data == state_b_table_has_data, (
-            "Table loading should be commutative"
-        )
+        assert (
+            state_a_patient_loaded == state_b_patient_loaded
+        ), "Patient loading should be commutative"
+        assert (
+            state_a_table_has_data == state_b_table_has_data
+        ), "Table loading should be commutative"
 
     def test_state_consistency_across_navigation(
         self, vgt_app: App, vgt_capture_logs: list[Any], qtbot: QtBot
@@ -301,9 +302,9 @@ class TestNavigationIdempotency:
             qtbot.wait(100)
 
             # Verify patient state consistency throughout navigation
-            assert patient_data_model.is_loaded == initial_patient_loaded, (
-                f"Patient state should persist during navigation to {expected_qml}"
-            )
+            assert (
+                patient_data_model.is_loaded == initial_patient_loaded
+            ), f"Patient state should persist during navigation to {expected_qml}"
 
             # Verify navigation worked
             current_source = get_source_string(patient_loader)

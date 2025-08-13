@@ -1,0 +1,4 @@
+# Invalid Score
+# This has syntax errors
+invalid_rule without colon
+another_invalid_rule: (missing closing parenthesis
