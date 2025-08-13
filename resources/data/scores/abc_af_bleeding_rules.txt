@@ -4,6 +4,14 @@
 # Reference: https://doi.org/10.1161/CIRCULATIONAHA.120.053100
 # Supplement: https://www.ahajournals.org/action/downloadSupplement?doi=10.1161%2FCIRCULATIONAHA.120.053100&file=Supplement_2104_20_final.pdf#subsection.2.1
 
+# SCORE_METADATA:
+# SCORE_NAME: ABC-AF Bleeding
+# RANGE: 0-50
+# TYPE: continuous
+# UNIT: percentage
+# PERFORMANCE: lower_better
+# DESCRIPTION: 1-year bleeding risk prediction in atrial fibrillation using biomarkers
+
 # PARAMETERS USED IN THIS SCORE:
 # age: int                         # Patient age in years
 # previous_bleeding: bool          # Prior bleeding history (0 = No, 1 = Yes)  
@@ -29,7 +37,7 @@ aspirin_treatment_valid: aspirin_treatment == 0 or aspirin_treatment == 1
 clopidogrel_treatment_valid: clopidogrel_treatment == 0 or clopidogrel_treatment == 1
 
 # ABC-AF Bleeding Model Components
-# A = Prior Bleeding × 0.2611 + Age × 0.02168 + ln(Troponin T) × 0.4095 + ln(GDF-15) × 0.4134 - Hemoglobin × 0.08541
+# A = Prior Bleeding * 0.2611 + Age * 0.02168 + ln(Troponin T) * 0.4095 + ln(GDF-15) * 0.4134 - Hemoglobin * 0.08541
 
 # Prior bleeding component
 prior_bleeding_component: previous_bleeding * 0.2611
@@ -56,14 +64,14 @@ aspirin_based_treatment: aspirin_treatment == 1 or clopidogrel_treatment == 1
 
 # Linear predictor calculation based on treatment
 # Original model: LP = A - 4.667
-original_lp: linear_predictor_a - 4.667
+baseline_lp: linear_predictor_a - 4.667
 
-# Recalibrated model: LP = 0.19965 + 1.2579 × LP (for aspirin-based treatment)
-recalibrated_lp: 0.19965 + (1.2579 * original_lp)
+# Recalibrated model: LP = 0.19965 + 1.2579 * LP (for aspirin-based treatment)
+recalibrated_lp: 0.19965 + (1.2579 * baseline_lp)
 
 # Select appropriate LP based on treatment
 # Using boolean arithmetic for conditional selection
-final_lp: (doac_vka_treatment * original_lp) + (aspirin_based_treatment * recalibrated_lp)
+final_lp: (doac_vka_treatment * baseline_lp) + (aspirin_based_treatment * recalibrated_lp)
 
 # Baseline survival function values
 # For DOAC/vitamin K antagonists: S₀(365) = 0.9766
@@ -76,7 +84,7 @@ s0_aspirin: 0.9914
 baseline_survival: (doac_vka_treatment * s0_doac_vka) + (aspirin_based_treatment * s0_aspirin)
 
 # Risk calculation approximation
-# Original: 1-year Risk = (1 - S₀(365)^exp(LP)) × 100
+# Original: 1-year Risk = (1 - S₀(365)^exp(LP)) * 100
 # Since we can't use exp() or power functions, we'll use polynomial approximations
 
 # Polynomial approximation for exp(LP) when LP is small
@@ -96,7 +104,7 @@ power_exponent: exp_lp_approx * ln_baseline_survival
 survival_power_approx: 1 + power_exponent + (power_exponent * power_exponent) * 0.5
 
 # Final 1-year bleeding risk percentage
-# Risk = (1 - survival_power_approx) × 100
+# Risk = (1 - survival_power_approx) * 100
 bleeding_risk_decimal: 1 - survival_power_approx
 bleeding_risk_percentage: bleeding_risk_decimal * 100
 

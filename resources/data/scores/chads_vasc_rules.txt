@@ -2,6 +2,14 @@
 # Refining Clinical Risk Stratification for Predicting Stroke and Thromboembolism in Atrial Fibrillation
 # Reference: https://doi.org/10.1378/chest.09-1584
 
+# SCORE_METADATA:
+# SCORE_NAME: CHA₂DS₂-VASc
+# RANGE: 0-9
+# TYPE: discrete
+# UNIT: points
+# PERFORMANCE: lower_better
+# DESCRIPTION: Stroke risk assessment in atrial fibrillation
+
 # Parameter validation rules
 age_valid: age >= 0 and age <= 120
 sex_valid: sex == 0 or sex == 1  # 0 = Male, 1 = Female

@@ -2,6 +2,14 @@
 # Development and validation of a prediction rule for recurrent vascular events
 # Reference: http://dx.doi.org/10.1136/heartjnl-2013-303640
 
+# SCORE_METADATA:
+# SCORE_NAME: SMART
+# RANGE: 0-100
+# TYPE: continuous
+# UNIT: percentage
+# PERFORMANCE: lower_better
+# DESCRIPTION: 10-year cardiovascular risk prediction for patients with established vascular disease
+
 # Parameter validation rules
 age_valid: age >= 18 and age <= 100
 systolic_bp_valid: systolic_bp >= 80 and systolic_bp <= 250

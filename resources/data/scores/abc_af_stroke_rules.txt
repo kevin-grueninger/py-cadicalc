@@ -4,6 +4,14 @@
 # Reference: https://doi.org/10.1161/CIRCULATIONAHA.120.053100
 # Online calculator: https://www.ucr.uu.se/en/services/abc-risk-calculators
 
+# SCORE_METADATA:
+# SCORE_NAME: ABC-AF Stroke
+# RANGE: 0-50
+# TYPE: continuous
+# UNIT: percentage
+# PERFORMANCE: lower_better
+# DESCRIPTION: 1-year stroke risk prediction in atrial fibrillation using biomarkers
+
 # PARAMETERS USED IN THIS SCORE:
 # age: int                         # Patient age in years
 # stroke: bool                     # Prior stroke (0 = No, 1 = Yes)
@@ -26,7 +34,7 @@ aspirin_treatment_valid: aspirin_treatment == 0 or aspirin_treatment == 1
 clopidogrel_treatment_valid: clopidogrel_treatment == 0 or clopidogrel_treatment == 1
 
 # ABC-AF Stroke Model Components
-# A = Prior Stroke/TIA × 0.8331 + Age × 0.007488 + ln(Troponin T) × 0.2139 + ln(NT-proBNP) × 0.2879
+# A = Prior Stroke/TIA * 0.8331 + Age * 0.007488 + ln(Troponin T) * 0.2139 + ln(NT-proBNP) * 0.2879
 
 # Prior stroke/TIA component (combining stroke and TIA using existing parameters)
 prior_stroke_tia: stroke == 1 or tia == 1
@@ -51,14 +59,14 @@ aspirin_based_treatment: aspirin_treatment == 1 or clopidogrel_treatment == 1
 
 # Linear predictor calculation based on treatment
 # Original model: LP = A - 3.286
-original_lp: linear_predictor_a - 3.286
+baseline_lp: linear_predictor_a - 3.286
 
-# Recalibrated model: LP = 0.25627 + 1.0426 × LP (for aspirin-based treatment)
-recalibrated_lp: 0.25627 + (1.0426 * original_lp)
+# Recalibrated model: LP = 0.25627 + 1.0426 * LP (for aspirin-based treatment)
+recalibrated_lp: 0.25627 + (1.0426 * baseline_lp)
 
 # Select appropriate LP based on treatment
 # Using boolean arithmetic for conditional selection
-final_lp: (doac_vka_treatment * original_lp) + (aspirin_based_treatment * recalibrated_lp)
+final_lp: (doac_vka_treatment * baseline_lp) + (aspirin_based_treatment * recalibrated_lp)
 
 # Baseline survival function values
 # For DOAC/vitamin K antagonists: S₀(365) = 0.9863
@@ -71,7 +79,7 @@ s0_aspirin: 0.9673
 baseline_survival: (doac_vka_treatment * s0_doac_vka) + (aspirin_based_treatment * s0_aspirin)
 
 # Risk calculation approximation
-# Original: 1-year Risk = (1 - S₀(365)^exp(LP)) × 100
+# Original: 1-year Risk = (1 - S₀(365)^exp(LP)) * 100
 # Since we can't use exp() or power functions, we'll use polynomial approximations
 
 # Polynomial approximation for exp(LP) when LP is small
@@ -91,7 +99,7 @@ power_exponent: exp_lp_approx * ln_baseline_survival
 survival_power_approx: 1 + power_exponent + (power_exponent * power_exponent) * 0.5
 
 # Final 1-year stroke risk percentage
-# Risk = (1 - survival_power_approx) × 100
+# Risk = (1 - survival_power_approx) * 100
 stroke_risk_decimal: 1 - survival_power_approx
 stroke_risk_percentage: stroke_risk_decimal * 100
 

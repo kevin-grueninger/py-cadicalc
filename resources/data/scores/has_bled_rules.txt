@@ -3,6 +3,14 @@
 # Reference: https://doi.org/10.1378/chest.10-0134
 # Online calculator: https://www.chadsvasc.org/
 
+# SCORE_METADATA:
+# SCORE_NAME: HAS-BLED
+# RANGE: 0-8
+# TYPE: discrete
+# UNIT: points
+# PERFORMANCE: lower_better
+# DESCRIPTION: Bleeding risk assessment in atrial fibrillation
+
 # PARAMETERS USED IN THIS SCORE:
 # age: int                         # Patient age in years
 # systolic_blood_pressure: int     # Systolic blood pressure in mmHg (from blood_pressure.systolic)

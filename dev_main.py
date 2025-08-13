@@ -14,10 +14,10 @@ from PySide6.QtQuickControls2 import QQuickStyle
 # Attempt to import TranslationBridge from the cadicalc package
 try:
     from cadicalc.config import Config  # Import Config
-    from cadicalc.gui import TranslationBridge
+    from cadicalc.gui import TranslationBridge, MainBridge, PatientDataModel, ScoreManagerBridge
     from cadicalc.resource import Resource, ResourceManager  # Import ResourceManager and Resource
 except ImportError as e:
-    print(f"Error: Could not import TranslationBridge: {e}", file=sys.stderr)
+    print(f"Error: Could not import required bridges: {e}", file=sys.stderr)
     print(
         "Ensure dev_main.py is in the project root and cadicalc package is accessible.",
         file=sys.stderr,
@@ -111,6 +111,10 @@ def main():
     # Instantiate and register TranslationBridge
     translation_bridge = TranslationBridge()
     engine_ref.rootContext().setContextProperty("translate", translation_bridge)
+
+    # Instantiate and register MainBridge (needed for Report.qml)
+    main_bridge = MainBridge()
+    engine_ref.rootContext().setContextProperty("mainBridge", main_bridge)
 
     # --- Initial Load ---
     engine_ref.load(main_qml_url_ref)
