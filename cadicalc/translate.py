@@ -2,6 +2,7 @@
 
 import logging
 from enum import Enum
+from functools import lru_cache
 from typing import Any
 
 import ujson
@@ -94,6 +95,20 @@ class TranslationTable:
             logging.warning("Translation not found for key `%s` in language `%s`", key, language)
             return key
         return translated_text
+
+    @lru_cache(maxsize=512)
+    def _cached_search_key(self, key: str, language_value: str, category: str | None = None) -> str:
+        """Cached version of translation lookup."""
+        if category is None:
+            translated_text = self._table.get(language_value, {}).get(key)
+        else:
+            category_data = self._table.get(category, {})
+            if isinstance(category_data, dict):
+                translated_text = category_data.get(language_value, {}).get(key)
+            else:
+                translated_text = None
+
+        return translated_text if translated_text is not None else key
 
     def search_error(self, error: str, language: Language | None = None) -> dict:
         if language is None:
