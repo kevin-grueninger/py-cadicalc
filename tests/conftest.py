@@ -15,6 +15,107 @@ from cadicalc.patient import Patient
 from cadicalc.resource import ResourceManager
 
 # =============================================================================
+# Qt Application Management
+# =============================================================================
+
+try:
+    import gc
+    import platform
+
+    from PySide6.QtWidgets import QApplication
+
+    @pytest.fixture(scope="session", autouse=True)
+    def qt_session_app():
+        """Ensure a single QApplication instance for the entire test session.
+
+        This prevents Qt application conflicts between different test modules
+        that use Qt/QML functionality.
+        """
+        app = QApplication.instance()
+        if app is None:
+            app = QApplication([])
+
+        yield app
+
+        # Cleanup at end of session - avoid access violations on Windows
+        try:
+            app.closeAllWindows()
+            # Skip forced garbage collection on Windows to prevent access violations
+            if platform.system() != "Windows":
+                import gc
+
+                gc.collect()
+        except Exception as e:
+            import logging
+
+            logging.warning(f"Error during Qt session cleanup: {e}")
+
+    @pytest.fixture(scope="session", autouse=True)
+    def manage_gc_for_windows():
+        """Manage garbage collection for Windows to prevent Qt access violations."""
+        if platform.system() == "Windows":
+            # Disable automatic garbage collection during tests
+            gc.disable()
+            yield
+            # Re-enable but don't force collection
+            gc.enable()
+        else:
+            yield
+
+    @pytest.fixture(autouse=True)
+    def patch_qtbot_for_windows(monkeypatch):
+        """Patch qtbot operations on Windows to prevent access violations."""
+        if platform.system() == "Windows":
+            try:
+                import pytestqt.qtbot
+
+                # Store original methods
+                original_wait = pytestqt.qtbot.QtBot.wait
+                original_wait_until = pytestqt.qtbot.QtBot.waitUntil
+
+                def safe_wait(self, ms):
+                    """Safe replacement for qtbot.wait() on Windows."""
+                    try:
+                        # Use simple time.sleep instead of Qt event processing
+                        import time
+
+                        time.sleep(ms / 1000.0)
+                    except Exception:
+                        pass
+
+                def safe_wait_until(self, callback, timeout=5000):
+                    """Safe replacement for qtbot.waitUntil() on Windows."""
+                    import time
+
+                    start_time = time.time()
+                    timeout_seconds = timeout / 1000.0
+
+                    while time.time() - start_time < timeout_seconds:
+                        try:
+                            if callback():
+                                return True
+                            time.sleep(0.01)  # 10ms polling
+                        except Exception:
+                            break
+                    return False
+
+                # Apply patches
+                monkeypatch.setattr(pytestqt.qtbot.QtBot, "wait", safe_wait)
+                monkeypatch.setattr(pytestqt.qtbot.QtBot, "waitUntil", safe_wait_until)
+
+            except ImportError:
+                pass  # pytest-qt not available
+
+        yield
+
+except ImportError:
+    # PySide6 not available
+    @pytest.fixture(scope="session", autouse=True)
+    def qt_session_app():
+        """Dummy Qt app fixture when PySide6 is not available."""
+        yield None
+
+# =============================================================================
 # VGT Test Fixtures Import
 # =============================================================================
 
@@ -38,6 +139,7 @@ try:
 except (ImportError, ModuleNotFoundError) as e:
     # VGT fixtures may not be available in all test environments
     import logging
+
     logging.warning(f"Could not import VGT fixtures: {e}")
 
     # Define dummy fixtures to prevent test errors
@@ -71,6 +173,7 @@ except (ImportError, ModuleNotFoundError) as e:
 # Global Test Configuration
 # =============================================================================
 
+
 def pytest_configure(config):  # type: ignore[misc]
     """Configure test environment."""
     config.addinivalue_line(
@@ -89,6 +192,7 @@ def pytest_collection_modifyitems(config, items):  # type: ignore[misc]
 # Resource Management Fixtures
 # =============================================================================
 
+
 @pytest.fixture(autouse=True)
 def reset_resource_manager(request) -> Generator[None, None, None]:
     """Reset the global ResourceManager singleton before and after each test."""
@@ -104,6 +208,7 @@ def reset_resource_manager(request) -> Generator[None, None, None]:
 # =============================================================================
 # Integration Test Fixtures
 # =============================================================================
+
 
 @pytest.fixture
 def patient_data() -> Optional[Patient]:

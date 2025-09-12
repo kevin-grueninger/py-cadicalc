@@ -28,23 +28,33 @@ def vgt_config() -> Generator[Config, Any, None]:
     yield config
 
 
-@pytest.fixture(scope="session")
-def vgt_app(vgt_config: Config) -> Generator[App, Any, None]:
+@pytest.fixture(scope="function")
+def vgt_app(vgt_config: Config, qt_session_app) -> Generator[App, Any, None]:
     """Shared app fixture for VGT tests with enhanced QML loading."""
-    app = App.instance()
-    if app is None:
-        # for now use all bridges
-        app = App(bridges=create_gui_bridges())
+    # Always create a fresh app instance for each test
+    app = App(bridges=create_gui_bridges())
     assert app is not None
 
     # Register QML types BEFORE loading
     app.register_qml_types(gui.ScoreBridge, "Score")
-    # app.register_qml_types(graph.BarGraphItem, "BarGraph")
 
     # Load the QML file and wait for it to actually finish loading
     app.load(str(resource.ResourceManager.instance()["gui/main"]))
 
     # Ensure clinical_data is available synchronously for Table.qml onCompleted
+    _setup_clinical_data()
+
+    # Wait for QML loading to complete
+    _wait_for_qml_ready(app)
+
+    yield app
+
+    # Enhanced cleanup for function-scoped fixture
+    _cleanup_vgt_app(app)
+
+
+def _setup_clinical_data() -> None:
+    """Set up clinical data resource for tests."""
     import ujson
 
     from cadicalc.resource import Resource
@@ -57,26 +67,18 @@ def vgt_app(vgt_config: Config) -> Generator[App, Any, None]:
     except Exception:
         pass
 
-    # The critical fix: wait for QML loading to complete by checking root objects
+
+def _wait_for_qml_ready(app: App) -> None:
+    """Wait for QML application to be fully loaded and ready."""
     import time
-    max_wait_time = 1.0  # 1 second maximum - if it takes longer, there's a real problem
+
+    max_wait_time = 2.0  # Increased timeout for function-scoped apps
     wait_interval = 0.05  # Check every 50ms
     elapsed = 0.0
 
     while elapsed < max_wait_time:
-        # Check if QML loading is complete
-        root_objects = app.engine.rootObjects()
-        if root_objects and len(root_objects) > 0 and root_objects[0] is not None:
-            # Also verify that critical context properties are accessible
-            try:
-                root_context = app.engine.rootContext()
-                if (root_context and
-                    root_context.contextProperty("translate") is not None and
-                    root_context.contextProperty("mainBridge") is not None):
-                    break  # QML is fully loaded and context properties are available
-            except Exception:
-                pass  # Continue waiting
-
+        if _is_qml_ready(app):
+            break
         time.sleep(wait_interval)
         elapsed += wait_interval
 
@@ -84,15 +86,89 @@ def vgt_app(vgt_config: Config) -> Generator[App, Any, None]:
     if elapsed >= max_wait_time:
         root_objects = app.engine.rootObjects()
         if not root_objects or root_objects[0] is None:
-            raise RuntimeError(f"QML failed to load within {max_wait_time}s - check QML file and context properties")
+            raise RuntimeError(
+                f"QML failed to load within {max_wait_time}s - "
+                "check QML file and context properties"
+            )
 
-    yield app
 
-    # Cleanup after all tests in session
-    if app is not None:
-        App._instance = None
+def _is_qml_ready(app: App) -> bool:
+    """Check if QML application is fully ready."""
+    root_objects = app.engine.rootObjects()
+    if not root_objects or len(root_objects) == 0 or root_objects[0] is None:
+        return False
+
+    # Also verify that critical context properties are accessible
+    try:
+        root_context = app.engine.rootContext()
+        return (
+            root_context
+            and root_context.contextProperty("translate") is not None
+            and root_context.contextProperty("mainBridge") is not None
+        )
+    except Exception:
+        return False
+
+
+def _cleanup_vgt_app(app: App) -> None:
+    """Clean up VGT app instance with comprehensive resource cleanup."""
+    if app is None:
+        return
+
+    import gc
+    import logging
+    import platform
+
+    logger = logging.getLogger(__name__)
+
+    try:
+        # Clear QML engine cache
+        app.engine.clearComponentCache()
+
+        # Disconnect all signals to prevent lingering connections
+        # (warnings expected if no connections)
         try:
-            app.app.quit()
+            app.engine.objectCreated.disconnect()
+            app.engine.warnings.disconnect()
+        except (RuntimeError, TypeError, AttributeError):
+            pass  # Signals may not be connected
+
+        # Clear root objects
+        root_objects = app.engine.rootObjects()
+        for obj in root_objects:
+            try:
+                if obj is not None and hasattr(obj, "deleteLater"):
+                    obj.deleteLater()
+            except RuntimeError:
+                pass  # Object already deleted
+
+        # Reset the app instance
+        App._instance = None
+
+        # Process events to ensure cleanup before garbage collection
+        if hasattr(app, "app") and app.app is not None:
+            try:
+                app.app.processEvents()
+                # Give more time for Qt cleanup on Windows
+                if platform.system() == "Windows":
+                    import time
+
+                    time.sleep(0.01)  # 10ms delay for Windows Qt cleanup
+                    app.app.processEvents()  # Process again after delay
+            except Exception:
+                pass
+
+        # Skip forced garbage collection on Windows to prevent access violations
+        if platform.system() != "Windows":
+            gc.collect()
+
+    except Exception as e:
+        logger.warning(f"Error during app cleanup: {e}")
+    finally:
+        # Always try to quit the app
+        try:
+            if hasattr(app, "app") and app.app is not None:
+                app.app.quit()
         except Exception:
             pass
 
@@ -125,7 +201,13 @@ def load_patient(app: App) -> PatientDataModel:
 def loaded_table_model(vgt_app: App, qtbot: QtBot) -> TableModel:
     """Load and wait for clinical_data into the TableModel for GUI tests."""
     table_model = vgt_app.bridge("tableModel")
-    table_model.load({})
-    table_model.load_resource("data/clinical_data")
-    qtbot.waitUntil(lambda: table_model.rowCount() > 0, timeout=100)
+    assert table_model is not None, "TableModel bridge should be available"
+    assert isinstance(table_model, TableModel), "Should be TableModel instance"
+
+    # Clear any existing data
+    if hasattr(table_model, "load"):
+        table_model.load({})
+    if hasattr(table_model, "load_resource"):
+        table_model.load_resource("data/clinical_data")
+        qtbot.waitUntil(lambda: getattr(table_model, "rowCount", lambda: 0)() > 0, timeout=100)
     return table_model

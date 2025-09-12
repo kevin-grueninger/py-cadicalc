@@ -20,18 +20,28 @@ except ImportError:
     PYSIDE_AVAILABLE = False
 
 
-@pytest.fixture(scope="module")
-def qml_app():
-    """Provide a QApplication for QML testing."""
+@pytest.fixture(scope="function")
+def qml_app(qt_session_app):
+    """Provide a QApplication for QML testing using the session app."""
     if not PYSIDE_AVAILABLE:
         pytest.skip("PySide6 not available for QML testing")
 
-    app = QApplication.instance()
+    # Use the session-wide QApplication
+    app = qt_session_app
     if app is None:
-        app = QApplication([])
+        pytest.skip("Qt session app not available")
 
     yield app
-    app.closeAllWindows()
+
+    # Minimal cleanup - don't close the session app
+    try:
+        # Just ensure any test-specific windows are closed
+        # The session app will be cleaned up by the session fixture
+        pass
+    except Exception as e:
+        import logging
+
+        logging.warning(f"Error during QML app cleanup: {e}")
 
 
 @pytest.fixture
@@ -45,7 +55,28 @@ def qml_engine(qml_app):
         engine.addImportPath(str(resources_path))
 
     yield engine
-    engine.clearComponentCache()
+
+    # Enhanced cleanup for QML engine
+    try:
+        engine.clearComponentCache()
+        # Disconnect any remaining signals (warnings expected if no connections)
+        try:
+            engine.objectCreated.disconnect()
+            engine.warnings.disconnect()
+        except (RuntimeError, TypeError, AttributeError):
+            pass  # Signals may not be connected
+
+        # Skip garbage collection on Windows to prevent access violations
+        import platform
+
+        if platform.system() != "Windows":
+            import gc
+
+            gc.collect()
+    except Exception as e:
+        import logging
+
+        logging.warning(f"Error during QML engine cleanup: {e}")
 
 
 class TestQMLCoreSmoke:
