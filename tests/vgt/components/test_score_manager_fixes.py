@@ -142,9 +142,7 @@ class TestScoreManagerGUIFixes:
         """Test that there are no QML property assignment errors."""
         with caplog.at_level(logging.WARNING):
             quick_widget = score_manager_gui_test_main.load_score_manager_component()
-            qtbot.waitUntil(
-                lambda: quick_widget.status() == QQuickWidget.Status.Ready, timeout=300
-            )
+            qtbot.waitUntil(lambda: quick_widget.status() == QQuickWidget.Status.Ready, timeout=300)
 
         # Check that no critical QML errors were logged
         qml_errors = [record for record in caplog.records if "qml" in record.message.lower()]

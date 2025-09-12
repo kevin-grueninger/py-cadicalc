@@ -386,6 +386,7 @@ class ScoreManagerBridge(Bridge, QObject):
                     defaults[param_name] = 0
 
             import json
+
             return json.dumps(defaults, indent=2)
         except Exception as e:
             logging.error(f"Failed to get parameter defaults for score {score_name}: {e}")
@@ -406,6 +407,7 @@ class ScoreManagerBridge(Bridge, QObject):
         try:
             defaults_json = self.getScoreParameterDefaults(score_name)
             import json
+
             defaults = json.loads(defaults_json)
             self._selected_score_defaults = defaults
             logging.debug(f"Refreshed defaults for {score_name}: {defaults}")

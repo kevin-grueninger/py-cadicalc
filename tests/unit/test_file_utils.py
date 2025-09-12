@@ -4,19 +4,19 @@ This module tests individual utility functions that don't require complex setup
 or file system operations.
 """
 
+from pathlib import Path
+from typing import ValuesView
+
 import pytest
 import tomlkit
-from pathlib import Path
-from typing import ValuesView, Any
 
 from cadicalc.file import (
-    FileFormat, 
-    file_formats, 
-    to_toml_item, 
+    FileFormat,
+    detect_file_format,
+    file_formats,
+    to_toml_item,
     toml_to_builtin,
-    detect_file_format
 )
-from cadicalc import util
 
 
 class TestFileFormat:
@@ -44,7 +44,7 @@ class TestFileFormat:
         # Lowercase strings should work due to fmt.lower() in implementation
         result = FileFormat.from_str("toml")
         assert result == FileFormat.TOML
-        
+
         result = FileFormat.from_str("xlsx")
         assert result == FileFormat.XLSX
 
@@ -57,7 +57,7 @@ class TestFileFormat:
         """Test file_formats() returns all available formats."""
         formats = file_formats()
         assert isinstance(formats, ValuesView)
-        
+
         format_list = list(formats)
         assert FileFormat.TOML in format_list
         assert FileFormat.XLSX in format_list
@@ -72,29 +72,29 @@ class TestTomlConversion:
         result = to_toml_item("test_string")
         # Should convert to tomlkit String item
         assert str(result) == "test_string"
-        assert hasattr(result, 'value')  # tomlkit items have a value attribute
+        assert hasattr(result, "value")  # tomlkit items have a value attribute
 
     def test_to_toml_item_integer(self) -> None:
         """Test converting integer to TOML item."""
         result = to_toml_item(42)
         assert str(result) == "42"
-        assert hasattr(result, 'value')
+        assert hasattr(result, "value")
 
     def test_to_toml_item_float(self) -> None:
         """Test converting float to TOML item."""
         result = to_toml_item(3.14)
         assert str(result) == "3.14"
-        assert hasattr(result, 'value')
+        assert hasattr(result, "value")
 
     def test_to_toml_item_boolean(self) -> None:
         """Test converting boolean to TOML item."""
         result = to_toml_item(True)
         assert str(result) == "True"
-        assert hasattr(result, 'value')
-        
+        assert hasattr(result, "value")
+
         result = to_toml_item(False)
         assert str(result) == "False"
-        assert hasattr(result, 'value')
+        assert hasattr(result, "value")
 
     def test_to_toml_item_list(self) -> None:
         """Test converting list to TOML item."""
@@ -120,7 +120,7 @@ class TestTomlToBuiltin:
         doc = tomlkit.document()
         doc["key1"] = "value1"
         doc["key2"] = 42
-        
+
         result = toml_to_builtin(doc)
         assert isinstance(result, dict)
         assert result["key1"] == "value1"
@@ -133,7 +133,7 @@ class TestTomlToBuiltin:
         array.append(1)
         array.append(2)
         array.append("three")
-        
+
         result = toml_to_builtin(array)
         assert isinstance(result, list)
         assert result == [1, 2, "three"]
@@ -144,7 +144,7 @@ class TestTomlToBuiltin:
         inline_table = tomlkit.inline_table()
         inline_table["x"] = 1
         inline_table["y"] = 2
-        
+
         result = toml_to_builtin(inline_table)
         assert isinstance(result, dict)
         assert result == {"x": 1, "y": 2}
@@ -175,19 +175,19 @@ class TestTomlToBuiltin:
         # Create complex nested structure
         doc = tomlkit.document()
         section = tomlkit.table()
-        
+
         # Add array properly
         array = tomlkit.array()
         array.extend([1, 2, 3])
         section["array"] = array
-        
+
         # Add nested table
         nested = tomlkit.inline_table()
         nested["key"] = "value"
         section["nested"] = nested
-        
+
         doc["section"] = section
-        
+
         result = toml_to_builtin(doc)
         assert isinstance(result, dict)
         assert result["section"]["array"] == [1, 2, 3]
@@ -219,7 +219,7 @@ class TestDetectFileFormat:
         """Test detecting TOML format."""
         toml_file = tmp_path / "test.toml"
         toml_file.write_text("key = 'value'")
-        
+
         result = detect_file_format(toml_file)
         assert result == "toml"
 
@@ -227,7 +227,7 @@ class TestDetectFileFormat:
         """Test detecting XLSX format."""
         xlsx_file = tmp_path / "test.xlsx"
         xlsx_file.write_bytes(b"dummy xlsx content")  # Just a placeholder
-        
+
         result = detect_file_format(xlsx_file)
         assert result == "xlsx"
 
@@ -235,30 +235,30 @@ class TestDetectFileFormat:
         """Test detecting XLS format."""
         xls_file = tmp_path / "test.xls"
         xls_file.write_bytes(b"dummy xls content")
-        
+
         result = detect_file_format(xls_file)
         assert result == "xlsx"  # Both .xls and .xlsx return "xlsx"
 
     def test_detect_zip_format_with_meta(self, tmp_path: Path) -> None:
         """Test detecting ZIP format with meta.json (SaveFile format)."""
         import zipfile
-        
+
         zip_file = tmp_path / "test.zip"
         with zipfile.ZipFile(zip_file, "w") as zf:
             zf.writestr("meta.json", '{"version": "1.0"}')
             zf.writestr("patient.toml", "name = 'Test'")
-        
+
         result = detect_file_format(zip_file)
         assert result == "zip"
 
     def test_detect_zip_format_without_meta(self, tmp_path: Path) -> None:
         """Test detecting ZIP format without meta.json."""
         import zipfile
-        
+
         zip_file = tmp_path / "test.zip"
         with zipfile.ZipFile(zip_file, "w") as zf:
             zf.writestr("random.txt", "content")
-        
+
         result = detect_file_format(zip_file)
         assert result == "unknown"
 
@@ -266,7 +266,7 @@ class TestDetectFileFormat:
         """Test detecting invalid ZIP file."""
         zip_file = tmp_path / "invalid.zip"
         zip_file.write_text("This is not a ZIP file")
-        
+
         result = detect_file_format(zip_file)
         assert result == "unknown"
 
@@ -274,14 +274,14 @@ class TestDetectFileFormat:
         """Test detecting file with unknown extension."""
         unknown_file = tmp_path / "test.unknown"
         unknown_file.write_text("some content")
-        
+
         result = detect_file_format(unknown_file)
         assert result == "unknown"
 
     def test_detect_nonexistent_file(self, tmp_path: Path) -> None:
         """Test detecting non-existent file."""
         nonexistent = tmp_path / "does_not_exist.toml"
-        
+
         result = detect_file_format(nonexistent)
         assert result == "unknown"
 
@@ -289,13 +289,13 @@ class TestDetectFileFormat:
         """Test that extension detection is case-insensitive."""
         toml_file = tmp_path / "test.TOML"
         toml_file.write_text("key = 'value'")
-        
+
         result = detect_file_format(toml_file)
         assert result == "toml"
-        
+
         xlsx_file = tmp_path / "test.XLSX"
         xlsx_file.write_bytes(b"dummy content")
-        
+
         result = detect_file_format(xlsx_file)
         assert result == "xlsx"
 
@@ -309,12 +309,12 @@ class TestEdgeCases:
         empty_table = tomlkit.table()
         result = toml_to_builtin(empty_table)
         assert result == {}
-        
+
         # Empty array
         empty_array = tomlkit.array()
         result = toml_to_builtin(empty_array)
         assert result == []
-        
+
         # Empty inline table
         empty_inline = tomlkit.inline_table()
         result = toml_to_builtin(empty_inline)
@@ -330,7 +330,7 @@ class TestEdgeCases:
         """Test detect_file_format works with pathlib.Path objects."""
         toml_file = tmp_path / "test.toml"
         toml_file.write_text("key = 'value'")
-        
+
         # Pass Path object directly
         result = detect_file_format(toml_file)
         assert result == "toml"

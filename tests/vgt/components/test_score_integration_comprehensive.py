@@ -447,9 +447,7 @@ class TestScoreIntegrationPerformance:
 
             # Simulate section type change by reloading
             quick_widget.setSource(QUrl.fromLocalFile(str(report_qml_path)))
-            qtbot.waitUntil(
-                lambda: quick_widget.status() == QQuickWidget.Status.Ready, timeout=200
-            )
+            qtbot.waitUntil(lambda: quick_widget.status() == QQuickWidget.Status.Ready, timeout=200)
 
             switch_time = time.time() - start_time
             assert switch_time < 2.0

@@ -31,13 +31,7 @@ class TestFileEdgeCases(unittest.TestCase):
 
     def test_to_toml_item_with_complex_nested_data(self) -> None:
         """Test to_toml_item with deeply nested data structures."""
-        complex_data = {
-            "level1": {
-                "level2": {
-                    "level3": ["a", "b", {"level4": True}]
-                }
-            }
-        }
+        complex_data = {"level1": {"level2": {"level3": ["a", "b", {"level4": True}]}}}
         result = to_toml_item(complex_data)
         assert isinstance(result, dict)
         assert "level1" in result
@@ -72,7 +66,7 @@ class TestFileEdgeCases(unittest.TestCase):
     def test_detect_file_format_with_permission_errors(self) -> None:
         """Test detect_file_format when file cannot be read."""
         # Create an actual file first
-        with tempfile.NamedTemporaryFile(suffix='.toml', delete=False) as temp_file:
+        with tempfile.NamedTemporaryFile(suffix=".toml", delete=False) as temp_file:
             temp_file.write(b"[test]\nvalue = 1")
             temp_path = Path(temp_file.name)
 
@@ -89,9 +83,9 @@ class TestFileEdgeCases(unittest.TestCase):
 
     def test_detect_file_format_with_binary_file(self) -> None:
         """Test detect_file_format with binary file that's not ZIP."""
-        with tempfile.NamedTemporaryFile(suffix='.bin', delete=False) as temp_file:
+        with tempfile.NamedTemporaryFile(suffix=".bin", delete=False) as temp_file:
             # Write some binary data
-            temp_file.write(b'\x00\x01\x02\x03\x04\x05')
+            temp_file.write(b"\x00\x01\x02\x03\x04\x05")
             temp_path = Path(temp_file.name)
 
         try:
@@ -102,9 +96,9 @@ class TestFileEdgeCases(unittest.TestCase):
 
     def test_detect_file_format_with_corrupted_zip(self) -> None:
         """Test detect_file_format with corrupted ZIP file."""
-        with tempfile.NamedTemporaryFile(suffix='.zip', delete=False) as temp_file:
+        with tempfile.NamedTemporaryFile(suffix=".zip", delete=False) as temp_file:
             # Write ZIP magic bytes but corrupted content
-            temp_file.write(b'PK\x03\x04corrupted_zip_content')
+            temp_file.write(b"PK\x03\x04corrupted_zip_content")
             temp_path = Path(temp_file.name)
 
         try:
@@ -116,14 +110,14 @@ class TestFileEdgeCases(unittest.TestCase):
     def test_convert_legacy_to_savefile_with_empty_toml(self) -> None:
         """Test convert_legacy_to_savefile with empty TOML file."""
         # Create empty TOML file
-        with tempfile.NamedTemporaryFile(suffix='.toml', mode='w', delete=False) as temp_file:
+        with tempfile.NamedTemporaryFile(suffix=".toml", mode="w", delete=False) as temp_file:
             temp_file.write("")  # Empty file
             legacy_path = Path(temp_file.name)
 
         output_path = Path(legacy_path.parent / "output.zip")
 
         try:
-            with patch('cadicalc.file.import_patient_data_advanced', return_value={}):
+            with patch("cadicalc.file.import_patient_data_advanced", return_value={}):
                 result = convert_legacy_to_savefile(legacy_path, output_path)
                 # Should return None (success) or OSError
                 assert result is None or isinstance(result, OSError)
@@ -148,7 +142,7 @@ class TestFileEdgeCases(unittest.TestCase):
         # Create a mock patient object
         mock_patient = MagicMock()
 
-        with patch('cadicalc.file.SaveFile') as mock_save_file:
+        with patch("cadicalc.file.SaveFile") as mock_save_file:
             mock_instance = MagicMock()
             mock_save_file.return_value = mock_instance
             mock_instance.save.side_effect = PermissionError("Read-only file system")
@@ -178,7 +172,7 @@ class TestFileEdgeCases(unittest.TestCase):
         name = "Missing closing bracket"
         """
 
-        with tempfile.NamedTemporaryFile(suffix='.toml', mode='w', delete=False) as temp_file:
+        with tempfile.NamedTemporaryFile(suffix=".toml", mode="w", delete=False) as temp_file:
             temp_file.write(malformed_toml)
             temp_path = Path(temp_file.name)
 
@@ -222,14 +216,14 @@ class TestFileFormatDetectionEdgeCases(unittest.TestCase):
 
     def test_detect_format_zip_without_extension(self) -> None:
         """Test detecting ZIP format for file without .zip extension."""
-        with tempfile.NamedTemporaryFile(suffix='', delete=False) as temp_file:
+        with tempfile.NamedTemporaryFile(suffix="", delete=False) as temp_file:
             temp_path = Path(temp_file.name)
 
         temp_path.unlink()  # Remove so we can create proper ZIP
 
         try:
             # Create a proper SaveFile with meta.json
-            with zipfile.ZipFile(temp_path, 'w') as zf:
+            with zipfile.ZipFile(temp_path, "w") as zf:
                 zf.writestr("meta.json", '{"version": "1.0.0"}')
                 zf.writestr("patient.toml", '[patient]\nname = "test"')
 
@@ -246,7 +240,7 @@ class TestFileFormatDetectionEdgeCases(unittest.TestCase):
         name = "Test Patient"
         """
 
-        with tempfile.NamedTemporaryFile(suffix='.txt', mode='w', delete=False) as temp_file:
+        with tempfile.NamedTemporaryFile(suffix=".txt", mode="w", delete=False) as temp_file:
             temp_file.write(toml_content)
             temp_path = Path(temp_file.name)
 
@@ -259,7 +253,7 @@ class TestFileFormatDetectionEdgeCases(unittest.TestCase):
 
     def test_detect_format_empty_file(self) -> None:
         """Test detecting format of empty file."""
-        with tempfile.NamedTemporaryFile(suffix='.toml', delete=False) as temp_file:
+        with tempfile.NamedTemporaryFile(suffix=".toml", delete=False) as temp_file:
             temp_path = Path(temp_file.name)
 
         try:
@@ -270,5 +264,5 @@ class TestFileFormatDetectionEdgeCases(unittest.TestCase):
             temp_path.unlink(missing_ok=True)
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     unittest.main()

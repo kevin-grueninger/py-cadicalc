@@ -60,16 +60,20 @@ class TestBooleanNumberTypeFixes:
         assert isinstance(result_ne, Boolean)
 
         # Check the actual boolean values are correct
-        assert result_and.val == False  # True AND False = False
-        assert result_or.val == True   # True OR False = True
-        assert result_eq.val == False  # True == False = False
-        assert result_ne.val == True   # True != False = True
+        assert result_and.val is False  # True AND False = False
+        assert result_or.val is True  # True OR False = True
+        assert result_eq.val is False  # True == False = False
+        assert result_ne.val is True  # True != False = True
 
         # Verify backward compatibility with number property
-        assert result_and.number == 0.0  # False = 0
-        assert result_or.number == 1.0   # True = 1
-        assert result_eq.number == 0.0   # False = 0
-        assert result_ne.number == 1.0   # True = 1
+        # Boolean False should be represented as 0.0
+        assert result_and.number == pytest.approx(0.0)
+        # Boolean True should be represented as 1.0
+        assert result_or.number == pytest.approx(1.0)
+        # Boolean False should be represented as 0.0
+        assert result_eq.number == pytest.approx(0.0)
+        # Boolean True should be represented as 1.0
+        assert result_ne.number == pytest.approx(1.0)
 
     def test_boolean_comparison_operations(self) -> None:
         """Test Boolean comparison operations return Boolean objects."""
@@ -89,8 +93,8 @@ class TestBooleanNumberTypeFixes:
         assert isinstance(result_le, Boolean)
 
         # Check values (True = 1, False = 0)
-        assert result_gt.val == True   # 1 > 0 = True
-        assert result_ge.val == True   # 1 >= 0 = True
+        assert result_gt.val == True  # 1 > 0 = True
+        assert result_ge.val == True  # 1 >= 0 = True
         assert result_lt.val == False  # 1 < 0 = False
         assert result_le.val == False  # 1 <= 0 = False
 
@@ -635,7 +639,7 @@ class TestTypeSystemIntegration:
                     parsed_expr,
                     age=Number(50.0),
                     hdl_cholesterol=Number(40.0),
-                    hemoglobin=Number(12.0)
+                    hemoglobin=Number(12.0),
                 )
 
                 # Result should be a Number object

@@ -65,7 +65,9 @@ class ScoreIntegrationTestMain(QMainWindow):
 
         # Register the Gui module types
         qmlRegisterType(QtUrl.fromLocalFile("resources/gui/TText.qml"), "Gui", 1, 0, "TText")
-        qmlRegisterType(ScoreManagerBridge, "Gui", 1, 0, "ScoreManagerBridge")        # Register mock types
+        qmlRegisterType(
+            ScoreManagerBridge, "Gui", 1, 0, "ScoreManagerBridge"
+        )  # Register mock types
         self.quick_widget.engine().rootContext().setContextProperty("Style", MockStyle())
         self.quick_widget.engine().rootContext().setContextProperty("translate", MockTranslate())
         self.quick_widget.engine().rootContext().setContextProperty("mainBridge", MockMainBridge())
@@ -231,14 +233,14 @@ class TestScoreIntegrationWithApp:
 
         # Navigate to report view using helper functions
         from ..helpers.widget_helpers import debug_list_widgets
+
         available_widgets = debug_list_widgets(root)
         logger.info(f"Available widgets before looking for reportButton: {available_widgets}")
 
         report_button = wait_for_widget(qtbot, root, "reportButton", timeout=200)
-        assert report_button is not None, (
-            f"reportButton not found in QML interface. "
-            f"Available widgets: {available_widgets}"
-        )
+        assert (
+            report_button is not None
+        ), f"reportButton not found in QML interface. Available widgets: {available_widgets}"
 
         success = invoke_qml_method(report_button, "clicked")
         assert success, "Failed to click report button"

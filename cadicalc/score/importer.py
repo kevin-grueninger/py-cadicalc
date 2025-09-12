@@ -391,10 +391,10 @@ class ScoreImporter:
 
     def _generate_dummy_context(self, parameter_names: List[str]) -> Dict[str, object]:
         """Generate a dummy context with realistic medical values for testing.
-        
+
         Args:
             parameter_names: List of parameter names to generate values for
-            
+
         Returns:
             Dictionary with parameter names as keys and Number objects as values
         """
@@ -463,10 +463,26 @@ class ScoreImporter:
         """
         # Common medical parameters for validation
         common_params = [
-            "age", "systolic_bp", "diastolic_bp", "bmi", "weight", "height",
-            "creatinine", "egfr", "sodium", "hemoglobin", "hdl_cholesterol",
-            "ldl_cholesterol", "total_cholesterol", "hs_crp", "male", "smoking",
-            "diabetes_mellitus", "hypertension", "heart_failure", "stroke"
+            "age",
+            "systolic_bp",
+            "diastolic_bp",
+            "bmi",
+            "weight",
+            "height",
+            "creatinine",
+            "egfr",
+            "sodium",
+            "hemoglobin",
+            "hdl_cholesterol",
+            "ldl_cholesterol",
+            "total_cholesterol",
+            "hs_crp",
+            "male",
+            "smoking",
+            "diabetes_mellitus",
+            "hypertension",
+            "heart_failure",
+            "stroke",
         ]
         return self._generate_dummy_context(common_params)
 

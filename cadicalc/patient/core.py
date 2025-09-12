@@ -394,10 +394,10 @@ class Patient:
 # Standalone functions for test compatibility
 def get_chads_vasc_params(patient: "Patient") -> dict:
     """Return the parameters needed to calculate the CHA₂DS₂-VASc score.
-    
+
     Args:
         patient: Patient instance
-        
+
     Returns:
         A dictionary of parameters.
     """
@@ -406,10 +406,10 @@ def get_chads_vasc_params(patient: "Patient") -> dict:
 
 def get_smart_params(patient: "Patient") -> dict:
     """Return the parameters needed to calculate the SMART score.
-    
+
     Args:
         patient: Patient instance
-        
+
     Returns:
         A dictionary of parameters.
     """
@@ -418,10 +418,10 @@ def get_smart_params(patient: "Patient") -> dict:
 
 def get_has_bled_params(patient: "Patient") -> dict:
     """Return the parameters needed to calculate the HAS-BLED score.
-    
+
     Args:
         patient: Patient instance
-        
+
     Returns:
         A dictionary of parameters.
     """

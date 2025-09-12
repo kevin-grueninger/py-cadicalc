@@ -18,7 +18,7 @@ def wait_for_widget(
     qtbot: QtBot,
     root: QObject,  # Accept QObject instead of QQuickItem for broader compatibility
     widget_name: str,
-    timeout: int = 200  # Reduced from 3000ms to 200ms
+    timeout: int = 200,  # Reduced from 3000ms to 200ms
 ) -> Optional[QObject]:
     """Wait for a specific widget to be available and return it.
 
@@ -31,6 +31,7 @@ def wait_for_widget(
     Returns:
         The found widget or None if not found within timeout
     """
+
     def widget_available() -> bool:
         """Check if widget is available."""
         try:
@@ -44,9 +45,7 @@ def wait_for_widget(
 
     try:
         qtbot.waitUntil(widget_available, timeout=timeout)
-        return root.findChild(
-            QObject, widget_name, Qt.FindChildOption.FindChildrenRecursively
-        )
+        return root.findChild(QObject, widget_name, Qt.FindChildOption.FindChildrenRecursively)
     except Exception as e:
         logger.warning(f"Widget {widget_name} not available within {timeout}ms: {e}")
         return None
@@ -56,7 +55,7 @@ def safe_widget_access(
     qtbot: QtBot,
     root: QObject,  # Accept QObject instead of QQuickItem for broader compatibility
     widget_name: str,
-    timeout: int = 200  # Reduced from 3000ms to 200ms
+    timeout: int = 200,  # Reduced from 3000ms to 200ms
 ) -> Optional[QObject]:
     """Safely access a widget with proper error handling.
 
@@ -92,6 +91,7 @@ def wait_for_root_objects(
     Returns:
         The first root object or None if not available within timeout
     """
+
     def root_objects_available() -> bool:
         """Check if root objects are available."""
         try:
@@ -106,7 +106,7 @@ def wait_for_root_objects(
         root_objects = engine.rootObjects()
         if root_objects:
             root_obj = root_objects[0]
-            if hasattr(root_obj, 'findChild'):  # Duck typing check
+            if hasattr(root_obj, "findChild"):  # Duck typing check
                 return root_obj  # type: ignore[return-value]
         return None
     except Exception as e:
@@ -115,9 +115,7 @@ def wait_for_root_objects(
 
 
 def wait_for_main_loader_ready(
-    qtbot: QtBot,
-    root: QObject,
-    timeout: int = 500
+    qtbot: QtBot, root: QObject, timeout: int = 500
 ) -> Optional[QObject]:
     """Wait for the main application loader to be ready with initial content.
 
@@ -129,6 +127,7 @@ def wait_for_main_loader_ready(
     Returns:
         The mainLoader object if found and ready, None otherwise
     """
+
     def main_loader_ready() -> bool:
         """Check if main loader is ready."""
         try:
@@ -148,9 +147,7 @@ def wait_for_main_loader_ready(
 
     try:
         qtbot.waitUntil(main_loader_ready, timeout=timeout)
-        return root.findChild(
-            QObject, "mainLoader", Qt.FindChildOption.FindChildrenRecursively
-        )
+        return root.findChild(QObject, "mainLoader", Qt.FindChildOption.FindChildrenRecursively)
     except Exception as e:
         logger.warning(f"Main loader not ready within {timeout}ms: {e}")
         return None
@@ -161,7 +158,7 @@ def wait_for_qml_component_loaded(
     root: QObject,  # Accept QObject instead of QQuickItem for broader compatibility
     component_source: str,
     loader_name: str = "mainLoader",
-    timeout: int = 300
+    timeout: int = 300,
 ) -> bool:
     """Wait for a QML component to be loaded in a Loader.
 
@@ -175,6 +172,7 @@ def wait_for_qml_component_loaded(
     Returns:
         True if component is loaded, False otherwise
     """
+
     def component_loaded() -> bool:
         """Check if component is loaded."""
         try:
@@ -199,10 +197,10 @@ def wait_for_qml_component_loaded(
 
 def debug_list_widgets(root: QObject) -> list[str]:
     """Debug function to list available widgets with names.
-    
+
     Args:
         root: Root QML object to search from
-        
+
     Returns:
         List of widget names found
     """

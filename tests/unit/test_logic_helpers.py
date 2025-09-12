@@ -5,6 +5,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
+from cadicalc.country import Region
 from cadicalc.logic import (
     Score,
     _bcn_clamp_range,
@@ -18,7 +19,6 @@ from cadicalc.logic import (
 )
 from cadicalc.patient import Parameters, Sex
 from cadicalc.patient.medical_data.conditions import HeartInsufficiency
-from cadicalc.country import Region
 
 
 class TestChfFromParameters:
@@ -29,7 +29,7 @@ class TestChfFromParameters:
         heart_insufficiency = HeartInsufficiency(
             first_diagnosis=date(2020, 1, 1),
             nyha_stage=HeartInsufficiency.NyhaStage.StageI,
-            treatment_in_hospital=False
+            treatment_in_hospital=False,
         )
 
         # Mock a minimal Parameters object
@@ -88,13 +88,13 @@ class TestCardiovascularModels:
                 nyha_stage=1,
                 atrial_fibrillation=False,
                 congestive_hf=False,
-                geograpgic_region=Region.Europe
+                geograpgic_region=Region.Europe,
             )
 
     def test_non_cardiovascular_model_basic(self) -> None:
         """Test non_cardiovascular_model with proper parameters."""
         # Note: These functions have bugs with hardcoded Region values that don't exist
-        # Skip testing the actual calculation and just verify function signature  
+        # Skip testing the actual calculation and just verify function signature
         with pytest.raises(AttributeError, match="has no attribute 'Netherlands'"):
             non_cardiovascular_model(
                 sex=Sex.Female,
@@ -107,7 +107,7 @@ class TestCardiovascularModels:
                 nyha_stage=2,
                 atrial_fibrillation=True,
                 congestive_hf=True,
-                geograpgic_region=Region.Americas
+                geograpgic_region=Region.Americas,
             )
 
 
@@ -167,8 +167,8 @@ class TestSmart2Function:
 
         # Should return a Score object
         assert isinstance(result, Score)
-        assert hasattr(result, 'score')
-        assert hasattr(result, 'grade')
+        assert hasattr(result, "score")
+        assert hasattr(result, "grade")
 
 
 class TestScoreClass:

@@ -404,13 +404,19 @@ class PatientDataModel(Bridge, QAbstractListModel):
 
         # Add basic parameters that are commonly needed
         if self._patient.parameters:
-            patient_dict.update({
-                "sex": getattr(self._patient.parameters.sex, 'value', self._patient.parameters.sex),
-                "dob": str(self._patient.parameters.dob) if self._patient.parameters.dob else "",
-                "height": self._patient.parameters.height,
-                "weight": self._patient.parameters.weight,
-                "bmi": self._patient.parameters.bmi,
-            })
+            patient_dict.update(
+                {
+                    "sex": getattr(
+                        self._patient.parameters.sex, "value", self._patient.parameters.sex
+                    ),
+                    "dob": str(self._patient.parameters.dob)
+                    if self._patient.parameters.dob
+                    else "",
+                    "height": self._patient.parameters.height,
+                    "weight": self._patient.parameters.weight,
+                    "bmi": self._patient.parameters.bmi,
+                }
+            )
 
         return patient_dict
 

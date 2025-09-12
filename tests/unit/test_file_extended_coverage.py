@@ -3,6 +3,7 @@
 This module provides extensive testing for utility functions, helper classes,
 and edge cases not covered in the focused tests.
 """
+
 import json
 import tempfile
 import zipfile
@@ -57,6 +58,7 @@ class TestUtilityFunctions:
     def test_to_toml_item_with_none(self) -> None:
         """Test to_toml_item with None input raises ConvertError."""
         import pytest
+
         with pytest.raises(tomlkit.exceptions.ConvertError):
             to_toml_item(None)
 
@@ -64,7 +66,7 @@ class TestUtilityFunctions:
         """Test file_formats function returns correct values."""
         formats = file_formats()
         format_values = [fmt.value for fmt in formats]
-        
+
         assert "toml" in format_values
         assert "xlsx" in format_values
         assert len(format_values) == 2
@@ -95,9 +97,9 @@ class TestUtilityFunctions:
         table = tomlkit.table()
         table["key1"] = "value1"
         table["key2"] = 42
-        
+
         result = toml_to_builtin(table)
-        
+
         assert isinstance(result, dict)
         assert result["key1"] == "value1"
         assert result["key2"] == 42
@@ -107,9 +109,9 @@ class TestUtilityFunctions:
         array = tomlkit.array()
         array.append("item1")
         array.append(42)
-        
+
         result = toml_to_builtin(array)
-        
+
         assert isinstance(result, list)
         assert result == ["item1", 42]
 
@@ -119,13 +121,13 @@ class TestUtilityFunctions:
         nested_table = tomlkit.table()
         nested_table["nested_key"] = "nested_value"
         table["nested"] = nested_table
-        
+
         array = tomlkit.array()
         array.append("array_item")
         table["array"] = array
-        
+
         result = toml_to_builtin(table)
-        
+
         assert isinstance(result, dict)
         assert result["nested"]["nested_key"] == "nested_value"
         assert result["array"] == ["array_item"]
@@ -134,14 +136,14 @@ class TestUtilityFunctions:
         """Test toml_to_builtin with plain dictionary."""
         plain_dict = {"key": "value", "nested": {"inner": 42}}
         result = toml_to_builtin(plain_dict)
-        
+
         assert result == plain_dict
 
     def test_toml_to_builtin_plain_list(self) -> None:
         """Test toml_to_builtin with plain list."""
         plain_list = ["item1", 42, {"nested": "value"}]
         result = toml_to_builtin(plain_list)
-        
+
         assert result == plain_list
 
 
@@ -167,7 +169,7 @@ class TestFileFormatEnum:
         """Test FileFormat.from_str is case insensitive."""
         result = FileFormat.from_str("TOML")
         assert result == FileFormat.TOML
-        
+
         result = FileFormat.from_str("XlSx")
         assert result == FileFormat.XLSX
 
@@ -210,7 +212,7 @@ class TestChangePath:
         """Test ChangePath with Path object."""
         test_path = Path("test/file.txt")
         change_path = ChangePath(test_path)
-        
+
         assert change_path.file() == test_path
         assert str(change_path) == test_path.as_posix()
         assert repr(change_path) == f"ChangePath({test_path.as_posix()})"
@@ -218,9 +220,10 @@ class TestChangePath:
     def test_change_path_with_string(self) -> None:
         """Test ChangePath with string path."""
         from typing import cast
+
         test_path_str = cast(ChangeUri, "test/file.txt")
         change_path = ChangePath(test_path_str)
-        
+
         assert change_path.file() == Path("test/file.txt")
         assert str(change_path) == test_path_str
 
@@ -245,16 +248,13 @@ class TestChangeAndDiff:
         """Test Change.to_dict method."""
         from datetime import datetime
         from typing import cast
+
         change_path = ChangePath(cast(ChangeUri, "test.txt"))
         test_date = datetime(2025, 8, 1, 12, 0, 0)
-        change = Change(
-            date=test_date,
-            path=change_path,
-            type=ChangeType.UPDATE
-        )
-        
+        change = Change(date=test_date, path=change_path, type=ChangeType.UPDATE)
+
         result = change.to_dict()
-        
+
         assert result["path"] == str(change_path)
         assert result["type"] == "update"
         assert result["date"] == test_date.isoformat()
@@ -263,27 +263,23 @@ class TestChangeAndDiff:
         """Test Diff.to_dict method."""
         from datetime import datetime
         from typing import cast
-        
+
         test_date = datetime(2025, 8, 1, 12, 0, 0)
         change1 = Change(
-            date=test_date,
-            path=ChangePath(cast(ChangeUri, "file1.txt")),
-            type=ChangeType.ADD
+            date=test_date, path=ChangePath(cast(ChangeUri, "file1.txt")), type=ChangeType.ADD
         )
         change2 = Change(
-            date=test_date,
-            path=ChangePath(cast(ChangeUri, "file2.txt")),
-            type=ChangeType.REMOVE
+            date=test_date, path=ChangePath(cast(ChangeUri, "file2.txt")), type=ChangeType.REMOVE
         )
-        
+
         diff = Diff(
             date=test_date,
             changes=[change1, change2],
-            data={}  # Use empty dict to avoid TomlType issues
+            data={},  # Use empty dict to avoid TomlType issues
         )
-        
+
         result = diff.to_dict()
-        
+
         assert result["date"] == test_date.isoformat()
         assert len(result["changes"]) == 2
         assert isinstance(result["data"], dict)
@@ -298,14 +294,14 @@ class TestMetaData:
         """Test MetaData creation."""
         creation_date = datetime(2025, 1, 1)
         last_updated = datetime(2025, 8, 1)
-        
+
         metadata = MetaData(
             version="1.0.0",
             last_updated=last_updated,
             creation_date=creation_date,
-            change_history=None
+            change_history=None,
         )
-        
+
         assert metadata.version == "1.0.0"
         assert metadata.last_updated == last_updated
         assert metadata.creation_date == creation_date
@@ -315,21 +311,17 @@ class TestMetaData:
         """Test MetaData with change history."""
         creation_date = datetime(2025, 1, 1)
         last_updated = datetime(2025, 8, 1)
-        
+
         # Create a proper Diff with the correct constructor parameters
-        diff = Diff(
-            date=datetime(2025, 7, 1),
-            changes=[],
-            data={}
-        )
-        
+        diff = Diff(date=datetime(2025, 7, 1), changes=[], data={})
+
         metadata = MetaData(
             version="1.1.0",
             last_updated=last_updated,
             creation_date=creation_date,
-            change_history=[diff]
+            change_history=[diff],
         )
-        
+
         assert len(metadata.change_history) == 1
         assert metadata.change_history[0].date == datetime(2025, 7, 1)
 
@@ -339,23 +331,23 @@ class TestSaveConfig:
 
     def test_save_config_with_file_path(self) -> None:
         """Test save_config with specific file path."""
-        with tempfile.NamedTemporaryFile(suffix='.toml', delete=False, mode='w') as temp_file:
+        with tempfile.NamedTemporaryFile(suffix=".toml", delete=False, mode="w") as temp_file:
             temp_path = temp_file.name
 
         try:
             mock_config = MagicMock()
             mock_config.to_toml.return_value = "[test]\nkey = 'value'"
-            
+
             save_config(mock_config, temp_path)
-            
+
             # Verify file was written
-            with open(temp_path, 'r') as f:
+            with open(temp_path, "r") as f:
                 content = f.read()
                 assert "[test]" in content
                 assert "key = 'value'" in content
-            
+
             mock_config.to_toml.assert_called_once()
-            
+
         finally:
             Path(temp_path).unlink(missing_ok=True)
 
@@ -364,20 +356,20 @@ class TestSaveConfig:
         mock_config = MagicMock()
         mock_config.to_toml.return_value = "[config]\ndefault = true"
         mock_config.default_save_path = "/tmp/test"
-        
-        with patch('builtins.open', create=True) as mock_open:
-            with patch('cadicalc.file.os.makedirs') as mock_makedirs:
-                with patch('cadicalc.file.Path') as mock_path_class:
+
+        with patch("builtins.open", create=True) as mock_open:
+            with patch("cadicalc.file.os.makedirs") as mock_makedirs:
+                with patch("cadicalc.file.Path") as mock_path_class:
                     # Mock Path behavior
                     mock_path = MagicMock()
                     mock_path.parent.exists.return_value = True
                     mock_path_class.return_value = mock_path
-                    
+
                     mock_file = MagicMock()
                     mock_open.return_value.__enter__.return_value = mock_file
-                    
+
                     save_config(mock_config, None)
-                    
+
                     # Verify it tried to open the expected path
                     mock_open.assert_called_once_with("/tmp/test/config.toml", "w")
                     mock_file.write.assert_called_once_with("[config]\ndefault = true")
@@ -388,7 +380,7 @@ class TestSavePatientDataFunction:
 
     def test_save_patient_data_new_format_zip(self) -> None:
         """Test save_patient_data with new ZIP format."""
-        with tempfile.NamedTemporaryFile(suffix='.zip', delete=False) as temp_file:
+        with tempfile.NamedTemporaryFile(suffix=".zip", delete=False) as temp_file:
             temp_path = Path(temp_file.name)
 
         temp_path.unlink()  # Remove so SaveFile can create it
@@ -396,24 +388,24 @@ class TestSavePatientDataFunction:
         try:
             mock_patient = MagicMock()
             mock_patient.as_toml.return_value.as_string.return_value = "test toml content"
-            
-            with patch('cadicalc.__version__', '1.0.0'):
+
+            with patch("cadicalc.__version__", "1.0.0"):
                 result = save_patient_data(
                     patient=mock_patient,
                     save_path=temp_path,
                     file_format="zip",
-                    use_new_format=True
+                    use_new_format=True,
                 )
-            
+
             assert result is None  # Success
             assert temp_path.exists()
-            
+
         finally:
             temp_path.unlink(missing_ok=True)
 
     def test_save_patient_data_legacy_toml(self) -> None:
         """Test save_patient_data with legacy TOML format."""
-        with tempfile.NamedTemporaryFile(suffix='.toml', delete=False) as temp_file:
+        with tempfile.NamedTemporaryFile(suffix=".toml", delete=False) as temp_file:
             temp_path = Path(temp_file.name)
 
         temp_path.unlink()
@@ -421,51 +413,42 @@ class TestSavePatientDataFunction:
         try:
             mock_patient = MagicMock()
             mock_patient.as_toml.return_value.as_string.return_value = "[patient]\nname = 'Test'"
-            
+
             result = save_patient_data(
-                patient=mock_patient,
-                save_path=temp_path,
-                file_format="toml",
-                use_new_format=False
+                patient=mock_patient, save_path=temp_path, file_format="toml", use_new_format=False
             )
-            
+
             assert result is None  # Success
             assert temp_path.exists()
-            
+
             # Verify content
-            with open(temp_path, 'r') as f:
+            with open(temp_path, "r") as f:
                 content = f.read()
                 assert "[patient]" in content
                 assert "name = 'Test'" in content
-            
+
         finally:
             temp_path.unlink(missing_ok=True)
 
     def test_save_patient_data_unsupported_format(self) -> None:
         """Test save_patient_data with unsupported format."""
         mock_patient = MagicMock()
-        
+
         result = save_patient_data(
-            patient=mock_patient,
-            save_path="test.txt",
-            file_format="txt",
-            use_new_format=False
+            patient=mock_patient, save_path="test.txt", file_format="txt", use_new_format=False
         )
-        
+
         assert isinstance(result, OSError)
         assert "Unsupported file format" in str(result)
 
     def test_save_patient_data_xlsx_not_implemented(self) -> None:
         """Test save_patient_data with XLSX format (conversion error with mock)."""
         mock_patient = MagicMock()
-        
+
         result = save_patient_data(
-            patient=mock_patient,
-            save_path="test.xlsx",
-            file_format="xlsx",
-            use_new_format=False
+            patient=mock_patient, save_path="test.xlsx", file_format="xlsx", use_new_format=False
         )
-        
+
         assert isinstance(result, OSError)
         assert "Failed to save XLSX file" in str(result)
 
@@ -475,34 +458,34 @@ class TestSaveFileAdvanced:
 
     def test_save_file_list_files_with_archive(self) -> None:
         """Test SaveFile._list_files with provided archive."""
-        with tempfile.NamedTemporaryFile(suffix='.zip', delete=False) as temp_file:
+        with tempfile.NamedTemporaryFile(suffix=".zip", delete=False) as temp_file:
             temp_path = Path(temp_file.name)
 
         temp_path.unlink()
 
         try:
             # Create a ZIP file with some content
-            with zipfile.ZipFile(temp_path, 'w') as zf:
+            with zipfile.ZipFile(temp_path, "w") as zf:
                 zf.writestr("file1.txt", "content1")
                 zf.writestr("file2.txt", "content2")
                 zf.writestr("meta.json", '{"version": "1.0.0"}')
 
             save_file = SaveFile(temp_path)
-            
-            with zipfile.ZipFile(temp_path, 'r') as zf:
+
+            with zipfile.ZipFile(temp_path, "r") as zf:
                 files = save_file._list_files(zf)
-            
+
             file_names = [str(f) for f in files]
             assert "file1.txt" in file_names
             assert "file2.txt" in file_names
             assert "meta.json" in file_names
-            
+
         finally:
             temp_path.unlink(missing_ok=True)
 
     def test_save_file_load_meta_data_with_archive(self) -> None:
         """Test SaveFile._load_meta_data with provided archive."""
-        with tempfile.NamedTemporaryFile(suffix='.zip', delete=False) as temp_file:
+        with tempfile.NamedTemporaryFile(suffix=".zip", delete=False) as temp_file:
             temp_path = Path(temp_file.name)
 
         temp_path.unlink()
@@ -513,61 +496,49 @@ class TestSaveFileAdvanced:
                 "version": "1.2.3",
                 "last_updated": "2025-08-01T12:00:00",
                 "creation_date": "2025-01-01T00:00:00",
-                "change_history": []
+                "change_history": [],
             }
-            
+
             # Create ZIP with metadata
-            with zipfile.ZipFile(temp_path, 'w') as zf:
+            with zipfile.ZipFile(temp_path, "w") as zf:
                 zf.writestr("meta.json", json.dumps(meta_data))
 
             save_file = SaveFile(temp_path)
-            
-            with zipfile.ZipFile(temp_path, 'r') as zf:
+
+            with zipfile.ZipFile(temp_path, "r") as zf:
                 save_file._load_meta_data(zf)
-            
+
             assert save_file.meta_data is not None
             assert save_file.meta_data.version == "1.2.3"
             assert save_file.meta_data.last_updated.isoformat() == "2025-08-01T12:00:00"
             assert save_file.meta_data.creation_date.isoformat() == "2025-01-01T00:00:00"
-            
+
         finally:
             temp_path.unlink(missing_ok=True)
 
     def test_save_file_get_diff_found(self) -> None:
         """Test SaveFile.get_diff when diff is found."""
         save_file = SaveFile("test.zip")
-        
+
         target_date = datetime(2025, 8, 1, 12, 0, 0)
-        target_diff = Diff(
-            date=target_date,
-            changes=[],
-            data={}
-        )
-        other_diff = Diff(
-            date=datetime(2025, 7, 1),
-            changes=[],
-            data={}
-        )
-        
+        target_diff = Diff(date=target_date, changes=[], data={})
+        other_diff = Diff(date=datetime(2025, 7, 1), changes=[], data={})
+
         save_file.data_diff = [other_diff, target_diff]
-        
+
         result = save_file.get_diff(date=target_date, name=None, change=None)
-        
+
         assert result == target_diff
 
     def test_save_file_get_diff_partial_match(self) -> None:
         """Test SaveFile.get_diff with partial matching."""
         save_file = SaveFile(Path("test.zip"))
-        
+
         target_date = datetime(2025, 8, 1, 12, 0, 0)
-        target_diff = Diff(
-            date=target_date,
-            changes=[],
-            data={}
-        )
-        
+        target_diff = Diff(date=target_date, changes=[], data={})
+
         save_file.data_diff = [target_diff]
-        
+
         # Match by date only
         result = save_file.get_diff(date=target_date, name=None, change=None)
         assert result == target_diff

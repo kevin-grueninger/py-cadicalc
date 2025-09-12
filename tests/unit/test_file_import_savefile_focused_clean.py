@@ -3,6 +3,7 @@
 This module provides focused testing of critical functionality with simplified mocking
 to avoid complex Path object manipulation issues.
 """
+
 import tempfile
 from datetime import datetime
 from pathlib import Path
@@ -17,12 +18,12 @@ class TestImportPatientDataFocused:
 
     def test_import_toml_success(self) -> None:
         """Test successful TOML file import with real file."""
-        with tempfile.NamedTemporaryFile(suffix='.toml', delete=False, mode='w') as temp_file:
+        with tempfile.NamedTemporaryFile(suffix=".toml", delete=False, mode="w") as temp_file:
             temp_file.write('[patient]\nname = "Test Patient"')
             temp_path = Path(temp_file.name)
 
         try:
-            with patch.object(patient.Patient, 'from_toml') as mock_from_toml:
+            with patch.object(patient.Patient, "from_toml") as mock_from_toml:
                 mock_patient = MagicMock()
                 mock_from_toml.return_value = mock_patient
 
@@ -35,8 +36,8 @@ class TestImportPatientDataFocused:
 
     def test_import_toml_parsing_error(self) -> None:
         """Test TOML import with malformed content."""
-        with tempfile.NamedTemporaryFile(suffix='.toml', delete=False, mode='w') as temp_file:
-            temp_file.write('invalid toml content [[[')
+        with tempfile.NamedTemporaryFile(suffix=".toml", delete=False, mode="w") as temp_file:
+            temp_file.write("invalid toml content [[[")
             temp_path = Path(temp_file.name)
 
         try:
@@ -57,8 +58,8 @@ class TestImportPatientDataFocused:
 
     def test_import_unsupported_extension(self) -> None:
         """Test import with unsupported file extension."""
-        with tempfile.NamedTemporaryFile(suffix='.txt', delete=False, mode='w') as temp_file:
-            temp_file.write('some content')
+        with tempfile.NamedTemporaryFile(suffix=".txt", delete=False, mode="w") as temp_file:
+            temp_file.write("some content")
             temp_path = Path(temp_file.name)
 
         try:
@@ -145,7 +146,7 @@ class TestSaveFileActualFunctionality:
 
     def test_save_file_save_with_patient_data(self) -> None:
         """Test SaveFile save with patient data."""
-        with tempfile.NamedTemporaryFile(suffix='.zip', delete=False) as temp_file:
+        with tempfile.NamedTemporaryFile(suffix=".zip", delete=False) as temp_file:
             temp_path = Path(temp_file.name)
 
         temp_path.unlink()  # Remove the file so SaveFile can create it
@@ -161,7 +162,7 @@ class TestSaveFileActualFunctionality:
 
             save_file.patient_data = mock_patient
 
-            with patch('cadicalc.__version__', '1.0.0'):
+            with patch("cadicalc.__version__", "1.0.0"):
                 result = save_file.save()
 
             assert result is None  # Success case
@@ -172,7 +173,7 @@ class TestSaveFileActualFunctionality:
 
     def test_save_file_load_corrupted_zip(self) -> None:
         """Test SaveFile load with corrupted ZIP file."""
-        with tempfile.NamedTemporaryFile(suffix='.zip', delete=False) as temp_file:
+        with tempfile.NamedTemporaryFile(suffix=".zip", delete=False) as temp_file:
             temp_path = Path(temp_file.name)
             # Write invalid ZIP content
             temp_file.write(b"This is not a valid ZIP file")
