@@ -115,7 +115,7 @@ Gui.ContentRect {
                     Text {
                         id: paramCountText
                         anchors.centerIn: parent
-                        text: selectedParameters.length + " params"
+                        text: selectedParameters.length + " " + translate.tr("k_params")
                         color: "white"
                         font.pixelSize: Style.fontSizeSmall
                         font.bold: true
@@ -194,7 +194,12 @@ Gui.ContentRect {
                 anchors.fill: parent
                 anchors.margins: selectedParameters.length > 0 ? 8 : 0
                 
-                property var graphParameters: selectedParameters
+                // Properly pass parameters to child components
+                onLoaded: {
+                    if (item && item.hasOwnProperty("graphParameters")) {
+                        item.graphParameters = selectedParameters;
+                    }
+                }
                 
                 sourceComponent: {
                     if (selectedParameters.length === 0) return null;
@@ -205,6 +210,16 @@ Gui.ContentRect {
                         case "Gauge": return responsiveGaugeCanvas;
                         case "TrafficLight": return responsiveTrafficLightCanvas;
                         default: return null;
+                    }
+                }
+                
+                // Update parameters when selection changes
+                Connections {
+                    target: graphSelector
+                    function onParametersChanged(newParameters) {
+                        if (graphLoader.item && graphLoader.item.hasOwnProperty("graphParameters")) {
+                            graphLoader.item.graphParameters = newParameters;
+                        }
                     }
                 }
             }

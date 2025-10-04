@@ -48,7 +48,7 @@ Topbar 1.0 topbar.qml
 TrafficLight 1.0 TrafficLight.qml
 TText 1.0 TText.qml
 Tuple 1.0 Tuple.qml
-Report 1.0 Report.qml
+Report 1.0 Report2.qml
 ScoreManager 1.0 ScoreManager.qml
 
 # Report Components

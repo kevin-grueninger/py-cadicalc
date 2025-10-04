@@ -50,7 +50,9 @@ Rectangle {
 
                 TextArea {
                     id: textEditor
-                    placeholderText: "Enter your text content here...\n\nMarkdown formatting supported:\n**bold**, *italic*, _underline_, # Header, - List items"
+                    placeholderText: translate.tr("k_enter_text_content") + "\n\n" + 
+                                   translate.tr("k_markdown_formatting") + "\n" +
+                                   "**" + translate.tr("k_bold") + "**, *" + translate.tr("k_italic") + "*, _" + translate.tr("k_underline") + "_, # " + translate.tr("k_header") + ", - " + translate.tr("k_list_items")
                     wrapMode: TextArea.Wrap
                     selectByMouse: true
                     font.family: "Consolas, Monaco, monospace"

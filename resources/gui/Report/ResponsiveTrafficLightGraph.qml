@@ -10,9 +10,34 @@ ScrollView {
     
     property var graphParameters: []
     property int itemsPerRow: Math.max(1, Math.floor(width / 180))
-    property int optimalItemHeight: Math.max(100, Math.min(160, (height - 40) / Math.ceil(getParameterData(graphParameters || []).length / itemsPerRow)))
+    property int optimalItemHeight: Math.max(100, Math.min(160, (height - 40) / Math.ceil(parameterData.length / itemsPerRow)))
+    
+    // Store computed data to avoid recalculation
+    property var parameterData: {
+        if (!graphParameters || graphParameters.length === 0) return [];
+        
+        // Use the parent Report's getParameterData function
+        var reportComponent = findReportComponent();
+        if (reportComponent && reportComponent.getParameterData) {
+            return reportComponent.getParameterData(graphParameters);
+        }
+        
+        // Fallback implementation
+        return getParameterDataFallback(graphParameters);
+    }
+    
+    function findReportComponent() {
+        var component = parent;
+        while (component) {
+            if (component.objectName === "reportMain" || component.getParameterData) {
+                return component;
+            }
+            component = component.parent;
+        }
+        return null;
+    }
 
-    function getParameterData(parameters) {
+    function getParameterDataFallback(parameters) {
         if (!parameters || parameters.length === 0) return [];
         
         const data = [];
@@ -56,11 +81,7 @@ ScrollView {
             columnSpacing: Style.defaultPadding
 
             Repeater {
-                model: {
-                    var loader = responsiveTrafficGrid.parent.parent.parent;
-                    var params = loader.graphParameters || [];
-                    return getParameterData(params);
-                }
+                model: parameterData
                 
                 delegate: Rectangle {
                     Layout.fillWidth: true
@@ -80,6 +101,21 @@ ScrollView {
                         
                         // Responsive scaling
                         property real scaleFactor: Math.min(1.0, parent.width / 120)
+                        
+                        MouseArea {
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            
+                            ToolTip {
+                                visible: parent.containsMouse
+                                text: modelData ? 
+                                    (modelData.param + ": " + 
+                                     (modelData.currentValue ? modelData.currentValue.toFixed(2) : "N/A") + 
+                                     (modelData.unit ? " " + modelData.unit : "") +
+                                     (modelData.description ? "\n" + modelData.description : "")) : ""
+                                delay: 500
+                            }
+                        }
                     }
                 }
             }

@@ -91,7 +91,7 @@ def main():
 
     # Path to Report.qml
     # e.g., d:\masterarbeit_acribis\cadicalc\resources\gui\Report.qml
-    report_qml_file_path = script_dir / "resources" / "gui" / "Report.qml"
+    report_qml_file_path = script_dir / "resources" / "gui" / "Report2.qml"
 
     # Path to the main QML file for this test runner (dev_main.qml)
     # e.g., d:\masterarbeit_acribis\cadicalc\dev_main.qml
