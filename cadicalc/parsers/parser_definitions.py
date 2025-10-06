@@ -309,10 +309,32 @@ class Function:
 
 
 @dataclass
+class FunctionCall(HumanReadable):
+    """Represents a function call with a name and arguments."""
+
+    name: str
+    args: list["Expression | Number | Boolean | Identifier | FunctionCall"]
+
+    def __str__(self):
+        args_str = ", ".join(str(arg) for arg in self.args)
+        return f"{self.name}({args_str})"
+
+    def __repr__(self):
+        return f"FunctionCall(name={self.name!r}, args={self.args!r})"
+
+    def human_readable(self, translator: Callable[[str], str]) -> str:
+        args_str = ", ".join(
+            arg.human_readable(translator) if hasattr(arg, "human_readable") else str(arg)
+            for arg in self.args
+        )
+        return f"{translator(self.name)}({args_str})"
+
+
+@dataclass
 class Expression(HumanReadable):
-    a: "Expression | Number | Boolean | Identifier"
+    a: "Expression | Number | Boolean | Identifier | FunctionCall"
     op: Optional[Operator] = None
-    b: Optional["Expression | Number | Boolean | Identifier"] = None
+    b: Optional["Expression | Number | Boolean | Identifier | FunctionCall"] = None
 
     def __str__(self):
         if self.op is None:
@@ -344,7 +366,7 @@ class UnaryExpression(HumanReadable):
     """Unary expression with an operator and a single operand."""
 
     op: Operator
-    operand: "Expression | Number | Boolean | Identifier"
+    operand: "Expression | Number | Boolean | Identifier | FunctionCall"
 
     def __str__(self):
         return f"{self.op} {self.operand}"
@@ -619,6 +641,12 @@ def get_required_parameters(expr: Expression):
             _collect_identifiers(e.a)
             if e.b is not None:
                 _collect_identifiers(e.b)
+        elif isinstance(e, FunctionCall):
+            # Collect parameters from function arguments
+            for arg in e.args:
+                _collect_identifiers(arg)
+        elif isinstance(e, UnaryExpression):
+            _collect_identifiers(e.operand)
 
     _collect_identifiers(expr)
     return params
@@ -761,23 +789,26 @@ def _handle_binary_operation(
 
 def _has_unresolvable_identifiers(
     # TODO: fix to prevent kwargs key collision with __value
-    __value: Number | Boolean | Identifier | Expression,
+    __value: Number | Boolean | Identifier | Expression | FunctionCall,
     **kwargs: Number | Boolean | Identifier | Expression,
 ) -> bool:
     if isinstance(__value, Identifier):
         return __value.ident not in kwargs
     if isinstance(__value, Expression):
         # Recursively check if the expression contains unresolvable identifiers
-        return _has_unresolvable_identifiers(__value.a) or (
-            __value.b is not None and _has_unresolvable_identifiers(__value.b)
+        return _has_unresolvable_identifiers(__value.a, **kwargs) or (
+            __value.b is not None and _has_unresolvable_identifiers(__value.b, **kwargs)
         )
+    if isinstance(__value, FunctionCall):
+        # Check if any argument contains unresolvable identifiers
+        return any(_has_unresolvable_identifiers(arg, **kwargs) for arg in __value.args)
     return False  # If there are unresolvable identifiers, return Boolean(False)
 
 
 def evaluate_expression(
-    expr: Expression | Number | Boolean | Identifier | ParseResults,
+    expr: Expression | Number | Boolean | Identifier | FunctionCall | ParseResults,
     **kwargs: Number | Boolean | Identifier | Expression,
-) -> Number | Boolean | Identifier | Expression:
+) -> Number | Boolean | Identifier | Expression | FunctionCall:
     """Recursively evaluate an expression, resolving identifiers and performing operations."""
     # Handle ParseResults from pyparsing - convert to proper Expression objects
     if hasattr(expr, "as_list"):  # This is a ParseResults object
@@ -785,7 +816,7 @@ def evaluate_expression(
         raise ValueError("Received a ParseResults object, which should not be passed directly.")
 
     # Defensive check for unexpected types
-    if not isinstance(expr, (Expression, Number, Boolean, Identifier, UnaryExpression)):
+    if not isinstance(expr, (Expression, Number, Boolean, Identifier, UnaryExpression, FunctionCall)):
         raise TypeError(f"Received unexpected type: {type(expr)} with value: {expr!r}")
 
     if isinstance(expr, (Number, Boolean)):
@@ -796,6 +827,13 @@ def evaluate_expression(
         if expr.ident in kwargs:
             return kwargs[expr.ident]
         return expr
+
+    # Handle function calls - evaluate arguments but don't execute the function here
+    # The function registry will be handled at a higher level
+    if isinstance(expr, FunctionCall):
+        # Evaluate all arguments
+        evaluated_args = [evaluate_expression(arg, **kwargs) for arg in expr.args]
+        return FunctionCall(name=expr.name, args=evaluated_args)
 
     # Handle unary expressions (like -0.085)
     if isinstance(expr, UnaryExpression):
