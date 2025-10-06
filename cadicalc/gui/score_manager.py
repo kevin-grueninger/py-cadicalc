@@ -294,13 +294,17 @@ class ScoreManagerBridge(Bridge, QObject):
 
     @Slot(str, result=list)
     def getScoreParameters(self, score_name: str) -> List[str]:
-        """Get required parameters for a specific score.
+        """Get required input parameters for a specific score.
+
+        This returns the actual input parameters that must be provided by the user,
+        not all rule identifiers. Input parameters are variables that are referenced
+        in the score rules but never defined (assigned) within the rules.
 
         Args:
             score_name: Name of the score
 
         Returns:
-            List of parameter names
+            List of input parameter names that must be provided
         """
         if not self._importer:
             return []
@@ -308,7 +312,8 @@ class ScoreManagerBridge(Bridge, QObject):
         try:
             score = self._importer.get_score(score_name)
             if score:
-                return [param[0] for param in score.required_parameters]
+                # Use the new method to get only the actual input parameters
+                return score.get_input_parameters()
             return []
         except Exception as e:
             logging.error(f"Failed to get parameters for score {score_name}: {e}")
@@ -328,16 +333,14 @@ class ScoreManagerBridge(Bridge, QObject):
             return "{}"
 
         try:
-            # Get the score metadata to find the actual input parameters
-            metadata = self._importer.get_score_metadata(score_name)
-            if not metadata or not metadata.parameters:
-                # Fallback to the old method if no parameters are extracted from comments
-                score = self._importer.get_score(score_name)
-                if not score:
-                    return "{}"
-                param_list = [param_name for param_name, param_type in score.required_parameters]
-            else:
-                param_list = metadata.parameters
+            # Get the score object
+            score = self._importer.get_score(score_name)
+            if not score:
+                return "{}"
+
+            # Get the actual input parameters (those that need to be provided by user)
+            # This uses the new get_input_parameters() method which finds unresolved variables
+            param_list = score.get_input_parameters()
 
             # Generate realistic default values only for actual input parameters
             defaults = {}

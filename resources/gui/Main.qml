@@ -60,8 +60,8 @@ ApplicationWindow {
                 id: buttonGrid
 
                 anchors.fill: parent
-                columns: parent.width > 400 ? 6 : 1
-                rows: parent.width > 400 ? 1 : 6
+                columns: parent.width > 400 ? 7 : 1
+                rows: parent.width > 400 ? 1 : 7
 
                 Button {
                     id: patientInfoButton
@@ -175,6 +175,22 @@ ApplicationWindow {
                     contentItem: TText {
                         anchors.centerIn: parent
                         key: "k_rules"
+                    }
+
+                }
+
+                Button {
+                    id: scoreCalculatorButton
+
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    onClicked: {
+                        mainLoader.source = "ScoreCalculator.qml";
+                    }
+
+                    contentItem: TText {
+                        anchors.centerIn: parent
+                        key: "k_score_calculator"
                     }
 
                 }

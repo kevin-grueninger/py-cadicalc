@@ -326,6 +326,31 @@ class Score:
         """Get the required parameters for the score."""
         return self._required_parameters or []
 
+    def get_input_parameters(self) -> list[str]:
+        """Get the actual input parameters (unresolved variables) for the score.
+        
+        These are parameters that are referenced in rules but never defined (assigned)
+        in the score rules. They must be provided by the user when evaluating the score.
+        
+        Returns:
+            List of parameter names that need to be provided as inputs
+        """
+        if not self._functions:
+            return []
+        
+        # Get all defined rule identifiers (left-hand side of rules)
+        defined_identifiers = set(self._functions.keys())
+        
+        # Get all parameters referenced in rules (right-hand side)
+        all_referenced_params = set()
+        for func in self._functions.values():
+            all_referenced_params.update(func.parameters)
+        
+        # Input parameters are those that are referenced but never defined
+        input_params = all_referenced_params - defined_identifiers
+
+        return sorted(input_params)
+
     def evaluate(self, context: dict[str, Any]) -> dict:
         """Evaluate the score with the given context."""
         # convert context values to Parser-compatible types
