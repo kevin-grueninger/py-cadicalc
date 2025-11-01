@@ -4,6 +4,7 @@
 import locale
 import logging
 import os
+import re
 from dataclasses import Field, dataclass, field
 from datetime import date, datetime
 from enum import Enum
@@ -117,10 +118,149 @@ class TomlSerializable:
         raise NotImplementedError
 
 
+def normalize_choice_token(value: str) -> str:
+    """Normalize free-form choice labels for robust comparisons."""
+    replacements = {
+        "ä": "ae",
+        "ö": "oe",
+        "ü": "ue",
+        "ß": "ss",
+    }
+
+    normalized = value.strip().lower()
+    for src, target in replacements.items():
+        normalized = normalized.replace(src, target)
+    normalized = re.sub(r"[^a-z0-9]+", "_", normalized)
+    return normalized.strip("_")
+
+
+def _normalize_bool_token(value: str) -> str:
+    """Normalize tokens used to express tri-state boolean values."""
+    return normalize_choice_token(value).replace("_", "")
+
+
+_BOOL_TRUE_KEYWORDS = frozenset(
+    _normalize_bool_token(token)
+    for token in ("true", "t", "yes", "y", "1", "ja", "j", "wahr", "oui", "si")
+)
+
+_BOOL_FALSE_KEYWORDS = frozenset(
+    _normalize_bool_token(token)
+    for token in ("false", "f", "no", "n", "0", "nein", "kein", "keine", "aus", "non")
+)
+
+_BOOL_NONE_KEYWORDS = frozenset(
+    _normalize_bool_token(token)
+    for token in (
+        "",
+        "unknown",
+        "none",
+        "null",
+        "na",
+        "n/a",
+        "n.a.",
+        "unbekannt",
+        "nicht bekannt",
+        "nicht angegeben",
+        "keine angabe",
+        "k.a.",
+        "ka",
+        "?",
+        "-",
+    )
+)
+
+_NONE_KEYWORDS = frozenset(
+    normalize_choice_token(token)
+    for token in (
+        "",
+        "unknown",
+        "none",
+        "null",
+        "na",
+        "n/a",
+        "n.a.",
+        "unbekannt",
+        "nicht bekannt",
+        "nicht angegeben",
+        "keine angabe",
+        "k.a.",
+        "ka",
+        "?",
+        "-",
+    )
+)
+
+_TRI_STATE_SERIALIZATION = {True: "yes", False: "no", None: "unknown"}
+
+
+def is_none_token(value: object) -> bool:
+    """Return True if value represents a textual "no data" token."""
+    candidate = _maybe_unwrap_scalar(value)
+    if candidate is None:
+        return True
+    if isinstance(candidate, str):
+        token = normalize_choice_token(candidate)
+        stripped = token.replace("_", "")
+        return token in _NONE_KEYWORDS or stripped in _BOOL_NONE_KEYWORDS
+    return False
+
+
+def _maybe_unwrap_scalar(value: object) -> object:
+    """Extract wrapped scalar values from tomlkit-like containers."""
+    if hasattr(value, "unwrap") and callable(value.unwrap):  # type: ignore[attr-defined]
+        return value.unwrap()  # type: ignore[attr-defined]
+    if hasattr(value, "value") and not isinstance(value, dict):  # type: ignore[attr-defined]
+        return value.value  # type: ignore[attr-defined]
+    return value
+
+
+def coerce_tri_state_bool(value: object) -> Optional[bool]:
+    """Convert free-form values into tri-state boolean semantics."""
+    candidate = _maybe_unwrap_scalar(value)
+    if candidate is not value:
+        return coerce_tri_state_bool(candidate)
+
+    if candidate is None:
+        return None
+    if isinstance(candidate, bool):
+        return candidate
+    if isinstance(candidate, (int, float)):
+        if candidate == 1:
+            return True
+        if candidate == 0:
+            return False
+        raise ValueError(
+            f"Cannot interpret numeric value {candidate!r} as tri-state boolean."
+        )
+    if isinstance(candidate, str):
+        token = _normalize_bool_token(candidate)
+        if token in _BOOL_TRUE_KEYWORDS:
+            return True
+        if token in _BOOL_FALSE_KEYWORDS:
+            return False
+        if token in _BOOL_NONE_KEYWORDS:
+            return None
+        raise ValueError(
+            f"Cannot interpret string value {candidate!r} as tri-state boolean."
+        )
+
+    raise ValueError(
+        f"Cannot interpret value of type {type(candidate).__name__} as tri-state boolean."
+    )
+
+
+def serialize_tri_state_bool(value: Optional[bool]) -> str:
+    """Serialize a tri-state boolean into the CSV-aligned vocabulary."""
+    if value in _TRI_STATE_SERIALIZATION:
+        return _TRI_STATE_SERIALIZATION[value]
+    raise ValueError(f"Unsupported tri-state boolean value: {value!r}")
+
+
 def is_toml_serializable(obj: object) -> bool:
     """Check if an object is toml serializable."""
     return isinstance(obj, TomlSerializable) or (
-        hasattr(obj, "as_toml") and callable(obj.as_toml)  # type: ignore
+        hasattr(obj, "as_toml") and callable(obj.as_toml)  # type: ignore[attr-defined]
     )
 
 
@@ -134,37 +274,45 @@ class Validator(Generic[T]):
 
 
 class RangeValidator(Generic[B], Validator[B]):
-    """Validates data within a range."""
-
-    def __init__(self, min_value: B, max_value: B, only_warning: bool = False):
+    """Validate numeric data within an inclusive range."""
+    def __init__(
+        self,
+        min_value: B | None,
+        max_value: B | None,
+        only_warning: bool = False,
+    ) -> None:
         self.min_value = min_value
         self.max_value = max_value
         self.only_warning = only_warning
 
-    def validate(self, value: B) -> ValueError | None:
-        """Validate the data."""
-        if not self.min_value <= value <= self.max_value:
-            logging.warning("Value %s not in range %s - %s", value, self.min_value, self.max_value)
-            if not self.only_warning:
-                raise ValueError(f"Value {value} not in range {self.min_value} - {self.max_value}")
-
-
-def range_validated_field(min_value: B, max_value: B, only_warning: bool = False) -> Field:
-    """Return a field with a range validator."""
-    return field(  # pylint: disable=invalid-field-call # but ... i want this as a helper function
-        metadata={"validator": (RangeValidator[B](min_value, max_value, only_warning))},  # type: ignore
-    )
+    def validate(self, value: B) -> None | ValueError:
+        """Return ValueError if the provided value lies outside the range."""
+        if self.min_value is not None and value < self.min_value:
+            message = f"{value} < {self.min_value}"
+            return None if self.only_warning else ValueError(message)
+        if self.max_value is not None and value > self.max_value:
+            message = f"{value} > {self.max_value}"
+            return None if self.only_warning else ValueError(message)
+        return None
 
 
 def validated_field(validator: Validator[T]) -> Field:
-    """Return a field with a custom validator."""
-    return field(default=None, metadata={"validator": validator})  # type: ignore # pylint: disable=invalid-field-call # but ... i want this as a helper function
+    """Attach a validator instance via dataclass field metadata."""
+    return field(default=None, metadata={"validator": validator})  # type: ignore[return-value]
+
+
+def range_validated_field(
+    min_value: B | None,
+    max_value: B | None,
+    only_warning: bool = False,
+) -> Field:
+    """Return a dataclass field configured with a range validator."""
+    return validated_field(RangeValidator(min_value, max_value, only_warning))
 
 
 def dataclass_field_name(obj, _field: str) -> str:  # noqa: ANN001
     """Return the name of the field in the dataclass."""
     return repr(obj.__dataclass_fields__[_field].type)
-
 
 def dataclass_field_type_generic(obj, _field: str):  # noqa: ANN001, ANN201
     """Return the type of the field in the dataclass generics."""

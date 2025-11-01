@@ -336,7 +336,10 @@ class TestPropertyBasedDictToData:
                 assert result == str(value_obj["value"])
 
         elif qt_type in ("bool", "Boolean"):
-            assert result is bool(value_obj["value"])
+            if value_obj["value"] is None:
+                assert result is None
+            else:
+                assert result is bool(value_obj["value"])
 
         elif qt_type == "date":
             if value_obj["value"] is None:

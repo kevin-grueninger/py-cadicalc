@@ -294,17 +294,16 @@ class ScoreManagerBridge(Bridge, QObject):
 
     @Slot(str, result=list)
     def getScoreParameters(self, score_name: str) -> List[str]:
-        """Get required input parameters for a specific score.
+        """Get rule identifiers calculated for a specific score.
 
-        This returns the actual input parameters that must be provided by the user,
-        not all rule identifiers. Input parameters are variables that are referenced
-        in the score rules but never defined (assigned) within the rules.
+        The GUI expects the computed rule names (left-hand side identifiers) so
+        it can display which intermediate values a score provides.
 
         Args:
             score_name: Name of the score
 
         Returns:
-            List of input parameter names that must be provided
+            List of rule identifiers defined in the score
         """
         if not self._importer:
             return []
@@ -312,8 +311,7 @@ class ScoreManagerBridge(Bridge, QObject):
         try:
             score = self._importer.get_score(score_name)
             if score:
-                # Use the new method to get only the actual input parameters
-                return score.get_input_parameters()
+                return [param_name for param_name, _ in score.required_parameters]
             return []
         except Exception as e:
             logging.error(f"Failed to get parameters for score {score_name}: {e}")
@@ -333,60 +331,23 @@ class ScoreManagerBridge(Bridge, QObject):
             return "{}"
 
         try:
-            # Get the score object
             score = self._importer.get_score(score_name)
             if not score:
                 return "{}"
 
-            # Get the actual input parameters (those that need to be provided by user)
-            # This uses the new get_input_parameters() method which finds unresolved variables
-            param_list = score.get_input_parameters()
-
-            # Generate realistic default values only for actual input parameters
-            defaults = {}
-            for param_name in param_list:
-                if param_name == "age":
-                    defaults[param_name] = 65
-                elif param_name in ["sex", "male"]:
-                    defaults[param_name] = 1
-                elif param_name in ["systolic_bp", "systolic_blood_pressure"]:
-                    defaults[param_name] = 140
-                elif param_name == "hemoglobin":
-                    defaults[param_name] = 12
-                elif param_name == "creatinine":
-                    defaults[param_name] = 1.2
-                elif param_name == "egfr":
-                    defaults[param_name] = 60
-                elif param_name == "hdl_cholesterol":
-                    defaults[param_name] = 1.2
-                elif param_name == "total_cholesterol":
-                    defaults[param_name] = 5.0
-                elif param_name == "cholesterol_total":
-                    defaults[param_name] = 5.0
-                elif param_name == "bmi":
-                    defaults[param_name] = 25
-                elif param_name == "hs_crp":
-                    defaults[param_name] = 3.0
-                elif param_name == "ln_troponin_t":
-                    defaults[param_name] = 2.0
-                elif param_name == "ln_gdf_15":
-                    defaults[param_name] = 8.0
-                elif param_name == "hf_duration":
-                    defaults[param_name] = 12
-                elif param_name == "nyha_stage":
-                    defaults[param_name] = 2
-                elif param_name == "geographic_region":
-                    defaults[param_name] = 0
-                elif (
-                    param_name.startswith("previous_")
-                    or param_name.startswith("history_")
-                    or param_name.endswith("_treatment")
-                ):
-                    # Boolean parameters: previous conditions, treatments, etc.
-                    defaults[param_name] = 0
-                else:
-                    # Default value for unknown parameters
-                    defaults[param_name] = 0
+            metadata = self._importer.get_score_metadata(score_name)
+            if metadata and metadata.parameters:
+                param_names = list(dict.fromkeys(metadata.parameters))
+                for param in score.get_input_parameters():
+                    if param not in param_names:
+                        param_names.append(param)
+                defaults = {
+                    param_name: self._get_default_value_for_parameter(param_name)
+                    for param_name in param_names
+                }
+            else:
+                param_names = [param_name for param_name, _ in score.required_parameters]
+                defaults = {param_name: 0 for param_name in param_names}
 
             import json
 
@@ -399,6 +360,41 @@ class ScoreManagerBridge(Bridge, QObject):
     def getSelectedScoreDefaults(self) -> dict:
         """Get the selected score parameter defaults as a Python dict."""
         return self._selected_score_defaults
+
+    def _get_default_value_for_parameter(self, param_name: str) -> float | int:
+        """Provide a realistic default value for well-known score inputs."""
+        canonical_defaults: dict[str, float | int] = {
+            "age": 65,
+            "sex": 1,
+            "male": 1,
+            "systolic_bp": 140,
+            "systolic_blood_pressure": 140,
+            "hemoglobin": 12,
+            "creatinine": 1.2,
+            "egfr": 60,
+            "hdl_cholesterol": 1.2,
+            "total_cholesterol": 5.0,
+            "cholesterol_total": 5.0,
+            "bmi": 25,
+            "hs_crp": 3.0,
+            "ln_troponin_t": 2.0,
+            "ln_gdf_15": 8.0,
+            "hf_duration": 12,
+            "nyha_stage": 2,
+            "geographic_region": 0,
+        }
+
+        if param_name in canonical_defaults:
+            return canonical_defaults[param_name]
+
+        if param_name.startswith("previous_"):
+            return 0
+        if param_name.startswith("history_"):
+            return 0
+        if param_name.endswith("_treatment"):
+            return 0
+
+        return 0
 
     @Slot(str)
     def refreshParameterDefaults(self, score_name: str) -> None:
