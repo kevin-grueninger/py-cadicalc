@@ -91,7 +91,7 @@ def chads_vasc(params: dict) -> Score:
         congestive heart failure? (1 point)
         hypertension? (1 point)
         age >= 75? (2 point)
-        diabetis mellitus? (1 point)
+        diabetes mellitus? (1 point)
         stroke, transient ischemic attack (tia) or thromboemolism history? (2 points)
         vascular disease? (1 point)
         age 65-74? (1 point)
@@ -120,7 +120,7 @@ def chads_vasc(params: dict) -> Score:
     if params["age"] >= 75:
         score += 1
     # diabetes? (1 point)
-    if params["diabetis_mellitus"]:
+    if params["diabetes_mellitus"]:
         score += 1
     # stroke? (2 points)
     if params["stroke"]:
@@ -191,14 +191,15 @@ def _bcn_beta() -> dict:
 def _preprocess_bcn_parameters(params: dict) -> dict:
     """Preprocess BCN Bio parameters according to V2 requirements.
     
-    Applies transformations:
+    Applies transformations and renames keys to match CSV column names:
     - NYHA: converts I/II -> 0, III/IV -> 1
     - LVEF: converts to binary (>=45% -> 1, <45% -> 0)
     - Furosemide: converts dose to 3 binary categories
     - NT-proBNP: log transformation
     - hs-cTnT: log transformation and squared log
     - ST2: divide by 10 and squared
-    - HF duration: log transformation
+    - HF duration: already log-transformed, rename to match CSV
+    - Diabetes: rename to match CSV
     """
     processed = params.copy()
     
@@ -229,7 +230,17 @@ def _preprocess_bcn_parameters(params: dict) -> dict:
         processed["st2 div 10"] = st2_div_10
         processed["sqr st2 div 10"] = st2_div_10 ** 2
     
-    # HF duration log transformation (already done in _bcn_bio_params)
+    # HF duration: rename to match CSV (already log-transformed in _bcn_bio_params)
+    if "hf duration" in processed:
+        processed["log hf duration"] = processed["hf duration"]
+    
+    # Diabetes: rename to match CSV
+    if "diabetes" in processed:
+        processed["diabetes mellitus"] = processed["diabetes"]
+    
+    # sglt2i: add default value if missing (not in original R code, but in CSV)
+    if "sglt2i" not in processed:
+        processed["sglt2i"] = 0  # Default to not on SGLT2 inhibitor
     
     return processed
 
@@ -245,6 +256,10 @@ def _rename_keys(bcn_beta: dict) -> dict:
         ("betablocker", "beta blocker treatment"),
         ("hospitalization prev year", "no. hospitalizations"),
         ("acei/arb", "acei_arb"),
+        # These are not renamed - they're kept as-is to match preprocessed param names
+        # ("log hf duration", "hf duration"),  # Already transformed, keep original name
+        # ("diabetes mellitus", "diabetes"),  # Keep simple name
+        # sglt2i stays as-is
     ]
     for old, new in mapping:
         if old in bcn_beta and new is not None:
@@ -309,35 +324,53 @@ def _bcn_bio_params(params: dict) -> Optional[dict]:
             logging.debug("Replacing missing value for `%s` with median", k)
             params[k] = _bcn_median(k)
 
-    # clamp all values to acceptable ranges
+    # clamp all values to acceptable ranges (only for parameters that exist)
     for k in _bcn_bio_parameter_limits:
-        params[k] = _bcn_clamp_range(params[k], k)
+        if k in params and params[k] is not None:
+            params[k] = _bcn_clamp_range(params[k], k)
 
     # convert the 'hf duration' to log(hf duration)
-    params["hf duration"] = math.log(params["hf duration"])
+    if "hf duration" in params and params["hf duration"] is not None:
+        params["hf duration"] = math.log(params["hf duration"])
 
     return params
 
 
-def bcn_bio(parameters: dict, model: Literal[1, 2, 3, 4, 5, 6, 7, 8]) -> Score:
+def bcn_bio(
+    parameters: dict, 
+    model: Literal[1, 2, 3, 4, 5, 6, 7, 8],
+    target_year: Literal[1, 2, 3] = 1
+) -> Score:
     """Calculate the BCN-BIO score Version 2 (2018).
 
     Reference V2: https://doi.org/10.1002/ejhf.949
     Reference V1: https://doi.org/10.1371/journal.pone.0085466
 
-    Calculates 1-year mortality risk for heart failure patients.
+    Calculates mortality risk for heart failure patients.
 
     Mortality probability formula:
-        mortality_risk = 1 - gamma^exp(vector_sum - intercept)
+        mortality_risk = 1 - surv_estimate^exp(vector_multiplications - sum_product)
 
     Where:
-        gamma = baseline survival probability (from coefficients)
-        vector_sum = sum of (parameter * coefficient) for all parameters
-        intercept = model-specific constant
+        surv_estimate = baseline survival probability for target year
+            - 1-year: 0.94255165
+            - 2-year: 0.873441862  
+            - 3-year: 0.797519459
+        sum_product = intercept from coefficients (model-specific)
+        vector_multiplications = sum of (parameter * coefficient) for all parameters
 
     Args:
         parameters: Patient parameters dictionary
         model: Model number (1-8) based on available biomarkers
+            - Model 1: Clinical only
+            - Model 2: Clinical + NT-proBNP
+            - Model 3: Clinical + hs-cTnT
+            - Model 4: Clinical + ST2
+            - Model 5: Clinical + NT-proBNP + ST2
+            - Model 6: Clinical + NT-proBNP + hs-cTnT
+            - Model 7: Clinical + hs-cTnT + ST2
+            - Model 8: Clinical + all biomarkers
+        target_year: Target timeframe for mortality prediction (1, 2, or 3 years)
 
     Returns:
         Score with mortality risk as percentage
@@ -349,9 +382,20 @@ def bcn_bio(parameters: dict, model: Literal[1, 2, 3, 4, 5, 6, 7, 8]) -> Score:
     # Preprocess parameters (NYHA conversion, LVEF binary, log transforms, etc.)
     params = _preprocess_bcn_parameters(params)
 
+    # Get model-specific beta coefficients
     beta_coeffs = _bcn_beta()[model - 1]
-    intercept = beta_coeffs["intercept"]
-    gamma = beta_coeffs["gamma"]
+    sum_product = beta_coeffs["intercept"]  # This is the intercept/sum_product from R code
+    
+    # Set surv_estimate based on target year (from R implementation)
+    # These are time-specific, not model-specific
+    if target_year == 1:
+        surv_estimate = 0.94255165
+    elif target_year == 2:
+        surv_estimate = 0.873441862
+    elif target_year == 3:
+        surv_estimate = 0.797519459
+    else:
+        raise ValueError(f"Invalid target_year: {target_year}. Must be 1, 2, or 3.")
 
     # Rename keys to match parameter names
     beta_coeffs = _rename_keys(beta_coeffs)
@@ -359,22 +403,24 @@ def bcn_bio(parameters: dict, model: Literal[1, 2, 3, 4, 5, 6, 7, 8]) -> Score:
     # Select only the coefficients used in this model (non-zero coefficients)
     beta_coeffs = _select_bio_parameters(beta_coeffs, model)
 
-    # Calculate vector sum: sum(parameter * coefficient)
+    # Calculate vector_multiplications: sum(parameter * coefficient)
+    # This matches the R code's vector_product() approach
     # Only multiply for keys that exist in both dicts
-    vector_sum = sum(
+    vector_multiplications = sum(
         beta_coeffs[k] * params[k]
         for k in beta_coeffs
         if k in params and params[k] is not None
     )
 
-    # Calculate 1-year mortality risk
-    # Formula: mortality_risk = 1 - gamma^exp(vector_sum - intercept)
-    exponent = math.exp(vector_sum - intercept)
-    mortality_risk = 1 - (gamma ** exponent)
+    # Calculate mortality risk using exact formula from R implementation
+    # Formula: mortality_score = 1 - surv_estimate^exp(vector_multiplications - sum_product)
+    exponent = math.exp(vector_multiplications - sum_product)
+    mortality_risk = 1 - (surv_estimate ** exponent)
 
     # Convert to percentage and grade
     mortality_percent = mortality_risk * 100
 
+    # Risk stratification thresholds (as per BCN Bio documentation)
     if mortality_percent < 10:
         grade = Score.Grade.LOW
     elif mortality_percent < 25:

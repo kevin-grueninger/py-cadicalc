@@ -5,7 +5,7 @@ region = "Western Europe"
 ethnicity = "European"
 smoking_status = "Former"
 arterial_hypertension = false
-diabetis_mellitus = false
+diabetes_mellitus = false
 alcohol_consumption = false
 time_since_first_event = 0
 coronary_heart_disease = false
@@ -14,7 +14,7 @@ lvef = 10
 atrial_fibrillation = false
 pavk = false
 stroke = false
-tia = 2024-10-02
+tia = true
 cerebral_hemorrhage = false
 aortic_plaques = false
 abdominal_aortic_aneurysm = false
@@ -60,8 +60,8 @@ treatment_in_hospital = true
 nyha_stage = 1
 
 [embolic_vascular_occlusion]
-peripheral = ""
-cerebro_vascular = ""
+peripheral = false
+cerebro_vascular = false
 
 [antiplatelet_therapy]
 aspirin_plus_dual_antiplatelet = ""

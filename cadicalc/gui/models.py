@@ -144,6 +144,7 @@ class PatientDataModel(Bridge, QAbstractListModel):
         self.set_props()
         self.endResetModel()
         self.patientLoaded.emit()
+        self.dataChanged.emit()
 
     @Slot(str, result=str)  # type: ignore
     def get_field(self, field: str) -> str:

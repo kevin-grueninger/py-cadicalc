@@ -1,10 +1,12 @@
 import copy
 from datetime import date
+from typing import Any
 
 import pytest
 import tomlkit
 
 from cadicalc.country import Region
+from cadicalc.file import toml_to_builtin
 from cadicalc.patient import (
     AntiplateletTherapy,
     BloodPressure,
@@ -20,6 +22,76 @@ from cadicalc.patient import (
 )
 from cadicalc.patient.medical_data.demographics import Date
 from cadicalc.util import Drug
+
+
+def _build_sample_parameters() -> Parameters:
+    return Parameters(
+        dob=Dob(Date(1990, 1, 1)),
+        sex=Sex.Male,
+        region=Region.Europe,
+        height=Height(180),
+        weight=Weight(75),
+        bmi=23,
+        ethnicity=Ethnicity.Asian,
+        smoking_status=SmokingStatus.Never,
+        arterial_hypertension=None,
+        blood_pressure=BloodPressure(120, 80),
+        diabetes_mellitus=None,
+        alcohol_consumption=None,
+        time_since_first_event=12,
+        coronary_heart_disease=None,
+        myokardial_infarction=None,
+        heart_insufficiency=None,
+        lvef=55,
+        atrial_fibrillation=None,
+        pavk=None,
+        embolic_vascular_occlusion=None,
+        stroke=None,
+        tia=None,
+        cerebral_hemorrhage=None,
+        aortic_plaques=None,
+        abdominal_aortic_aneurysm=None,
+        pulmonary_embolism=None,
+        previous_bleeding=None,
+        chronic_kidney_insufficiency=None,
+        chronic_lung_disease=None,
+        chronic_liver_disease=None,
+        cardiac_device_implantation=None,
+        antiplatelet_therapy=AntiplateletTherapy("", "", "", ""),
+        ace_inhibitor=Drug(None, None, None),
+        angiotensin_receptor_blocker=Drug(None, None, None),
+        mineralocorticoid_receptor_antagonist=Drug(None, None, None),
+        sacubitril_valsartan=Drug(None, None, None),
+        sglt_inhibitor=Drug(None, None, None),
+        beta_blocker=Drug(None, None, None),
+        diuretics=Diuretics(
+            False, Drug(None, None, None), Drug(None, None, None), Drug(None, None, None)
+        ),
+        calcium_channel_blocker=Drug(None, None, None),
+        statins=None,
+        ezetimibe=0,
+        pcsk9_inhibitor=Drug(None, None, None),
+        sodium=140,
+        creatinine=90,
+        egfr=90,
+        cystatin_c=1,
+        gdf_15=1000,
+        total_bilirubin=1,
+        alt=30,
+        ast=30,
+        troponin_t_hs_ctnt=10,
+        nt_probnp=100,
+        st2=30,
+        hs_crp=1,
+        cholesterol=Cholesterol(0, 0, 0),
+        hemoglobin=15,
+    )
+
+
+def _parameters_as_builtin_dict(parameters: Parameters) -> dict[str, Any]:
+    converted = toml_to_builtin(parameters.as_toml())
+    assert isinstance(converted, dict)
+    return dict(converted)
 
 
 BASE_TOML_DATA = {
@@ -191,7 +263,7 @@ def test_parameters_from_toml_valid():
     assert parameters.smoking_status == SmokingStatus.Never
     assert parameters.arterial_hypertension is None
     assert parameters.blood_pressure == BloodPressure(120, 80)
-    assert parameters.diabetis_mellitus is None
+    assert parameters.diabetes_mellitus is None
     assert parameters.alcohol_consumption is None
     assert parameters.time_since_first_event == 12
     assert parameters.coronary_heart_disease is None
@@ -271,7 +343,7 @@ def test_parameters_from_toml_invalid():
         "smoking_status": "InvalidSmokingStatus",
         "arterial_hypertension": "Invalid",
         "blood_pressure": "invalid-bp",
-        "diabetis_mellitus": "Invalid",
+        "diabetes_mellitus": "Invalid",
         "alcohol_consumption": "Invalid",
         "time_since_first_event": "invalid-time",
         "coronary_heart_disease": "Invalid",

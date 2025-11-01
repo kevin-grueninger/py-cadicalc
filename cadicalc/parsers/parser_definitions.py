@@ -1,9 +1,12 @@
 import logging
 from dataclasses import dataclass
-from typing import Any, Callable, Generic, Optional, TypeVar
+from typing import TYPE_CHECKING, Any, Callable, Generic, Optional, TypeVar
 
 from pyparsing import ParseResults
 from typing_extensions import Literal
+
+if TYPE_CHECKING:
+    from .function_registry import FunctionRegistry
 
 # Constants for SI prefixes, units, time literals, and operators
 _si_prefixes = ["n", "µ", "u", "m", "d", "a", "h", "k", "M", "G", "T", "E", "Y"]
@@ -321,6 +324,10 @@ class FunctionCall(HumanReadable):
 
     def __repr__(self):
         return f"FunctionCall(name={self.name!r}, args={self.args!r})"
+
+    def __format__(self, format_spec: str) -> str:
+        """Format the function call for string interpolation."""
+        return format(str(self), format_spec)
 
     def human_readable(self, translator: Callable[[str], str]) -> str:
         args_str = ", ".join(
@@ -661,8 +668,14 @@ def create_number_or_boolean(value, unit=None) -> Number | Boolean:
 def rule_to_function(rule: Rule) -> dict[str, Callable[..., float | bool] | list[str]]:
     logging.debug("Creating function for rule: %s", rule.ident.ident)
 
-    def validate(**kwargs) -> Number | Boolean | Identifier | Expression:
-        return evaluate_expression(rule.expr, **kwargs)
+    def validate(
+        **kwargs,
+    ) -> Number | Boolean | Identifier | Expression | FunctionCall | list[Number] | list[Boolean]:
+        # Import here to avoid circular import
+        from .function_registry import get_registry
+
+        registry = get_registry()
+        return evaluate_expression(rule.expr, registry=registry, **kwargs)
 
     required_params = get_required_parameters(rule.expr)
     return {
@@ -807,16 +820,28 @@ def _has_unresolvable_identifiers(
 
 def evaluate_expression(
     expr: Expression | Number | Boolean | Identifier | FunctionCall | ParseResults,
+    registry: Optional["FunctionRegistry"] = None,
     **kwargs: Number | Boolean | Identifier | Expression,
-) -> Number | Boolean | Identifier | Expression | FunctionCall:
-    """Recursively evaluate an expression, resolving identifiers and performing operations."""
+) -> Number | Boolean | Identifier | Expression | FunctionCall | list[Number] | list[Boolean]:
+    """Recursively evaluate an expression, resolving identifiers and performing operations.
+    
+    Args:
+        expr: The expression to evaluate
+        registry: Optional function registry for executing function calls
+        **kwargs: Variable bindings for identifier resolution
+    
+    Returns:
+        The evaluated result
+    """
     # Handle ParseResults from pyparsing - convert to proper Expression objects
     if hasattr(expr, "as_list"):  # This is a ParseResults object
         # TODO investigate when ParseResults are passed here
         raise ValueError("Received a ParseResults object, which should not be passed directly.")
 
     # Defensive check for unexpected types
-    if not isinstance(expr, (Expression, Number, Boolean, Identifier, UnaryExpression, FunctionCall)):
+    if not isinstance(
+        expr, (Expression, Number, Boolean, Identifier, UnaryExpression, FunctionCall)
+    ):
         raise TypeError(f"Received unexpected type: {type(expr)} with value: {expr!r}")
 
     if isinstance(expr, (Number, Boolean)):
@@ -828,16 +853,31 @@ def evaluate_expression(
             return kwargs[expr.ident]
         return expr
 
-    # Handle function calls - evaluate arguments but don't execute the function here
-    # The function registry will be handled at a higher level
+    # Handle function calls - execute through registry if available
     if isinstance(expr, FunctionCall):
-        # Evaluate all arguments
-        evaluated_args = [evaluate_expression(arg, **kwargs) for arg in expr.args]
-        return FunctionCall(name=expr.name, args=evaluated_args)
+        # Evaluate all arguments first
+        evaluated_args = [evaluate_expression(arg, registry=registry, **kwargs) for arg in expr.args]
+        func_call_with_evaluated_args = FunctionCall(name=expr.name, args=evaluated_args)
+        
+        # If registry is available, execute the function
+        if registry is not None:
+            try:
+                result = registry.execute(func_call_with_evaluated_args, **kwargs)
+                return result
+            except Exception as e:
+                logging.warning(
+                    "Failed to execute function %s: %s. Returning unevaluated.",
+                    expr.name,
+                    e
+                )
+                return func_call_with_evaluated_args
+        
+        # No registry available, return the function call with evaluated arguments
+        return func_call_with_evaluated_args
 
     # Handle unary expressions (like -0.085)
     if isinstance(expr, UnaryExpression):
-        operand = evaluate_expression(expr.operand, **kwargs)
+        operand = evaluate_expression(expr.operand, registry=registry, **kwargs)
         if expr.op == "-":
             # For negative numbers, return a negative Number
             if isinstance(operand, Number):
@@ -854,13 +894,13 @@ def evaluate_expression(
     # expr must be an Expression at this point
     if expr.op is None:  # If the expression has no operator, it is a single operand
         assert expr.b is None
-        return evaluate_expression(expr.a, **kwargs)
+        return evaluate_expression(expr.a, registry=registry, **kwargs)
 
     assert expr.b is not None
 
     # Always recursively evaluate both operands first
-    a = evaluate_expression(expr.a, **kwargs)
-    b = evaluate_expression(expr.b, **kwargs)
+    a = evaluate_expression(expr.a, registry=registry, **kwargs)
+    b = evaluate_expression(expr.b, registry=registry, **kwargs)
     op = expr.op  # Check if we have unresolvable identifiers (missing from kwargs)
 
     # This means the rule fails when required parameters are missing
