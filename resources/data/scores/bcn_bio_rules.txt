@@ -1,38 +1,37 @@
-# BCN-BIO Score Calculation Rules
+# BCN-BIO Score Calculation Rules - Version 2 (2018)
 # Barcelona Bio-Heart Failure Risk Calculator
-# Reference: https://doi.org/10.1371/journal.pone.0085466
+# Reference V2: https://doi.org/10.1002/ejhf.949
+# Reference V1: https://doi.org/10.1371/journal.pone.0085466
+# Implementation based on: dieterich-lab/HiGHmedUCCScores R package
 
-# Parameter validation rules - these work with current parser
-# Format: rule_name: condition_expression
+# ============================================================================
+# MORTALITY SCORE CALCULATION (Version 2)
+# ============================================================================
+# Formula: mortality_score = 1 - surv_estimate^exp(vector_multiplications - sum_product)
+#
+# Where:
+#   - surv_estimate depends on target year (1-year: 0.94255165, 2-year: 0.873441862, 3-year: 0.797519459)
+#   - sum_product is model-specific (from d_coefficientsV2 table)
+#   - vector_multiplications = sum of (parameter * coefficient) for all parameters
+#
+# Parameters need preprocessing:
+#   - NYHA: I/II → 0, III/IV → 1
+#   - LVEF: ≥45% → 1, <45% → 0  
+#   - NT-proBNP, hs-cTnT: use log() transformation
+#   - ST2: divide by 10, use both st2/10 and (st2/10)²
+#   - HF duration: use log() transformation
+#   - Missing values: impute with median or clamp to 1st/99th percentile
 
-# Age validation (must be between 35-88)
-age_valid: age >= 35 and age <= 88
-
-# LVEF validation (left ventricular ejection fraction, 10-71%)
-lvef_valid: lvef >= 10 and lvef <= 71
-
-# Sodium validation (130-147 mmol/L)
-sodium_valid: sodium >= 130 and sodium <= 147
-
-# eGFR validation (estimated glomerular filtration rate, 6.4-109.7)
-egfr_valid: egfr >= 6.4 and egfr <= 109.7
-
-# Hemoglobin validation (8.8-17.1 g/dL)
-hemoglobin_valid: hemoglobin >= 8.8 and hemoglobin <= 17.1
-
-# NYHA validation (1-4)
-nyha_valid: nyha >= 1 and nyha <= 4
-
-# Model selection rules - these work with current parser
-# BCN-BIO has 8 different models based on available biomarkers
-
-# Model 1: Clinical only (baseline)
+# ============================================================================
+# MODEL SELECTION RULES
+# ============================================================================
+# Model 1: Clinical only (baseline - all V2 parameters except biomarkers)
 model_1_applicable: true
 
 # Model 2: Clinical + NT-proBNP
 model_2_applicable: ntprobnp > 0
 
-# Model 3: Clinical + hs-cTnT
+# Model 3: Clinical + hs-cTnT  
 model_3_applicable: hs_ctnt > 0
 
 # Model 4: Clinical + ST2
@@ -47,58 +46,132 @@ model_6_applicable: ntprobnp > 0 and hs_ctnt > 0
 # Model 7: Clinical + hs-cTnT + ST2
 model_7_applicable: hs_ctnt > 0 and st2 > 0
 
-# Model 8: Clinical + NT-proBNP + hs-cTnT + ST2
+# Model 8: Clinical + all biomarkers (NT-proBNP + hs-cTnT + ST2)
 model_8_applicable: ntprobnp > 0 and hs_ctnt > 0 and st2 > 0
 
-# Parameter completeness rules
-mandatory_params_complete: age > 0 and female >= 0 and nyha >= 1
+# ============================================================================
+# PARAMETER VALIDATION (V2 includes additional V2-specific parameters)
+# ============================================================================
 
-# Simple comparison rules that current parser can handle
-age_too_low: age < 35
-age_too_high: age > 88
-lvef_too_low: lvef < 10
-lvef_too_high: lvef > 71
-sodium_too_low: sodium < 130
-sodium_too_high: sodium > 147
+# Core clinical parameters
+age_valid: age >= 35 and age <= 88
+lvef_valid: lvef >= 10 and lvef <= 71
+sodium_valid: sodium >= 130 and sodium <= 147
+egfr_valid: egfr >= 6.4 and egfr <= 110
+hemoglobin_valid: hemoglobin >= 8.8 and hemoglobin <= 17.1
+nyha_valid: nyha >= 1 and nyha <= 4
 
-# Risk category rules based on score value
-low_risk: score < 2.5
-moderate_risk: score >= 2.5 and score < 7.5
-high_risk: score >= 7.5
+# V2-specific parameters
+hf_duration_valid: hf_duration >= 0
+diabetes_valid: diabetes >= 0 and diabetes <= 1
+prev_admission_valid: prev_admission >= 0 and prev_admission <= 1
 
-# ARITHMETIC CALCULATIONS - leveraging full parser capabilities
-# Complex expressions with parentheses and chained operations
+# Medication parameters (binary 0/1)
+medication_valid: furosemide1 >= 0 and furosemide1 <= 1 and furosemide2 >= 0 and furosemide2 <= 1
+mra_valid: mra >= 0 and mra <= 1
+acei_arb_valid: acei_arb >= 0 and acei_arb <= 1
+beta_blocker_valid: beta_blocker >= 0 and beta_blocker <= 1
+statin_valid: statin >= 0 and statin <= 1
+arni_valid: arni >= 0 and arni <= 1
 
-# Clinical base score (age and LVEF components combined)
-clinical_base_score: (age * 0.05) + (lvef / 100) - 0.5
+# Device parameters (binary 0/1)
+icd_valid: icd >= 0 and icd <= 1
+crt_valid: crt >= 0 and crt <= 1
 
-# Biomarker composite score (all biomarkers in one expression)
-biomarker_composite: (ntprobnp / 1000) + (hs_ctnt / 100) + (st2 / 50)
+# Biomarker validation (positive values when present)
+ntprobnp_valid: ntprobnp > 0
+hs_ctnt_valid: hs_ctnt > 0
+st2_valid: st2 > 0
 
-# Kidney function and electrolyte score
-renal_electrolyte_score: (egfr / 50) - (sodium - 140) / 10
+# ============================================================================
+# PARAMETER COMPLETENESS CHECKS
+# ============================================================================
 
-# Hematological factor
-hemoglobin_factor: (hemoglobin - 12) / 5
+# Mandatory parameters for Model 1 (Clinical)
+model1_complete: age > 0 and female >= 0 and nyha >= 1 and lvef > 0 and sodium > 0 and egfr > 0 and hemoglobin > 0
 
-# Complex risk score combining multiple factors
-comprehensive_risk_score: clinical_base_score + biomarker_composite + renal_electrolyte_score + hemoglobin_factor
+# V2-specific mandatory parameters
+v2_params_complete: hf_duration >= 0 and diabetes >= 0 and prev_admission >= 0 and mra >= 0 and icd >= 0 and crt >= 0 and arni >= 0
 
-# Age-adjusted LVEF score with conditional logic using boolean arithmetic
-age_adjusted_lvef: lvef * (age < 65) + (lvef * 0.8) * (age >= 65)
+# Full clinical model completeness
+clinical_model_complete: model1_complete and v2_params_complete and acei_arb >= 0 and beta_blocker >= 0 and statin >= 0
 
-# Compound penalty for high-risk combinations
-compound_penalty: ((age > 75) + (lvef < 25) + (egfr < 30)) * 0.5
+# ============================================================================
+# PREPROCESSING CALCULATIONS
+# ============================================================================
 
-# Final calculated score with all components
-calculated_bcn_score: comprehensive_risk_score + compound_penalty
+# NYHA conversion (I/II = 0, III/IV = 1)
+nyha_binary: nyha >= 3
 
-# Drug therapy rules (boolean parameters)
-on_ace_inhibitor: acei_arb == true
-on_beta_blocker: beta_blocker == true
-on_statin: statin == true
-on_mra: mra == true
+# LVEF binary (≥45% = 1, <45% = 0)
+lvef_binary: lvef >= 45
 
-# Treatment combination rules
-optimal_medical_therapy: on_ace_inhibitor and on_beta_blocker and on_statin
-device_therapy: icd == true or crt == true
+# Furosemide dose categories (convert mg/day to binary indicators)
+# Note: These transformations are handled in Python (_preprocess_bcn_parameters)
+# because they require conditional logic not supported by the parser.
+# The CSV has 3 dose columns (dose_1, dose_2, dose_3) for different dose ranges:
+#   dose_1: 0-40 mg/day
+#   dose_2: 41-80 mg/day  
+#   dose_3: >80 mg/day
+
+# Biomarker transformations
+# Note: Log transformations and conditional logic are handled in Python
+# (_preprocess_bcn_parameters function in logic.py) because the parser
+# doesn't support conditional expressions or complex function calls.
+#
+# The following transformations are applied in Python:
+#   log_ntprobnp = log(ntprobnp) if ntprobnp > 0 else 0
+#   log_hsctnt = log(hs_ctnt) if hs_ctnt > 0 else 0
+#   sqr_log_hsctnt = log(hs_ctnt)^2 if hs_ctnt > 0 else 0
+#   st2_div_10 = st2/10 if st2 > 0 else 0
+#   sqr_st2_div_10 = (st2/10)^2 if st2 > 0 else 0
+#   log_hf_duration = log(hf_duration) if hf_duration > 0 else 0
+
+# ============================================================================
+# RISK STRATIFICATION  
+# ============================================================================
+
+# Risk categories based on mortality probability
+low_risk: score < 0.10
+moderate_risk: score >= 0.10 and score < 0.25
+high_risk: score >= 0.25 and score < 0.50
+very_high_risk: score >= 0.50
+
+# ============================================================================
+# TREATMENT OPTIMIZATION CHECKS
+# ============================================================================
+
+# Guideline-directed medical therapy
+on_ace_inhibitor: acei_arb >= 1
+on_beta_blocker: beta_blocker >= 1
+on_statin: statin >= 1
+on_mra: mra >= 1
+on_arni: arni >= 1
+
+# Optimal medical therapy (core triplet)
+optimal_medical_therapy: on_ace_inhibitor and on_beta_blocker and on_mra
+
+# Advanced therapy
+advanced_therapy: optimal_medical_therapy and on_arni
+
+# Device therapy
+has_icd: icd >= 1
+has_crt: crt >= 1
+device_therapy: has_icd or has_crt
+full_device_therapy: has_icd and has_crt
+
+# ============================================================================
+# CLINICAL DECISION SUPPORT RULES
+# ============================================================================
+
+# High-risk features requiring intensification
+high_risk_features: nyha >= 3 or lvef < 30 or egfr < 30 or prev_admission >= 1
+
+# Candidates for therapy escalation  
+needs_optimization: high_risk_features and not optimal_medical_therapy
+
+# Device therapy candidates (reduced EF + high risk)
+device_candidate: lvef < 35 and nyha >= 2 and not device_therapy
+
+# Advanced HF features
+advanced_hf: nyha == 4 or (nyha == 3 and hemoglobin < 10) or (egfr < 30 and sodium < 135)
