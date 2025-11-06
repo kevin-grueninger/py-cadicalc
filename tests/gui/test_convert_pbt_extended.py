@@ -3,6 +3,7 @@
 import re
 from datetime import date
 from enum import Enum
+from typing import Optional
 
 import pytest
 from hypothesis import assume, given
@@ -10,6 +11,7 @@ from hypothesis import strategies as st
 from hypothesis.strategies import composite
 
 from cadicalc.gui.convert import DictToData, dict_to_data
+from cadicalc.util import coerce_tri_state_bool
 from cadicalc.patient import (
     BloodPressure,
     Cholesterol,
@@ -123,6 +125,30 @@ class TestErrorCases:
             pytest.fail(f"Failed enum test: {e}")
 
 
+class TestTriStateBoolHandling:
+    """Regression tests for tri-state boolean conversions."""
+
+    @pytest.mark.parametrize(
+        "token,expected",
+        [
+            ("yes", True),
+            ("no", False),
+            ("unknown", None),
+            ("ja", True),
+            ("nein", False),
+            ("unbekannt", None),
+            ("", None),
+        ],
+    )
+    def test_dict_to_data_tri_state_strings(self, token: str, expected: Optional[bool]) -> None:
+        data = {"qt_type": "bool", "value": token}
+        assert dict_to_data(data) is expected
+
+    def test_dict_to_data_expected_type_bool_defaults_on_unknown(self) -> None:
+        data = {"qt_type": "bool", "value": "unknown"}
+        assert dict_to_data(data, expected_type=bool) is False
+
+
 @composite
 def deeply_nested_data(draw):
     """Generate deeply nested data structures that mix various types."""
@@ -221,14 +247,20 @@ class TestComplexNesting:
                 else:
                     assert result == str(value)
             elif qt_type in ("bool", "Boolean"):
-                # Special handling for boolean conversion
-                # The conversion logic treats empty strings as True (for GUI purposes)
-                # but other falsy values as False
                 if isinstance(value, str):
-                    if value.lower() in ("false", "f", "no", "n", "0"):
-                        assert result is False
-                    else:
-                        assert result is True
+                    try:
+                        expected_bool = coerce_tri_state_bool(value)
+                    except ValueError:
+                        lower_value = value.lower()
+                        if lower_value in ("false", "f", "no", "n", "0"):
+                            expected_bool = False
+                        elif lower_value in ("true", "t", "yes", "y", "1"):
+                            expected_bool = True
+                        else:
+                            expected_bool = None
+                    assert result is expected_bool
+                elif value is None:
+                    assert result is None
                 else:
                     assert result is bool(value)
             elif qt_type == "date" and isinstance(value, str):

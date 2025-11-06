@@ -35,7 +35,7 @@ Operator = Literal[
     "+", "-", "*", "/", "^", "%", "<", ">", "<=", ">=", "==", "and", "&", "or", "|", "not", "~"
 ]
 _binary_operators = ("+", "-", "*", "/", "^", "%")
-_prefix_unary_operators = ("-", "+", "!", "~")
+_prefix_unary_operators = ("-", "+", "!", "~", "not")
 _prefix_unary_operators_with_space = "not"
 
 # Type aliases

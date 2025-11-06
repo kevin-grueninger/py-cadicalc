@@ -1,3 +1,4 @@
+import copy
 from datetime import date
 
 import pytest
@@ -21,76 +22,152 @@ from cadicalc.patient.medical_data.demographics import Date
 from cadicalc.util import Drug
 
 
+BASE_TOML_DATA = {
+    "dob": date(1990, 1, 1),
+    "sex": "Male",
+    "region": "Europe",
+    "height": 180,
+    "weight": 75,
+    "bmi": 23,
+    "ethnicity": "Asian",
+    "smoking_status": "Never",
+    "arterial_hypertension": None,
+    "blood_pressure": {"systolic": 120, "diastolic": 80},
+    "diabetis_mellitus": None,
+    "alcohol_consumption": None,
+    "time_since_first_event": 12,
+    "coronary_heart_disease": None,
+    "myokardial_infarction": None,
+    "heart_insufficiency": None,
+    "lvef": 55,
+    "atrial_fibrillation": None,
+    "pavk": None,
+    "embolic_vascular_occlusion": None,
+    "stroke": None,
+    "tia": None,
+    "cerebral_hemorrhage": None,
+    "aortic_plaques": None,
+    "abdominal_aortic_aneurysm": None,
+    "pulmonary_embolism": None,
+    "previous_bleeding": None,
+    "chronic_kidney_insufficiency": None,
+    "chronic_lung_disease": None,
+    "chronic_liver_disease": None,
+    "cardiac_device_implantation": None,
+    "antiplatelet_therapy": {
+        "aspirin_plus_dual_antiplatelet": "",
+        "aspirin_plus_low_dose_doac": "",
+        "aspirin": "",
+        "marcumar_falithrom": "",
+    },
+    "ace_inhibitor": {"name": None, "dosage": None, "producer": None},
+    "angiotensin_receptor_blocker": {"name": None, "dosage": None, "producer": None},
+    "mineralocorticoid_receptor_antagonist": {"name": None, "dosage": None, "producer": None},
+    "sacubitril_valsartan": {"name": None, "dosage": None, "producer": None},
+    "sglt_inhibitor": {"name": None, "dosage": None, "producer": None},
+    "beta_blocker": {"name": None, "dosage": None, "producer": None},
+    "diuretics": {
+        "loop_diuretics": False,
+        "torasemide": {"name": None, "dosage": None, "producer": None},
+        "furosemide": {"name": None, "dosage": None, "producer": None},
+        "thiazide_diuretics": {"name": None, "dosage": None, "producer": None},
+    },
+    "calcium_channel_blocker": {"name": None, "dosage": None, "producer": None},
+    "statins": None,
+    "ezetimibe": 0,
+    "pcsk9_inhibitor": {"name": None, "dosage": None, "producer": None},
+    "sodium": 140,
+    "creatinine": 90,
+    "egfr": 90,
+    "cystatin_c": 1,
+    "gdf_15": 1000,
+    "total_bilirubin": 1,
+    "alt": 30,
+    "ast": 30,
+    "troponin_t_hs_ctnt": 10,
+    "nt_probnp": 100,
+    "st2": 30,
+    "hs_crp": 1,
+    "cholesterol": {"total": 0, "hdl": 0, "ldl": 0},
+    "hemoglobin": 15,
+}
+
+
+def _build_default_toml_data() -> dict:
+    return copy.deepcopy(BASE_TOML_DATA)
+
+
+def _build_default_parameters(**overrides) -> Parameters:
+    params = Parameters(
+        dob=Dob(Date(1990, 1, 1)),
+        sex=Sex.Male,
+        region=Region.Europe,
+        height=Height(180),
+        weight=Weight(75),
+        bmi=23,
+        ethnicity=Ethnicity.Asian,
+        smoking_status=SmokingStatus.Never,
+        arterial_hypertension=None,
+        blood_pressure=BloodPressure(120, 80),
+        diabetis_mellitus=None,
+        alcohol_consumption=None,
+        time_since_first_event=12,
+        coronary_heart_disease=None,
+        myokardial_infarction=None,
+        heart_insufficiency=None,
+        lvef=55,
+        atrial_fibrillation=None,
+        pavk=None,
+        embolic_vascular_occlusion=None,
+        stroke=None,
+        tia=None,
+        cerebral_hemorrhage=None,
+        aortic_plaques=None,
+        abdominal_aortic_aneurysm=None,
+        pulmonary_embolism=None,
+        previous_bleeding=None,
+        chronic_kidney_insufficiency=None,
+        chronic_lung_disease=None,
+        chronic_liver_disease=None,
+        cardiac_device_implantation=None,
+        antiplatelet_therapy=AntiplateletTherapy("", "", "", ""),
+        ace_inhibitor=Drug(None, None, None),
+        angiotensin_receptor_blocker=Drug(None, None, None),
+        mineralocorticoid_receptor_antagonist=Drug(None, None, None),
+        sacubitril_valsartan=Drug(None, None, None),
+        sglt_inhibitor=Drug(None, None, None),
+        beta_blocker=Drug(None, None, None),
+        diuretics=Diuretics(
+            False, Drug(None, None, None), Drug(None, None, None), Drug(None, None, None)
+        ),
+        calcium_channel_blocker=Drug(None, None, None),
+        statins=None,
+        ezetimibe=0,
+        pcsk9_inhibitor=Drug(None, None, None),
+        sodium=140,
+        creatinine=90,
+        egfr=90,
+        cystatin_c=1,
+        gdf_15=1000,
+        total_bilirubin=1,
+        alt=30,
+        ast=30,
+        troponin_t_hs_ctnt=10,
+        nt_probnp=100,
+        st2=30,
+        hs_crp=1,
+        cholesterol=Cholesterol(0, 0, 0),
+        hemoglobin=15,
+    )
+
+    for field_name, field_value in overrides.items():
+        setattr(params, field_name, field_value)
+
+    return params
+
+
 def test_parameters_from_toml_valid():
-    toml_data = {
-        "dob": date(1990, 1, 1),
-        "sex": "Male",
-        "region": "Europe",
-        "height": 180,
-        "weight": 75,
-        "bmi": 23,
-        "ethnicity": "Asian",
-        "smoking_status": "Never",
-        "arterial_hypertension": None,
-        "blood_pressure": {"systolic": 120, "diastolic": 80},
-        "diabetis_mellitus": None,
-        "alcohol_consumption": None,
-        "time_since_first_event": 12,
-        "coronary_heart_disease": None,
-        "myokardial_infarction": None,
-        "heart_insufficiency": None,
-        "lvef": 55,
-        "atrial_fibrillation": None,
-        "pavk": None,
-        "embolic_vascular_occlusion": None,
-        "stroke": None,
-        "tia": None,
-        "cerebral_hemorrhage": None,
-        "aortic_plaques": None,
-        "abdominal_aortic_aneurysm": None,
-        "pulmonary_embolism": None,
-        "previous_bleeding": None,
-        "chronic_kidney_insufficiency": None,
-        "chronic_lung_disease": None,
-        "chronic_liver_disease": None,
-        "cardiac_device_implantation": None,
-        "antiplatelet_therapy": {
-            "aspirin_plus_dual_antiplatelet": "",
-            "aspirin_plus_low_dose_doac": "",
-            "aspirin": "",
-            "marcumar_falithrom": "",
-        },
-        "ace_inhibitor": {"name": None, "dosage": None, "producer": None},
-        "angiotensin_receptor_blocker": {"name": None, "dosage": None, "producer": None},
-        "mineralocorticoid_receptor_antagonist": {"name": None, "dosage": None, "producer": None},
-        "sacubitril_valsartan": {"name": None, "dosage": None, "producer": None},
-        "sglt_inhibitor": {"name": None, "dosage": None, "producer": None},
-        "beta_blocker": {"name": None, "dosage": None, "producer": None},
-        "diuretics": {
-            "loop_diuretics": False,
-            "torasemide": {"name": None, "dosage": None, "producer": None},
-            "furosemide": {"name": None, "dosage": None, "producer": None},
-            "thiazide_diuretics": {"name": None, "dosage": None, "producer": None},
-        },
-        "calcium_channel_blocker": {"name": None, "dosage": None, "producer": None},
-        "statins": None,
-        "ezetimibe": 0,
-        "pcsk9_inhibitor": {"name": None, "dosage": None, "producer": None},
-        "sodium": 140,
-        "creatinine": 90,
-        "egfr": 90,
-        "cystatin_c": 1,
-        "gdf_15": 1000,
-        "total_bilirubin": 1,
-        "alt": 30,
-        "ast": 30,
-        "troponin_t_hs_ctnt": 10,
-        "nt_probnp": 100,
-        "st2": 30,
-        "hs_crp": 1,
-        "cholesterol": {"total": 0, "hdl": 0, "ldl": 0},
-        "hemoglobin": 15,
-    }
+    toml_data = _build_default_toml_data()
 
     parameters = Parameters.from_toml(toml_data)
 
@@ -165,6 +242,23 @@ def test_parameters_from_toml_valid():
     assert parameters.hemoglobin == 15
 
 
+def test_parameters_from_toml_tristate_tokens():
+    toml_data = _build_default_toml_data()
+    toml_data["arterial_hypertension"] = "ja"
+    toml_data["coronary_heart_disease"] = "nein"
+    toml_data["stroke"] = "unbekannt"
+    toml_data["pavk"] = "Ja"
+    toml_data["diabetis_mellitus"] = "Nein"
+
+    parameters = Parameters.from_toml(toml_data)
+
+    assert parameters.arterial_hypertension is True
+    assert parameters.coronary_heart_disease is False
+    assert parameters.stroke is None
+    assert parameters.pavk is True
+    assert parameters.diabetis_mellitus is False
+
+
 def test_parameters_from_toml_invalid():
     toml_data = {
         "dob": "invalid-date",
@@ -231,67 +325,7 @@ def test_parameters_from_toml_invalid():
 
 
 def test_parameters_as_toml():
-    parameters = Parameters(
-        dob=Dob(Date(1990, 1, 1)),
-        sex=Sex.Male,
-        region=Region.Europe,
-        height=Height(180),
-        weight=Weight(75),
-        bmi=23,
-        ethnicity=Ethnicity.Asian,
-        smoking_status=SmokingStatus.Never,
-        arterial_hypertension=None,
-        blood_pressure=BloodPressure(120, 80),
-        diabetis_mellitus=None,
-        alcohol_consumption=None,
-        time_since_first_event=12,
-        coronary_heart_disease=None,
-        myokardial_infarction=None,
-        heart_insufficiency=None,
-        lvef=55,
-        atrial_fibrillation=None,
-        pavk=None,
-        embolic_vascular_occlusion=None,
-        stroke=None,
-        tia=None,
-        cerebral_hemorrhage=None,
-        aortic_plaques=None,
-        abdominal_aortic_aneurysm=None,
-        pulmonary_embolism=None,
-        previous_bleeding=None,
-        chronic_kidney_insufficiency=None,
-        chronic_lung_disease=None,
-        chronic_liver_disease=None,
-        cardiac_device_implantation=None,
-        antiplatelet_therapy=AntiplateletTherapy("", "", "", ""),
-        ace_inhibitor=Drug(None, None, None),
-        angiotensin_receptor_blocker=Drug(None, None, None),
-        mineralocorticoid_receptor_antagonist=Drug(None, None, None),
-        sacubitril_valsartan=Drug(None, None, None),
-        sglt_inhibitor=Drug(None, None, None),
-        beta_blocker=Drug(None, None, None),
-        diuretics=Diuretics(
-            False, Drug(None, None, None), Drug(None, None, None), Drug(None, None, None)
-        ),
-        calcium_channel_blocker=Drug(None, None, None),
-        statins=None,
-        ezetimibe=0,
-        pcsk9_inhibitor=Drug(None, None, None),
-        sodium=140,
-        creatinine=90,
-        egfr=90,
-        cystatin_c=1,
-        gdf_15=1000,
-        total_bilirubin=1,
-        alt=30,
-        ast=30,
-        troponin_t_hs_ctnt=10,
-        nt_probnp=100,
-        st2=30,
-        hs_crp=1,
-        cholesterol=Cholesterol(0, 0, 0),
-        hemoglobin=15,
-    )
+    parameters = _build_default_parameters()
 
     toml_data = parameters.as_toml()
     assert toml_data["dob"] == tomlkit.date("1990-01-01")
@@ -302,29 +336,29 @@ def test_parameters_as_toml():
     assert toml_data["bmi"] == 23
     assert toml_data["ethnicity"] == "Asian"
     assert toml_data["smoking_status"] == "Never"
-    assert toml_data["arterial_hypertension"] == "None"
+    assert toml_data["arterial_hypertension"] == "unknown"
     assert toml_data["blood_pressure"] == {"systolic": 120, "diastolic": 80}
-    assert toml_data["diabetis_mellitus"] == "None"
-    assert toml_data["alcohol_consumption"] == "None"
+    assert toml_data["diabetis_mellitus"] == "unknown"
+    assert toml_data["alcohol_consumption"] == "unknown"
     assert toml_data["time_since_first_event"] == 12
-    assert toml_data["coronary_heart_disease"] == "None"
-    assert toml_data["myokardial_infarction"] == "None"
-    assert toml_data["heart_insufficiency"] == "None"
+    assert toml_data["coronary_heart_disease"] == "unknown"
+    assert toml_data["myokardial_infarction"] == "unknown"
+    assert toml_data["heart_insufficiency"] == "unknown"
     assert toml_data["lvef"] == 55
-    assert toml_data["atrial_fibrillation"] == "None"
-    assert toml_data["pavk"] == "None"
-    assert toml_data["embolic_vascular_occlusion"] == "None"
-    assert toml_data["stroke"] == "None"
-    assert toml_data["tia"] == "None"
-    assert toml_data["cerebral_hemorrhage"] == "None"
-    assert toml_data["aortic_plaques"] == "None"
-    assert toml_data["abdominal_aortic_aneurysm"] == "None"
-    assert toml_data["pulmonary_embolism"] == "None"
-    assert toml_data["previous_bleeding"] == "None"
-    assert toml_data["chronic_kidney_insufficiency"] == "None"
-    assert toml_data["chronic_lung_disease"] == "None"
-    assert toml_data["chronic_liver_disease"] == "None"
-    assert toml_data["cardiac_device_implantation"] == "None"
+    assert toml_data["atrial_fibrillation"] == "unknown"
+    assert toml_data["pavk"] == "unknown"
+    assert toml_data["embolic_vascular_occlusion"] == "unknown"
+    assert toml_data["stroke"] == "unknown"
+    assert toml_data["tia"] == "unknown"
+    assert toml_data["cerebral_hemorrhage"] == "unknown"
+    assert toml_data["aortic_plaques"] == "unknown"
+    assert toml_data["abdominal_aortic_aneurysm"] == "unknown"
+    assert toml_data["pulmonary_embolism"] == "unknown"
+    assert toml_data["previous_bleeding"] == "unknown"
+    assert toml_data["chronic_kidney_insufficiency"] == "unknown"
+    assert toml_data["chronic_lung_disease"] == "unknown"
+    assert toml_data["chronic_liver_disease"] == "unknown"
+    assert toml_data["cardiac_device_implantation"] == "unknown"
     assert toml_data["antiplatelet_therapy"] == {
         "aspirin_plus_dual_antiplatelet": "",
         "aspirin_plus_low_dose_doac": "",
@@ -344,7 +378,7 @@ def test_parameters_as_toml():
         "thiazide_diuretics": {},
     }
     assert toml_data["calcium_channel_blocker"] == {}
-    assert toml_data["statins"] == "None"
+    assert toml_data["statins"] == "unknown"
     assert toml_data["ezetimibe"] == 0
     assert toml_data["pcsk9_inhibitor"] == {}
     assert toml_data["sodium"] == 140
@@ -361,3 +395,16 @@ def test_parameters_as_toml():
     assert toml_data["hs_crp"] == 1
     assert toml_data["cholesterol"] == {"total": 0, "hdl": 0, "ldl": 0}
     assert toml_data["hemoglobin"] == 15
+
+
+def test_parameters_as_toml_tri_state_values():
+    parameters = _build_default_parameters(
+        arterial_hypertension=True,
+        coronary_heart_disease=False,
+    )
+
+    toml_data = parameters.as_toml()
+
+    assert toml_data["arterial_hypertension"] == "yes"
+    assert toml_data["coronary_heart_disease"] == "no"
+    assert toml_data["stroke"] == "unknown"

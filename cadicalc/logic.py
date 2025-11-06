@@ -237,6 +237,7 @@ def _preprocess_bcn_parameters(params: dict) -> dict:
 def _rename_keys(bcn_beta: dict) -> dict:
     """Map CSV column names to parameter names used in calculations."""
     mapping = [
+        ("ejection fraction", "lvef"),
         ("statins", "statin treatment"),
         ("furosemide dose 1", "furosemide/torasemide"),
         ("furosemide dose 2", "furosemide_dose_2"),

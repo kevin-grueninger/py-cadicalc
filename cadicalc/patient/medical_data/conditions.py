@@ -38,15 +38,21 @@ class HeartInsufficiency(util.AsDict):
         """Return the heart insufficiency as a string for toml serialization."""
         table = tomlkit.table()
         table.add("first_diagnosis", self.first_diagnosis.isoformat())
-        table.add("treatment_in_hospital", self.treatment_in_hospital)
+        table.add(
+            "treatment_in_hospital",
+            util.serialize_tri_state_bool(self.treatment_in_hospital),
+        )
         table.add("nyha_stage", self.nyha_stage.value)
         return table
 
     @staticmethod
     def from_toml(table: dict[str, Any]) -> "HeartInsufficiency":
         """Convert a dict of toml data to HeartInsufficiency."""
+        raw_treatment = table.get("treatment_in_hospital")
         treatment_in_hospital_value = (
-            None if table["treatment_in_hospital"] == "Unknown" else table["treatment_in_hospital"]
+            None
+            if util.is_none_token(raw_treatment)
+            else util.coerce_tri_state_bool(raw_treatment)
         )
         _date = (
             date.fromisoformat(table["first_diagnosis"])
@@ -63,7 +69,7 @@ class HeartInsufficiency(util.AsDict):
         """Return the heart insufficiency as a list of values."""
         return [
             self.first_diagnosis.isoformat(),
-            ("Unknown" if self.treatment_in_hospital is None else str(self.treatment_in_hospital)),
+            util.serialize_tri_state_bool(self.treatment_in_hospital),
             str(self.nyha_stage.value),
         ]
 

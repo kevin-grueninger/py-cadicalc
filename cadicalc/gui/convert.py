@@ -14,7 +14,7 @@ from ..patient import (
     HeartInsufficiency,
     Statins,
 )
-from ..util import Drug
+from ..util import Drug, coerce_tri_state_bool
 
 # Type definitions to improve type safety
 T = TypeVar("T")
@@ -103,19 +103,30 @@ def _fast_convert_str(data: Dict[str, Any]) -> Optional[str]:
     return str(value) if value is not None else ""
 
 
-def _fast_convert_bool(data: Dict[str, Any]) -> Optional[bool]:
+def _fast_convert_bool(
+    data: Dict[str, Any], expected_type: Optional[Type[Any]] = None
+) -> Optional[bool]:
     """Fast path for boolean conversion."""
     if "value" not in data:
         return None
     value = data.get("value")
     if value is None:
+        return None
+
+    try:
+        coerced = coerce_tri_state_bool(value)
+    except ValueError:
+        # Use cached conversion for string values as a permissive fallback
+        if isinstance(value, str):
+            fallback = _cached_bool_conversion(value)
+            if fallback is not None:
+                return fallback
+        return bool(value)
+
+    if coerced is None and expected_type is bool:
+        # Required boolean fields cannot surface "unknown"; default to False.
         return False
-
-    # Use cached conversion for string values
-    if isinstance(value, str):
-        return _cached_bool_conversion(value)
-
-    return bool(value)
+    return coerced
 
 
 # Cached helper functions for value conversion
@@ -139,10 +150,17 @@ def _cached_int_conversion(value_str: str) -> int:
 
 
 @lru_cache(maxsize=256)
-def _cached_bool_conversion(value_str: str) -> bool:
+def _cached_bool_conversion(value_str: str) -> Optional[bool]:
     """Cached boolean conversion for string values."""
-    lower_value = value_str.lower()
-    return lower_value not in ("false", "f", "no", "n", "0")
+    try:
+        return coerce_tri_state_bool(value_str)
+    except ValueError:
+        lower_value = value_str.lower()
+        if lower_value in ("false", "f", "no", "n", "0"):
+            return False
+        if lower_value in ("true", "t", "yes", "y", "1"):
+            return True
+        return None
 
 
 def dict_to_data(data: QMLDataType, expected_type: Optional[Type[T]] = None) -> ConvertedType:
@@ -211,9 +229,9 @@ def dict_to_data(data: QMLDataType, expected_type: Optional[Type[T]] = None) -> 
         elif qt_type in ("string", "str"):
             return _fast_convert_str(data)
         elif qt_type in ("bool", "Boolean"):
-            return _fast_convert_bool(data)
+            return _fast_convert_bool(data, expected_type)
         else:  # "double"
-            return _handle_primitive_value(data, qt_type)
+            return _handle_primitive_value(data, qt_type, expected_type)
     elif _is_enum_qt_type(qt_type):
         return _handle_enum_value(data, expected_type)
     elif qt_type == "date":
@@ -232,7 +250,9 @@ def dict_to_data(data: QMLDataType, expected_type: Optional[Type[T]] = None) -> 
         return _handle_legacy_format(data, expected_type)
 
 
-def _handle_primitive_value(data: Dict[str, Any], qt_type: str) -> Optional[PrimitiveType]:
+def _handle_primitive_value(
+    data: Dict[str, Any], qt_type: str, expected_type: Optional[Type[Any]] = None
+) -> Optional[PrimitiveType]:
     """Handle primitive values in unified format: {"value": X, "qt_type": "int"}."""
     # If no "value" field, return None as expected by tests
     if "value" not in data:
@@ -247,7 +267,7 @@ def _handle_primitive_value(data: Dict[str, Any], qt_type: str) -> Optional[Prim
     elif qt_type in ("string", "str"):
         return _fast_convert_str(data)
     elif qt_type in ("bool", "Boolean"):
-        return _fast_convert_bool(data)
+        return _fast_convert_bool(data, expected_type)
 
     return value
 
@@ -663,22 +683,20 @@ class DictToData:
         return str(value) if value is not None else ""
 
     @staticmethod
-    def _convert_bool_value(value: Optional[Union[str, int, float, bool]]) -> bool:
-        """Convert a value to boolean."""
+    def _convert_bool_value(value: Optional[Union[str, int, float, bool]]) -> Optional[bool]:
+        """Convert a value to a tri-state boolean if possible."""
         if value is None:
-            return False
+            return None
 
-        # Handle special string values
-        if isinstance(value, str):
-            # Convert to lowercase for case-insensitive comparison
-            lower_value = value.lower()
-            if lower_value in ("false", "f", "no", "n", "0"):
-                return False
-            elif lower_value in ("true", "t", "yes", "y", "1"):
-                return True
-
-        # For non-string values, use standard bool() conversion
-        return bool(value)
+        try:
+            return coerce_tri_state_bool(value)
+        except ValueError:
+            # Fallback to classic truthiness for unexpected inputs
+            if isinstance(value, str):
+                fallback = _cached_bool_conversion(value)
+                if fallback is not None:
+                    return fallback
+            return bool(value)
 
     @staticmethod
     def handle_value_types(data: Dict[str, Any], qt_type: Optional[str]) -> Optional[PrimitiveType]:

@@ -166,11 +166,19 @@ class Parameters:
             # 1. Handle Optional wrapper:
             optional_inner_type = util.get_optional_type(field_type)
             if optional_inner_type is not None:
-                if value is None or value in ("Unknown", "None"):
-                    # Handle serialized None values
+                if util.is_none_token(value):
                     parameters[field_name] = None
+                elif optional_inner_type is bool:
+                    try:
+                        parameters[field_name] = util.coerce_tri_state_bool(value)
+                    except ValueError as bool_error:
+                        logging.warning(
+                            "Falling back to 'unknown' for optional boolean field %s: %s",
+                            field_name,
+                            bool_error,
+                        )
+                        parameters[field_name] = None
                 else:
-                    # Recursively parse the inner type.
                     temp_params = {}
                     Parameters._parse_field_toml(
                         field_name, optional_inner_type, value, temp_params
@@ -180,6 +188,20 @@ class Parameters:
 
             # For non-Optional types from here:
             effective_type = Parameters._resolve_newtype(field_type)
+
+            if effective_type is bool:
+                try:
+                    bool_value = util.coerce_tri_state_bool(value)
+                except ValueError as bool_error:
+                    raise ValueError(
+                        f"Cannot interpret field '{field_name}' as boolean: {value!r}"
+                    ) from bool_error
+                if bool_value is None:
+                    raise ValueError(
+                        f"Field '{field_name}' requires a definite boolean, got {value!r}"
+                    )
+                parameters[field_name] = bool_value
+                return
 
             # 2. If value is already an instance of the effective_type
             if isinstance(value, effective_type):
@@ -334,7 +356,7 @@ class Parameters:
                     raise ValueError(error_msg)
 
             if field_type.__name__ == "Optional":
-                if value == "Unknown":
+                if util.is_none_token(value):
                     value = None
 
             try:
@@ -383,6 +405,20 @@ class Parameters:
         for key, value in self.__dict__.items():
             # Sanitize QVariant contamination before processing
             sanitized_value = _sanitize_qvariant_value(value)
+            field_info = self.__dataclass_fields__[key]  # pylint: disable=no-member
+            field_type = field_info.type
+            optional_inner_type = util.get_optional_type(field_type)
+
+            if field_type is bool or util.get_optional_type(field_type) is bool:
+                doc.add(key, util.serialize_tri_state_bool(sanitized_value))
+                continue
+
+            if sanitized_value is None:
+                if optional_inner_type is not None:
+                    doc.add(key, util.serialize_tri_state_bool(None))
+                else:
+                    doc.add(key, tomlkit.item(None))
+                continue
 
             # Special handling for Dob/Date: always serialize as tomlkit.date
             if (
