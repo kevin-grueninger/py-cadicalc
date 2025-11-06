@@ -40,7 +40,7 @@ Rectangle {
 
     function getMainScoreValue() {
         if (!scoreResults || scoreResults.error) {
-            return "N/A";
+            return translate.tr("k_na");
         }
         
         // Try to extract main score value from results
@@ -52,12 +52,12 @@ Rectangle {
             return scoreResults.value.toString();
         }
         
-        return "N/A";
+        return translate.tr("k_na");
     }
 
     function getRiskCategory() {
         if (!scoreResults || scoreResults.error) {
-            return "Unknown";
+            return translate.tr("k_unknown");
         }
         
         // Try to extract risk category from results
@@ -105,11 +105,11 @@ Rectangle {
 
     function formatDetailedResults() {
         if (!scoreResults) {
-            return "No results available.";
+            return translate.tr("k_no_results_available");
         }
         
         if (scoreResults.error) {
-            return "Error: " + scoreResults.error;
+            return translate.tr("k_error") + ": " + scoreResults.error;
         }
         
         var formatted = "";
@@ -124,12 +124,12 @@ Rectangle {
             }
         }
         
-        return formatted || "No detailed results available.";
+        return formatted || translate.tr("k_no_results_available");
     }
 
     function getInterpretation() {
         if (!scoreResults || scoreResults.error) {
-            return "No interpretation available.";
+            return translate.tr("k_no_interpretation_available");
         }
         
         if (scoreResults.interpretation !== undefined) {
@@ -213,21 +213,55 @@ Rectangle {
     }
 
     function calculateScoreFromPatient() {
-        if (!selectedScoreName || !patientDataModel.is_loaded)
-            return ;
+        if (!selectedScoreName || !patientDataModel.is_loaded) {
+            console.warn("Cannot calculate score: missing score name or patient data not loaded");
+            return;
+        }
 
         try {
             // Get patient data and convert to score parameters
             var patient = patientDataModel.get_patient();
+            if (!patient) {
+                throw new Error("Patient data is null or undefined");
+            }
+            
+            console.log("Calculating score '" + selectedScoreName + "' for patient");
             var parameters = extractScoreParameters(patient);
+            
+            // Log the parameters being sent for debugging
+            console.log("Score parameters:", JSON.stringify(parameters, null, 2));
+            
+            // Check if we have any parameters
+            if (Object.keys(parameters).length === 0) {
+                console.warn("No valid parameters extracted for score calculation");
+                scoreResults = {
+                    "error": "No valid parameters found for score calculation"
+                };
+                return;
+            }
+            
             // Calculate score
             var parametersJson = JSON.stringify(parameters);
             var resultJson = scoreManagerBridge.calculateScore(selectedScoreName, parametersJson);
+            
+            if (!resultJson) {
+                throw new Error("Score calculation returned empty result");
+            }
+            
             scoreResults = JSON.parse(resultJson);
+            
+            // Log successful calculation
+            if (scoreResults.error) {
+                console.error("Score calculation error:", scoreResults.error);
+            } else {
+                console.log("Score calculation successful for '" + selectedScoreName + "'");
+            }
+            
         } catch (error) {
             console.error("Error calculating score for report:", error);
             scoreResults = {
-                "error": error.toString()
+                "error": "Score calculation failed: " + error.toString(),
+                "details": "Check console for more information"
             };
         }
     }
@@ -237,60 +271,164 @@ Rectangle {
         };
         // Extract common parameters from patient data
         if (patient.age !== undefined)
-            parameters.age = patient.age;
+            parameters.age = parseFloat(patient.age) || 0;
 
-        if (patient.sex !== undefined)
-            parameters.sex = patient.sex;
+        if (patient.sex !== undefined) {
+            // Convert sex to numeric: "male"/"m" = 1, "female"/"f" = 0
+            var sexValue = patient.sex.toString().toLowerCase();
+            if (sexValue === "male" || sexValue === "m" || sexValue === "1") {
+                parameters.sex = 1;
+            } else if (sexValue === "female" || sexValue === "f" || sexValue === "0") {
+                parameters.sex = 0;
+            } else {
+                parameters.sex = parseInt(patient.sex) || 0;
+            }
+        }
 
         if (patient.weight !== undefined)
-            parameters.weight = patient.weight;
+            parameters.weight = parseFloat(patient.weight) || 0;
 
         if (patient.height !== undefined)
-            parameters.height = patient.height;
+            parameters.height = parseFloat(patient.height) || 0;
 
         // Extract specific parameters based on score type
         if (selectedScoreName.toLowerCase().includes("chads")) {
-            // CHA2DS2-VASc parameters
+            // CHA2DS2-VASc parameters - convert to numeric (0/1)
             if (patient.congestive_heart_failure !== undefined)
-                parameters.congestive_heart_failure = patient.congestive_heart_failure;
+                parameters.congestive_heart_failure = parseInt(patient.congestive_heart_failure) || 0;
 
             if (patient.arterial_hypertension !== undefined)
-                parameters.arterial_hypertension = patient.arterial_hypertension;
+                parameters.arterial_hypertension = parseInt(patient.arterial_hypertension) || 0;
 
             if (patient.diabetes_mellitus !== undefined)
-                parameters.diabetes_mellitus = patient.diabetes_mellitus;
+                parameters.diabetes_mellitus = parseInt(patient.diabetes_mellitus) || 0;
 
             if (patient.stroke !== undefined)
-                parameters.stroke = patient.stroke;
+                parameters.stroke = parseInt(patient.stroke) || 0;
 
             if (patient.vascular_disease !== undefined)
-                parameters.vascular_disease = patient.vascular_disease;
+                parameters.vascular_disease = parseInt(patient.vascular_disease) || 0;
 
         } else if (selectedScoreName.toLowerCase().includes("bled")) {
-            // HAS-BLED parameters
+            // HAS-BLED parameters - convert to numeric (0/1)
             if (patient.arterial_hypertension !== undefined)
-                parameters.arterial_hypertension = patient.arterial_hypertension;
+                parameters.arterial_hypertension = parseInt(patient.arterial_hypertension) || 0;
 
             if (patient.chronic_kidney_insufficiency !== undefined)
-                parameters.chronic_kidney_insufficiency = patient.chronic_kidney_insufficiency;
+                parameters.chronic_kidney_insufficiency = parseInt(patient.chronic_kidney_insufficiency) || 0;
 
             if (patient.chronic_liver_disease !== undefined)
-                parameters.chronic_liver_disease = patient.chronic_liver_disease;
+                parameters.chronic_liver_disease = parseInt(patient.chronic_liver_disease) || 0;
 
             if (patient.previous_bleeding !== undefined)
-                parameters.previous_bleeding = patient.previous_bleeding;
+                parameters.previous_bleeding = parseInt(patient.previous_bleeding) || 0;
 
             if (patient.labile_inr !== undefined)
-                parameters.labile_inr = patient.labile_inr;
+                parameters.labile_inr = parseInt(patient.labile_inr) || 0;
 
             if (patient.antiplatelet_therapy !== undefined)
-                parameters.antiplatelet_therapy = patient.antiplatelet_therapy;
+                parameters.antiplatelet_therapy = parseInt(patient.antiplatelet_therapy) || 0;
 
             if (patient.alcohol_consumption !== undefined)
-                parameters.alcohol_consumption = patient.alcohol_consumption;
+                parameters.alcohol_consumption = parseInt(patient.alcohol_consumption) || 0;
 
         }
-        return parameters;
+        return validateAndCleanParameters(parameters);
+    }
+    
+    function validateAndCleanParameters(parameters) {
+        const validatedParams = {};
+        
+        for (const key in parameters) {
+            const value = parameters[key];
+            const validatedValue = validateParameter(key, value);
+            
+            if (validatedValue !== null) {
+                validatedParams[key] = validatedValue;
+            } else {
+                console.warn(`Invalid parameter ${key} with value ${value}, skipping`);
+            }
+        }
+        
+        return validatedParams;
+    }
+    
+    function validateParameter(key, value) {
+        const lowerKey = key.toLowerCase();
+        
+        // Convert to number if it's not already
+        let numValue = typeof value === 'number' ? value : parseFloat(value);
+        
+        if (isNaN(numValue)) {
+            // Handle special cases for non-numeric values
+            if (lowerKey.includes("sex") || lowerKey.includes("male")) {
+                const strValue = value.toString().toLowerCase();
+                if (strValue === "male" || strValue === "m" || strValue === "1") {
+                    return 1;
+                } else if (strValue === "female" || strValue === "f" || strValue === "0") {
+                    return 0;
+                } else {
+                    console.warn(`Invalid sex value: ${value}, defaulting to 0 (female)`);
+                    return 0;
+                }
+            }
+            
+            // For boolean-like parameters, try to parse
+            if (lowerKey.includes("previous_") || lowerKey.includes("history_") || 
+                lowerKey.includes("_treatment") || lowerKey.includes("diabetes") ||
+                lowerKey.includes("stroke") || lowerKey.includes("hypertension")) {
+                const strValue = value.toString().toLowerCase();
+                if (strValue === "true" || strValue === "yes" || strValue === "1") {
+                    return 1;
+                } else if (strValue === "false" || strValue === "no" || strValue === "0") {
+                    return 0;
+                } else {
+                    console.warn(`Invalid boolean value for ${key}: ${value}, defaulting to 0`);
+                    return 0;
+                }
+            }
+            
+            console.warn(`Cannot convert ${key} value '${value}' to number`);
+            return null;
+        }
+        
+        // Apply parameter-specific validation ranges
+        if (lowerKey.includes("age")) {
+            if (numValue < 0 || numValue > 150) {
+                console.warn(`Age value ${numValue} out of range [0-150], clamping`);
+                numValue = Math.max(0, Math.min(150, numValue));
+            }
+        } else if (lowerKey.includes("bmi")) {
+            if (numValue < 10 || numValue > 50) {
+                console.warn(`BMI value ${numValue} out of range [10-50], clamping`);
+                numValue = Math.max(10, Math.min(50, numValue));
+            }
+        } else if (lowerKey.includes("systolic") || lowerKey.includes("bp")) {
+            if (numValue < 50 || numValue > 250) {
+                console.warn(`Blood pressure value ${numValue} out of range [50-250], clamping`);
+                numValue = Math.max(50, Math.min(250, numValue));
+            }
+        } else if (lowerKey.includes("hemoglobin") || lowerKey.includes("hb")) {
+            if (numValue < 3 || numValue > 25) {
+                console.warn(`Hemoglobin value ${numValue} out of range [3-25], clamping`);
+                numValue = Math.max(3, Math.min(25, numValue));
+            }
+        } else if (lowerKey.includes("egfr")) {
+            if (numValue < 5 || numValue > 150) {
+                console.warn(`eGFR value ${numValue} out of range [5-150], clamping`);
+                numValue = Math.max(5, Math.min(150, numValue));
+            }
+        }
+        
+        // Ensure boolean-like parameters are 0 or 1
+        if (lowerKey.includes("sex") || lowerKey.includes("male") ||
+            lowerKey.includes("previous_") || lowerKey.includes("history_") ||
+            lowerKey.includes("_treatment") || lowerKey.includes("diabetes") ||
+            lowerKey.includes("stroke") || lowerKey.includes("hypertension")) {
+            numValue = numValue > 0.5 ? 1 : 0;
+        }
+        
+        return numValue;
     }
 
     color: Style.backgroundColor
@@ -612,14 +750,12 @@ Rectangle {
             Layout.fillWidth: true
             spacing: Style.defaultPadding * scoreReportSection.responsiveScale
 
-            TText {
-                text: "Score Report"
-                font.bold: true
-                font.pixelSize: Math.max(14, 16 * scoreReportSection.responsiveScale)
-                color: Style.textColor
-            }
-
-            Item {
+        TText {
+            key: "k_report"
+            font.bold: true
+            font.pixelSize: Math.max(14, 16 * scoreReportSection.responsiveScale)
+            color: Style.textColor
+        }            Item {
                 Layout.fillWidth: true
             }
 
@@ -676,7 +812,7 @@ Rectangle {
                     id: recalcButton
                     anchors.fill: parent
                     anchors.margins: 1
-                    text: "Recalculate"
+                    text: translate.tr("k_recalculate")
                     font.pixelSize: Math.max(9, Style.fontSizeSmall * scoreReportSection.responsiveScale)
                     background: Rectangle { color: "transparent" }
                     onClicked: calculateScoreFromPatient()
@@ -709,15 +845,13 @@ Rectangle {
                     Layout.alignment: Qt.AlignHCenter
                 }
 
-                TText {
-                    text: getMainScoreValue()
-                    font.bold: true
-                    font.pixelSize: Math.max(24, 32 * scoreReportSection.responsiveScale)
-                    color: "white"
-                    Layout.alignment: Qt.AlignHCenter
-                }
-
-                TText {
+            Text {
+                text: getMainScoreValue()
+                font.bold: true
+                font.pixelSize: Math.max(24, 32 * scoreReportSection.responsiveScale)
+                color: "white"
+                Layout.alignment: Qt.AlignHCenter
+            }                TText {
                     text: getRiskCategory()
                     font.bold: true
                     font.pixelSize: Math.max(10, 14 * scoreReportSection.responsiveScale)
@@ -744,7 +878,7 @@ Rectangle {
                 spacing: Math.max(3, 5 * scoreReportSection.responsiveScale)
 
                 TText {
-                    text: "Description"
+                    key: "k_description"
                     font.bold: true
                     font.pixelSize: Math.max(10, 12 * scoreReportSection.responsiveScale)
                 }
@@ -784,14 +918,12 @@ Rectangle {
                             anchors.margins: Math.max(8, 10 * scoreReportSection.responsiveScale)
                             spacing: Math.max(3, 5 * scoreReportSection.responsiveScale)
 
-                            TText {
-                                text: scoreResults && scoreResults.error ? "Error" : "Detailed Results"
-                                font.bold: true
-                                font.pixelSize: Math.max(10, 12 * scoreReportSection.responsiveScale)
-                                color: scoreResults && scoreResults.error ? "#f44336" : Style.textColor
-                            }
-
-                            ScrollView {
+                    TText {
+                        key: scoreResults && scoreResults.error ? "k_error" : "k_detailed_results"
+                        font.bold: true
+                        font.pixelSize: Math.max(10, 12 * scoreReportSection.responsiveScale)
+                        color: scoreResults && scoreResults.error ? "#f44336" : Style.textColor
+                    }                            ScrollView {
                                 Layout.fillWidth: true
                                 Layout.fillHeight: true
                                 clip: true
@@ -841,7 +973,7 @@ Rectangle {
                             spacing: 5
 
                             TText {
-                                text: "Clinical Interpretation"
+                                key: "k_clinical_interpretation"
                                 font.bold: true
                                 font.pixelSize: 12
                                 color: "#1976d2"
@@ -877,7 +1009,7 @@ Rectangle {
                             spacing: 5
 
                             TText {
-                                text: "Clinical Recommendations"
+                                key: "k_clinical_recommendations"
                                 font.bold: true
                                 font.pixelSize: 12
                                 color: "#388e3c"
@@ -913,7 +1045,7 @@ Rectangle {
                             spacing: 5
 
                             TText {
-                                text: "Parameters Used in Calculation"
+                                key: "k_parameters_used_in_calculation"
                                 font.bold: true
                                 font.pixelSize: 12
                                 color: "#ef6c00"

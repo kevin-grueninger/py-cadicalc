@@ -13,8 +13,33 @@ Rectangle {
     radius: Style.borderRadius
 
     property var graphParameters: []
+    
+    // Store computed data to avoid recalculation
+    property var parameterData: {
+        if (!graphParameters || graphParameters.length === 0) return [];
+        
+        // Use the parent Report's getParameterData function
+        var reportComponent = findReportComponent();
+        if (reportComponent && reportComponent.getParameterData) {
+            return reportComponent.getParameterData(graphParameters);
+        }
+        
+        // Fallback implementation
+        return getParameterDataFallback(graphParameters);
+    }
+    
+    function findReportComponent() {
+        var component = parent;
+        while (component) {
+            if (component.objectName === "reportMain" || component.getParameterData) {
+                return component;
+            }
+            component = component.parent;
+        }
+        return null;
+    }
 
-    function getParameterData(parameters) {
+    function getParameterDataFallback(parameters) {
         if (!parameters || parameters.length === 0) return [];
         
         const data = [];
@@ -47,21 +72,15 @@ Rectangle {
         anchors.margins: Style.defaultPadding
         
         values: {
-            var loader = parent.parent;
-            var params = loader.graphParameters || [];
-            var data = getParameterData(params);
-            if (!data || data.length === 0) return [];
-            return data.map((item) => {
+            if (!parameterData || parameterData.length === 0) return [];
+            return parameterData.map((item) => {
                 return item.currentValue !== undefined ? item.currentValue : 0.5;
             });
         }
         
         labels: {
-            var loader = parent.parent;
-            var params = loader.graphParameters || [];
-            var data = getParameterData(params);
-            if (!data || data.length === 0) return [];
-            return data.map((item) => item.param || "");
+            if (!parameterData || parameterData.length === 0) return [];
+            return parameterData.map((item) => item.param || "");
         }
         
         // Responsive scaling based on container size

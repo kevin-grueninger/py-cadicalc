@@ -99,7 +99,7 @@ Rectangle {
                         text: "A⁻"
                         font.pixelSize: Style.fontSizeSmall - 2
                         font.bold: true
-                        tooltip: "Decrease font size"
+                        tooltip: translate.tr("k_decrease_font_size")
                         onClicked: adjustFontSize(-1)
                     }
 
@@ -117,7 +117,7 @@ Rectangle {
                         text: "A⁺"
                         font.pixelSize: Style.fontSizeSmall - 2
                         font.bold: true
-                        tooltip: "Increase font size"
+                        tooltip: translate.tr("k_increase_font_size")
                         onClicked: adjustFontSize(1)
                     }
                 }

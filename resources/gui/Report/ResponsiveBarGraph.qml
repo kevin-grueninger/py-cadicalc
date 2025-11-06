@@ -10,9 +10,34 @@ ScrollView {
     clip: true
     
     property var graphParameters: []
-    property int optimalItemHeight: Math.max(80, Math.min(120, height / Math.max(1, getParameterData(graphParameters || []).length)))
-
-    function getParameterData(parameters) {
+    property int optimalItemHeight: Math.max(80, Math.min(120, height / Math.max(1, parameterData.length)))
+    
+    // Store computed data to avoid recalculation
+    property var parameterData: {
+        if (!graphParameters || graphParameters.length === 0) return [];
+        
+        // Use the parent Report's getParameterData function
+        var reportComponent = findReportComponent();
+        if (reportComponent && reportComponent.getParameterData) {
+            return reportComponent.getParameterData(graphParameters);
+        }
+        
+        // Fallback implementation
+        return getParameterDataFallback(graphParameters);
+    }
+    
+    function findReportComponent() {
+        var component = parent;
+        while (component) {
+            if (component.objectName === "reportMain" || component.getParameterData) {
+                return component;
+            }
+            component = component.parent;
+        }
+        return null;
+    }
+    
+    function getParameterDataFallback(parameters) {
         if (!parameters || parameters.length === 0) return [];
         
         const data = [];
@@ -53,11 +78,7 @@ ScrollView {
             spacing: Style.defaultPadding
             
             Repeater {
-                model: {
-                    var loader = responsiveBarScrollView.parent.parent;
-                    var params = loader.graphParameters || [];
-                    return getParameterData(params);
-                }
+                model: responsiveBarScrollView.parameterData
                 
                 delegate: Rectangle {
                     Layout.fillWidth: true
@@ -78,6 +99,21 @@ ScrollView {
                         
                         // Responsive text scaling
                         property real scaleFactor: Math.min(1.0, responsiveBarScrollView.width / 400)
+                        
+                        MouseArea {
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            
+                            ToolTip {
+                                visible: parent.containsMouse
+                                text: modelData ? 
+                                    (modelData.param + ": " + 
+                                     (modelData.currentValue ? modelData.currentValue.toFixed(2) : "N/A") + 
+                                     (modelData.unit ? " " + modelData.unit : "") +
+                                     (modelData.description ? "\n" + modelData.description : "")) : ""
+                                delay: 500
+                            }
+                        }
                     }
                 }
             }
