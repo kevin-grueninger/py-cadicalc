@@ -120,7 +120,7 @@ class TestScoreIntegrationCycling:
         )
         quick_widget.setSource(QUrl.fromLocalFile(str(report_qml_path)))
 
-        qtbot.waitUntil(lambda: quick_widget.status() == QQuickWidget.Status.Ready, timeout=300)
+        qtbot.waitUntil(lambda: quick_widget.status() == QQuickWidget.Status.Ready, timeout=10)
 
         root = quick_widget.rootObject()
         assert root is not None
@@ -164,7 +164,7 @@ class TestScoreIntegrationCycling:
         )
         quick_widget.setSource(QUrl.fromLocalFile(str(report_qml_path)))
 
-        qtbot.waitUntil(lambda: quick_widget.status() == QQuickWidget.Status.Ready, timeout=300)
+        qtbot.waitUntil(lambda: quick_widget.status() == QQuickWidget.Status.Ready, timeout=10)
 
         root = quick_widget.rootObject()
         assert root is not None
@@ -190,7 +190,7 @@ class TestScoreIntegrationCycling:
         )
         quick_widget.setSource(QUrl.fromLocalFile(str(report_qml_path)))
 
-        qtbot.waitUntil(lambda: quick_widget.status() == QQuickWidget.Status.Ready, timeout=300)
+        qtbot.waitUntil(lambda: quick_widget.status() == QQuickWidget.Status.Ready, timeout=10)
 
         root = quick_widget.rootObject()
         assert root is not None
@@ -233,7 +233,7 @@ class TestScoreReportSectionIntegration:
         )
         quick_widget.setSource(QUrl.fromLocalFile(str(score_section_path)))
 
-        qtbot.waitUntil(lambda: quick_widget.status() == QQuickWidget.Status.Ready, timeout=300)
+        qtbot.waitUntil(lambda: quick_widget.status() == QQuickWidget.Status.Ready, timeout=10)
 
         assert quick_widget.status() == QQuickWidget.Status.Ready
         assert quick_widget.rootObject() is not None
@@ -256,7 +256,7 @@ class TestScoreReportSectionIntegration:
         )
         quick_widget.setSource(QUrl.fromLocalFile(str(score_section_path)))
 
-        qtbot.waitUntil(lambda: quick_widget.status() == QQuickWidget.Status.Ready, timeout=300)
+        qtbot.waitUntil(lambda: quick_widget.status() == QQuickWidget.Status.Ready, timeout=10)
 
         root = quick_widget.rootObject()
         assert root is not None
@@ -291,7 +291,7 @@ class TestScoreReportSectionIntegration:
         )
         quick_widget.setSource(QUrl.fromLocalFile(str(score_section_path)))
 
-        qtbot.waitUntil(lambda: quick_widget.status() == QQuickWidget.Status.Ready, timeout=300)
+        qtbot.waitUntil(lambda: quick_widget.status() == QQuickWidget.Status.Ready, timeout=10)
 
         root = quick_widget.rootObject()
         assert root is not None
@@ -321,11 +321,11 @@ class TestScoreIntegrationWithRealData:
     ) -> None:
         """Test score integration with loaded patient data."""
         root = vgt_app.engine.rootObjects()[0]
-        qtbot.waitUntil(lambda: root is not None, timeout=100)
+        qtbot.waitUntil(lambda: root is not None, timeout=10)
 
         # Load patient data
         load_patient(vgt_app)
-        qtbot.wait(300)
+        qtbot.wait(30)
 
         # Navigate to report view
         report_button = root.findChild(
@@ -333,7 +333,7 @@ class TestScoreIntegrationWithRealData:
         )
         if report_button:
             report_button.metaObject().invokeMethod(report_button, "clicked")
-            qtbot.wait(300)
+            qtbot.wait(30)
 
         # Verify report loads
         main_loader = root.findChild(
@@ -341,7 +341,7 @@ class TestScoreIntegrationWithRealData:
         )
         if main_loader:
             qtbot.waitUntil(
-                lambda: "Report.qml" in str(main_loader.property("source")), timeout=300
+                lambda: "Report.qml" in str(main_loader.property("source")), timeout=10
             )
 
     def test_score_manager_integration(
@@ -349,7 +349,7 @@ class TestScoreIntegrationWithRealData:
     ) -> None:
         """Test integration with ScoreManagerBridge."""
         root = vgt_app.engine.rootObjects()[0]
-        qtbot.waitUntil(lambda: root is not None, timeout=100)
+        qtbot.waitUntil(lambda: root is not None, timeout=10)
 
         # Test score manager accessibility
         score_manager = vgt_app.bridge("scoreManagerBridge")
@@ -362,7 +362,7 @@ class TestScoreIntegrationWithRealData:
 
             # Test score import
             score_manager.importAllScores()
-            qtbot.wait(500)  # Allow time for import
+            qtbot.wait(50)  # Allow time for import
 
         except Exception as e:
             # Log but don't fail - depends on environment
@@ -373,11 +373,11 @@ class TestScoreIntegrationWithRealData:
     ) -> None:
         """Test the complete score calculation workflow."""
         root = vgt_app.engine.rootObjects()[0]
-        qtbot.waitUntil(lambda: root is not None, timeout=100)
+        qtbot.waitUntil(lambda: root is not None, timeout=10)
 
         # Load patient data
         load_patient(vgt_app)
-        qtbot.wait(300)
+        qtbot.wait(30)
 
         # Test score calculation capabilities
         score_manager = vgt_app.bridge("scoreManagerBridge")
@@ -416,7 +416,7 @@ class TestScoreIntegrationPerformance:
         )
         quick_widget.setSource(QUrl.fromLocalFile(str(report_qml_path)))
 
-        qtbot.waitUntil(lambda: quick_widget.status() == QQuickWidget.Status.Ready, timeout=300)
+        qtbot.waitUntil(lambda: quick_widget.status() == QQuickWidget.Status.Ready, timeout=10)
 
         load_time = time.time() - start_time
 
@@ -439,7 +439,7 @@ class TestScoreIntegrationPerformance:
         )
         quick_widget.setSource(QUrl.fromLocalFile(str(report_qml_path)))
 
-        qtbot.waitUntil(lambda: quick_widget.status() == QQuickWidget.Status.Ready, timeout=300)
+        qtbot.waitUntil(lambda: quick_widget.status() == QQuickWidget.Status.Ready, timeout=10)
 
         # Test multiple loads to check for performance degradation
         for _ in range(3):
@@ -447,7 +447,7 @@ class TestScoreIntegrationPerformance:
 
             # Simulate section type change by reloading
             quick_widget.setSource(QUrl.fromLocalFile(str(report_qml_path)))
-            qtbot.waitUntil(lambda: quick_widget.status() == QQuickWidget.Status.Ready, timeout=200)
+            qtbot.waitUntil(lambda: quick_widget.status() == QQuickWidget.Status.Ready, timeout=10)
 
             switch_time = time.time() - start_time
             assert switch_time < 2.0
@@ -465,18 +465,18 @@ class TestScoreIntegrationPerformance:
         initial_memory = process.memory_info().rss / 1024 / 1024  # MB
 
         root = vgt_app.engine.rootObjects()[0]
-        qtbot.waitUntil(lambda: root is not None, timeout=100)
+        qtbot.waitUntil(lambda: root is not None, timeout=10)
 
         # Load patient and navigate to report
         load_patient(vgt_app)
-        qtbot.wait(300)
+        qtbot.wait(30)
 
         report_button = root.findChild(
             QObject, "reportButton", Qt.FindChildOption.FindChildrenRecursively
         )
         if report_button:
             report_button.metaObject().invokeMethod(report_button, "clicked")
-            qtbot.wait(300)
+            qtbot.wait(30)
 
         # Check memory after loading
         final_memory = process.memory_info().rss / 1024 / 1024  # MB
@@ -504,7 +504,7 @@ class TestScoreIntegrationRegression:
         )
         quick_widget.setSource(QUrl.fromLocalFile(str(report_qml_path)))
 
-        qtbot.waitUntil(lambda: quick_widget.status() == QQuickWidget.Status.Ready, timeout=300)
+        qtbot.waitUntil(lambda: quick_widget.status() == QQuickWidget.Status.Ready, timeout=10)
 
         root = quick_widget.rootObject()
         assert root is not None
@@ -539,7 +539,7 @@ class TestScoreIntegrationRegression:
         )
         quick_widget.setSource(QUrl.fromLocalFile(str(report_qml_path)))
 
-        qtbot.waitUntil(lambda: quick_widget.status() == QQuickWidget.Status.Ready, timeout=300)
+        qtbot.waitUntil(lambda: quick_widget.status() == QQuickWidget.Status.Ready, timeout=10)
 
         assert quick_widget.status() == QQuickWidget.Status.Ready
         assert quick_widget.rootObject() is not None
@@ -559,7 +559,7 @@ class TestScoreIntegrationRegression:
         )
         quick_widget.setSource(QUrl.fromLocalFile(str(report_qml_path)))
 
-        qtbot.waitUntil(lambda: quick_widget.status() == QQuickWidget.Status.Ready, timeout=300)
+        qtbot.waitUntil(lambda: quick_widget.status() == QQuickWidget.Status.Ready, timeout=10)
 
         root = quick_widget.rootObject()
         assert root is not None
@@ -598,7 +598,7 @@ class TestScoreIntegrationRegression:
         )
         quick_widget.setSource(QUrl.fromLocalFile(str(report_qml_path)))
 
-        qtbot.waitUntil(lambda: quick_widget.status() == QQuickWidget.Status.Ready, timeout=300)
+        qtbot.waitUntil(lambda: quick_widget.status() == QQuickWidget.Status.Ready, timeout=10)
 
         root = quick_widget.rootObject()
         assert root is not None
@@ -638,7 +638,7 @@ class TestScoreIntegrationAccessibility:
         )
         quick_widget.setSource(QUrl.fromLocalFile(str(report_qml_path)))
 
-        qtbot.waitUntil(lambda: quick_widget.status() == QQuickWidget.Status.Ready, timeout=300)
+        qtbot.waitUntil(lambda: quick_widget.status() == QQuickWidget.Status.Ready, timeout=10)
 
         # Test that component loads and is accessible
         assert quick_widget.status() == QQuickWidget.Status.Ready
@@ -662,7 +662,7 @@ class TestScoreIntegrationAccessibility:
         )
         quick_widget.setSource(QUrl.fromLocalFile(str(score_section_path)))
 
-        qtbot.waitUntil(lambda: quick_widget.status() == QQuickWidget.Status.Ready, timeout=300)
+        qtbot.waitUntil(lambda: quick_widget.status() == QQuickWidget.Status.Ready, timeout=10)
 
         root = quick_widget.rootObject()
         assert root is not None
@@ -699,7 +699,7 @@ class TestScoreIntegrationAccessibility:
         )
         quick_widget.setSource(QUrl.fromLocalFile(str(score_section_path)))
 
-        qtbot.waitUntil(lambda: quick_widget.status() == QQuickWidget.Status.Ready, timeout=300)
+        qtbot.waitUntil(lambda: quick_widget.status() == QQuickWidget.Status.Ready, timeout=10)
 
         # Test that visual components load correctly
         assert quick_widget.status() == QQuickWidget.Status.Ready
@@ -714,11 +714,11 @@ class TestScoreIntegrationEndToEnd:
     ) -> None:
         """Test the complete score workflow from start to finish."""
         root = vgt_app.engine.rootObjects()[0]
-        qtbot.waitUntil(lambda: root is not None, timeout=100)
+        qtbot.waitUntil(lambda: root is not None, timeout=10)
 
         # 1. Load patient data
         load_patient(vgt_app)
-        qtbot.wait(300)
+        qtbot.wait(30)
 
         # 2. Navigate to report
         report_button = root.findChild(
@@ -726,7 +726,7 @@ class TestScoreIntegrationEndToEnd:
         )
         if report_button:
             report_button.metaObject().invokeMethod(report_button, "clicked")
-            qtbot.wait(300)
+            qtbot.wait(30)
 
         # 3. Verify report loads
         main_loader = root.findChild(
@@ -734,7 +734,7 @@ class TestScoreIntegrationEndToEnd:
         )
         if main_loader:
             qtbot.waitUntil(
-                lambda: "Report.qml" in str(main_loader.property("source")), timeout=300
+                lambda: "Report.qml" in str(main_loader.property("source")), timeout=10
             )
 
         # 4. Test score manager integration
@@ -746,11 +746,11 @@ class TestScoreIntegrationEndToEnd:
     ) -> None:
         """Stress test for score integration functionality."""
         root = vgt_app.engine.rootObjects()[0]
-        qtbot.waitUntil(lambda: root is not None, timeout=100)
+        qtbot.waitUntil(lambda: root is not None, timeout=10)
 
         # Load patient data
         load_patient(vgt_app)
-        qtbot.wait(300)
+        qtbot.wait(30)
 
         # Navigate to report multiple times
         for i in range(3):
@@ -759,7 +759,7 @@ class TestScoreIntegrationEndToEnd:
             )
             if report_button:
                 report_button.metaObject().invokeMethod(report_button, "clicked")
-                qtbot.wait(200)
+                qtbot.wait(20)
 
                 # Navigate away and back
                 patient_button = root.findChild(
@@ -767,7 +767,7 @@ class TestScoreIntegrationEndToEnd:
                 )
                 if patient_button:
                     patient_button.metaObject().invokeMethod(patient_button, "clicked")
-                    qtbot.wait(200)
+                    qtbot.wait(20)
 
         # Application should remain stable
         assert root is not None

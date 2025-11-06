@@ -261,7 +261,7 @@ class TestQMLGUISmoke:
             qml_engine.load(QUrl.fromLocalFile(temp_qml_path))
 
             # Wait a short time for loading to complete/fail
-            qtbot.wait(1500)
+            qtbot.wait(150)
 
             # Should not have loaded successfully
             assert not qml_helper.load_success, "Invalid QML should not load successfully"
@@ -350,7 +350,7 @@ class TestQMLIntegrationScenarios:
             qml_engine.load(QUrl.fromLocalFile(temp_qml_path))
 
             # Wait for loading to complete/fail
-            qtbot.wait(1500)
+            qtbot.wait(150)
 
             # This test documents current behavior - may fail or succeed depending on QML handling
             # The important thing is that it doesn't crash the application

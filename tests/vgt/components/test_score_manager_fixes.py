@@ -94,7 +94,7 @@ def score_manager_gui_test_main(qtbot: QtBot) -> ScoreManagerGUITestMain:
     window = ScoreManagerGUITestMain()
     window.show()
     qtbot.addWidget(window)
-    qtbot.waitUntil(lambda: window.isVisible(), timeout=100)
+    qtbot.waitUntil(lambda: window.isVisible(), timeout=10)
     return window
 
 
@@ -106,7 +106,7 @@ class TestScoreManagerGUIFixes:
     ) -> None:
         """Test that ScoreManager loads without QML errors."""
         quick_widget = score_manager_gui_test_main.load_score_manager_component()
-        qtbot.waitUntil(lambda: quick_widget.status() == QQuickWidget.Status.Ready, timeout=300)
+        qtbot.waitUntil(lambda: quick_widget.status() == QQuickWidget.Status.Ready, timeout=10)
 
         assert quick_widget.status() == QQuickWidget.Status.Ready
         assert quick_widget.rootObject() is not None
@@ -116,7 +116,7 @@ class TestScoreManagerGUIFixes:
     ) -> None:
         """Test that required translation keys are available."""
         quick_widget = score_manager_gui_test_main.load_score_manager_component()
-        qtbot.waitUntil(lambda: quick_widget.status() == QQuickWidget.Status.Ready, timeout=300)
+        qtbot.waitUntil(lambda: quick_widget.status() == QQuickWidget.Status.Ready, timeout=10)
 
         # Test that MockTranslate provides required keys
         translate = MockTranslate()
@@ -131,7 +131,7 @@ class TestScoreManagerGUIFixes:
     ) -> None:
         """Test that Style import is available and doesn't cause errors."""
         quick_widget = score_manager_gui_test_main.load_score_manager_component()
-        qtbot.waitUntil(lambda: quick_widget.status() == QQuickWidget.Status.Ready, timeout=300)
+        qtbot.waitUntil(lambda: quick_widget.status() == QQuickWidget.Status.Ready, timeout=10)
 
         # If component loads successfully, Style import is working
         assert quick_widget.status() == QQuickWidget.Status.Ready
@@ -142,7 +142,7 @@ class TestScoreManagerGUIFixes:
         """Test that there are no QML property assignment errors."""
         with caplog.at_level(logging.WARNING):
             quick_widget = score_manager_gui_test_main.load_score_manager_component()
-            qtbot.waitUntil(lambda: quick_widget.status() == QQuickWidget.Status.Ready, timeout=300)
+            qtbot.waitUntil(lambda: quick_widget.status() == QQuickWidget.Status.Ready, timeout=10)
 
         # Check that no critical QML errors were logged
         qml_errors = [record for record in caplog.records if "qml" in record.message.lower()]
@@ -156,7 +156,7 @@ class TestScoreManagerGUIFixes:
     ) -> None:
         """Test score selection functionality works without errors."""
         quick_widget = score_manager_gui_test_main.load_score_manager_component()
-        qtbot.waitUntil(lambda: quick_widget.status() == QQuickWidget.Status.Ready, timeout=300)
+        qtbot.waitUntil(lambda: quick_widget.status() == QQuickWidget.Status.Ready, timeout=10)
 
         root = quick_widget.rootObject()
         assert root is not None
@@ -259,7 +259,7 @@ class TestScoreManagerPerformanceImprovements:
 
         start_time = time.time()
         quick_widget = score_manager_gui_test_main.load_score_manager_component()
-        qtbot.waitUntil(lambda: quick_widget.status() == QQuickWidget.Status.Ready, timeout=300)
+        qtbot.waitUntil(lambda: quick_widget.status() == QQuickWidget.Status.Ready, timeout=10)
         load_time = time.time() - start_time
 
         # Should load within reasonable time
@@ -273,11 +273,11 @@ class TestScoreManagerWithApp:
     def test_score_manager_in_full_app(self, vgt_app: App, qtbot: QtBot) -> None:
         """Test Score Manager functionality within full application."""
         root = vgt_app.engine.rootObjects()[0]
-        qtbot.waitUntil(lambda: root is not None, timeout=100)
+        qtbot.waitUntil(lambda: root is not None, timeout=10)
 
         # Load patient data
         load_patient(vgt_app)
-        qtbot.wait(200)
+        qtbot.wait(20)
 
         # Get score manager bridge
         score_manager = vgt_app.bridge("scoreManagerBridge")
@@ -294,7 +294,7 @@ class TestScoreManagerWithApp:
     def test_score_manager_navigation(self, vgt_app: App, qtbot: QtBot) -> None:
         """Test navigation to Score Manager doesn't cause errors."""
         root = vgt_app.engine.rootObjects()[0]
-        qtbot.waitUntil(lambda: root is not None, timeout=100)
+        qtbot.waitUntil(lambda: root is not None, timeout=10)
 
         # Look for score management navigation
         score_button = root.findChild(
@@ -305,7 +305,7 @@ class TestScoreManagerWithApp:
             # Test clicking doesn't cause crashes
             try:
                 score_button.metaObject().invokeMethod(score_button, "clicked")
-                qtbot.wait(200)
+                qtbot.wait(20)
                 # If we get here without exceptions, navigation works
                 assert True
             except Exception as e:
@@ -314,11 +314,11 @@ class TestScoreManagerWithApp:
     def test_score_calculation_integration(self, vgt_app: App, qtbot: QtBot) -> None:
         """Test score calculation integration with patient data."""
         root = vgt_app.engine.rootObjects()[0]
-        qtbot.waitUntil(lambda: root is not None, timeout=100)
+        qtbot.waitUntil(lambda: root is not None, timeout=10)
 
         # Load patient data
         load_patient(vgt_app)
-        qtbot.wait(200)
+        qtbot.wait(20)
 
         # Test score calculation with patient data
         score_manager = vgt_app.bridge("scoreManagerBridge")
@@ -392,7 +392,7 @@ class TestScoreManagerErrorHandling:
         mock_translate = MockTranslateWithMissing()
         quick_widget.engine().rootContext().setContextProperty("translate", mock_translate)
 
-        qtbot.waitUntil(lambda: quick_widget.status() == QQuickWidget.Status.Ready, timeout=300)
+        qtbot.waitUntil(lambda: quick_widget.status() == QQuickWidget.Status.Ready, timeout=10)
 
         # Component should still load despite missing translation
         assert quick_widget.status() == QQuickWidget.Status.Ready

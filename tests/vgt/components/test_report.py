@@ -87,7 +87,7 @@ class TestReportComponent:
     ) -> None:
         """Test that the Report component loads without errors."""
         widget = report_test_main.load_report_component()
-        qtbot.wait(200)  # Allow component to load
+        qtbot.wait(20)  # Allow component to load
 
         root_object = widget.rootObject()
         assert root_object is not None
@@ -98,7 +98,7 @@ class TestReportComponent:
     ) -> None:
         """Test that the Report starts with no sections."""
         widget = report_test_main.load_report_component()
-        qtbot.wait(200)
+        qtbot.wait(20)
 
         root_object = widget.rootObject()
         assert root_object is not None
@@ -111,7 +111,7 @@ class TestReportComponent:
     ) -> None:
         """Test that clicking Add Section button creates a new section."""
         widget = report_test_main.load_report_component()
-        qtbot.wait(200)
+        qtbot.wait(20)
 
         root_object = widget.rootObject()
         assert root_object is not None
@@ -124,7 +124,7 @@ class TestReportComponent:
     ) -> None:
         """Test section deletion functionality."""
         widget = report_test_main.load_report_component()
-        qtbot.wait(200)
+        qtbot.wait(20)
 
         root_object = widget.rootObject()
         assert root_object is not None
@@ -137,7 +137,7 @@ class TestReportComponent:
     ) -> None:
         """Test section name editing functionality."""
         widget = report_test_main.load_report_component()
-        qtbot.wait(200)
+        qtbot.wait(20)
 
         root_object = widget.rootObject()
         assert root_object is not None
@@ -150,7 +150,7 @@ class TestReportComponent:
     ) -> None:
         """Test that graph selector components are present."""
         widget = report_test_main.load_report_component()
-        qtbot.wait(200)
+        qtbot.wait(20)
 
         root_object = widget.rootObject()
         assert root_object is not None
@@ -163,7 +163,7 @@ class TestReportComponent:
     ) -> None:
         """Test adding multiple sections."""
         widget = report_test_main.load_report_component()
-        qtbot.wait(200)
+        qtbot.wait(20)
 
         root_object = widget.rootObject()
         assert root_object is not None
@@ -176,7 +176,7 @@ class TestReportComponent:
     ) -> None:
         """Test creating sections programmatically."""
         widget = report_test_main.load_report_component()
-        qtbot.wait(200)
+        qtbot.wait(20)
 
         root_object = widget.rootObject()
         assert root_object is not None
@@ -219,7 +219,7 @@ class TestReportGraphSelection:
     ) -> None:
         """Test parameter data retrieval function."""
         widget = report_test_main.load_report_component()
-        qtbot.wait(200)
+        qtbot.wait(20)
 
         root_object = widget.rootObject()
         assert root_object is not None
@@ -236,7 +236,7 @@ class TestReportGraphAndParameterSelection:
     ) -> None:
         """Test parameter selection using mock data."""
         widget = report_test_main.load_report_component()
-        qtbot.wait(200)
+        qtbot.wait(20)
 
         root_object = widget.rootObject()
         assert root_object is not None
@@ -249,7 +249,7 @@ class TestReportGraphAndParameterSelection:
     ) -> None:
         """Test that graph type options are available."""
         widget = report_test_main.load_report_component()
-        qtbot.wait(200)
+        qtbot.wait(20)
 
         root_object = widget.rootObject()
         assert root_object is not None
@@ -289,7 +289,7 @@ class TestReportSectionOperations:
         main_window.show()
 
         widget = main_window.load_report_component()
-        qtbot.wait(300)  # Longer wait for stability
+        qtbot.wait(30)  # Longer wait for stability
 
         root_object = widget.rootObject()
         assert root_object is not None
@@ -430,7 +430,7 @@ class TestReportSectionOperations:
         initial_count = self._get_sections_count(root_item)
 
         # Wait and check again
-        qtbot.wait(100)
+        qtbot.wait(10)
 
         # Verify references are still valid
         current_list_view = self._get_sections_list_view(root_item)
@@ -492,7 +492,7 @@ class TestReportSectionManipulation:
     ) -> None:
         """Test basic section creation without UI interaction."""
         widget = report_test_main.load_report_component()
-        qtbot.wait(200)
+        qtbot.wait(20)
 
         root_object = widget.rootObject()
         assert root_object is not None
@@ -505,7 +505,7 @@ class TestReportSectionManipulation:
     ) -> None:
         """Test bulk section operations."""
         widget = report_test_main.load_report_component()
-        qtbot.wait(200)
+        qtbot.wait(20)
 
         root_object = widget.rootObject()
         assert root_object is not None
@@ -522,7 +522,7 @@ class TestReportIntegrationScenarios:
     ) -> None:
         """Test component structure and stability."""
         widget = report_test_main.load_report_component()
-        qtbot.wait(200)
+        qtbot.wait(20)
 
         root_object = widget.rootObject()
         assert root_object is not None
@@ -535,7 +535,7 @@ class TestReportIntegrationScenarios:
     ) -> None:
         """Test multiple sections with different parameters."""
         widget = report_test_main.load_report_component()
-        qtbot.wait(200)
+        qtbot.wait(20)
 
         root_object = widget.rootObject()
         assert root_object is not None
@@ -601,7 +601,7 @@ class TestReportIntegrationScenarios:
     ) -> None:
         """Test mixed section creation and deletion."""
         widget = report_test_main.load_report_component()
-        qtbot.wait(200)
+        qtbot.wait(20)
 
         root_object = widget.rootObject()
         assert root_object is not None
@@ -614,7 +614,7 @@ class TestReportIntegrationScenarios:
     ) -> None:
         """Test rapid operations for stability."""
         widget = report_test_main.load_report_component()
-        qtbot.wait(200)
+        qtbot.wait(20)
 
         root_object = widget.rootObject()
         assert root_object is not None
@@ -631,7 +631,7 @@ class TestReportPerformanceAndStability:
     ) -> None:
         """Test component loading stability."""
         widget = report_test_main.load_report_component()
-        qtbot.wait(200)
+        qtbot.wait(20)
 
         root_object = widget.rootObject()
         assert root_object is not None
@@ -642,7 +642,7 @@ class TestReportPerformanceAndStability:
     ) -> None:
         """Test memory stability with multiple sections."""
         widget = report_test_main.load_report_component()
-        qtbot.wait(200)
+        qtbot.wait(20)
 
         root_object = widget.rootObject()
         assert root_object is not None
@@ -655,7 +655,7 @@ class TestReportPerformanceAndStability:
     ) -> None:
         """Test component stability after error conditions."""
         widget = report_test_main.load_report_component()
-        qtbot.wait(200)
+        qtbot.wait(20)
 
         root_object = widget.rootObject()
         assert root_object is not None

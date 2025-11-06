@@ -123,7 +123,7 @@ class TestTriState:
     ) -> Tuple[QObject, QObject]:
         """Helper to load TriState.qml and get root and combobox."""
         widget = atomic_test_main.load_qml_component("Atoms/TriState.qml")
-        qtbot.wait(100)  # Allow component to load
+        qtbot.wait(10)  # Allow component to load
 
         root_item = widget.rootObject()
         assert root_item is not None, "Root item should be loaded"
@@ -150,7 +150,7 @@ class TestTriState:
     ) -> None:
         """Test that TriState.qml loads without errors and key elements are present."""
         widget = atomic_test_main.load_qml_component("Atoms/TriState.qml")
-        qtbot.wait(100)  # Allow component to load
+        qtbot.wait(10)  # Allow component to load
 
         root_item = widget.rootObject()
         assert root_item is not None
@@ -217,10 +217,10 @@ class TestTriState:
 
         # Test that storedValue syncs with tristateValue
         root_item.setProperty("tristateValue", 1)
-        qtbot.waitUntil(lambda: root_item.property("storedValue") == 1, timeout=100)
+        qtbot.waitUntil(lambda: root_item.property("storedValue") == 1, timeout=10)
 
         root_item.setProperty("tristateValue", 2)
-        qtbot.waitUntil(lambda: root_item.property("storedValue") == 2, timeout=100)
+        qtbot.waitUntil(lambda: root_item.property("storedValue") == 2, timeout=10)
 
     def test_tristate_signal_emission(
         self, atomic_test_main: AtomicComponentTestMain, qtbot: QtBot
@@ -259,7 +259,7 @@ class TestStringComponent:
     ) -> QObject:
         """Helper to load StringComponent.qml and get root item."""
         widget = atomic_test_main.load_qml_component("Atoms/StringComponent.qml")
-        qtbot.wait(100)  # Allow component to load
+        qtbot.wait(10)  # Allow component to load
 
         root_item = widget.rootObject()
         assert root_item is not None, "Root item should be loaded"
@@ -314,7 +314,7 @@ class TestSimpleValueComponent:
     ) -> QObject:
         """Helper to load SimpleValueComponent.qml and get root item."""
         widget = atomic_test_main.load_qml_component("Atoms/SimpleValueComponent.qml")
-        qtbot.wait(100)  # Allow component to load
+        qtbot.wait(10)  # Allow component to load
 
         root_item = widget.rootObject()
         assert root_item is not None, "Root item should be loaded"
@@ -362,7 +362,7 @@ class TestCPopup:
     ) -> QObject:
         """Helper to load CPopup.qml and get root item."""
         widget = atomic_test_main.load_qml_component("Atoms/CPopup.qml")
-        qtbot.wait(100)  # Allow component to load
+        qtbot.wait(10)  # Allow component to load
 
         root_item = widget.rootObject()
         assert root_item is not None, "Root item should be loaded"
@@ -466,7 +466,7 @@ class TestAtomicComponentsIntegration:
         for component_name in components:
             # Load component using the test main window approach
             widget = atomic_test_main.load_qml_component(component_name)
-            qtbot.wait(100)  # Allow component to load
+            qtbot.wait(10)  # Allow component to load
 
             # Check that component loaded successfully
             assert widget.status() != QQuickWidget.Status.Error, f"Failed to load {component_name}"

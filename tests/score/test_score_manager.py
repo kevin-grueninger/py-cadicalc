@@ -87,10 +87,24 @@ class TestScoreManagerBridge:
         # Mock that checking existing scores fails
         mock_importer.get_available_scores.side_effect = Exception("Test error")
 
-        result = bridge.importAllScores()
+        # Mock both QThread and ScoreLoadingWorker to prevent actual thread creation
+        # This avoids Qt thread cleanup issues that crash pytest on Windows
+        with patch("cadicalc.gui.score_manager.QThread") as mock_qthread, \
+             patch("cadicalc.gui.score_manager.ScoreLoadingWorker") as mock_worker_class:
+            mock_thread = MagicMock()
+            mock_worker = MagicMock()
+            mock_qthread.return_value = mock_thread
+            mock_worker_class.return_value = mock_worker
 
-        # Should still try to start background loading
-        assert result is True
+            result = bridge.importAllScores()
+
+            # Should still try to start background loading
+            assert result is True
+
+            # Verify thread was created and started (but didn't actually run async)
+            mock_qthread.assert_called_once()
+            mock_worker_class.assert_called_once()
+            mock_thread.start.assert_called_once()
 
     def test_calculate_score(self, bridge: ScoreManagerBridge, mock_importer: MagicMock) -> None:
         """Test calculating a score."""

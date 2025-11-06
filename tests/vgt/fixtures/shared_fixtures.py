@@ -28,10 +28,18 @@ def vgt_config() -> Generator[Config, Any, None]:
     yield config
 
 
-@pytest.fixture(scope="function")
+@pytest.fixture(scope="session")
 def vgt_app(vgt_config: Config, qt_session_app) -> Generator[App, Any, None]:
-    """Shared app fixture for VGT tests with enhanced QML loading."""
-    # Always create a fresh app instance for each test
+    """Shared app fixture for VGT tests with enhanced QML loading.
+    
+    NOTE: Changed to session scope to prevent Qt cleanup crashes on Windows.
+    Multiple app creations/destructions cause access violations in Qt on Windows.
+    """
+    # Reset the App singleton to allow creation of session-scoped instance
+    # This is necessary if a previous test session left the instance set
+    App._instance = None
+    
+    # Create a single app instance for the entire test session
     app = App(bridges=create_gui_bridges())
     assert app is not None
 
@@ -49,8 +57,8 @@ def vgt_app(vgt_config: Config, qt_session_app) -> Generator[App, Any, None]:
 
     yield app
 
-    # Enhanced cleanup for function-scoped fixture
-    _cleanup_vgt_app(app)
+    # Minimal cleanup for session-scoped fixture to avoid Windows Qt crashes
+    _cleanup_vgt_app_session(app)
 
 
 def _setup_clinical_data() -> None:
@@ -108,6 +116,44 @@ def _is_qml_ready(app: App) -> bool:
         )
     except Exception:
         return False
+
+
+def _cleanup_vgt_app_session(app: App) -> None:
+    """Minimal cleanup for session-scoped VGT app to avoid Windows Qt crashes.
+    
+    For session-scoped fixtures, we want minimal cleanup to avoid Qt access violations.
+    The QApplication will be cleaned up by the qt_session_app fixture.
+    """
+    if app is None:
+        return
+
+    import logging
+    import platform
+
+    logger = logging.getLogger(__name__)
+
+    try:
+        # Only clear the component cache, nothing else
+        if hasattr(app, "engine") and app.engine is not None:
+            try:
+                app.engine.clearComponentCache()
+            except Exception:
+                pass  # Ignore errors during cleanup
+
+        # On non-Windows, we can process events one more time
+        if platform.system() != "Windows":
+            if hasattr(app, "app") and app.app is not None:
+                try:
+                    app.app.processEvents()
+                except Exception:
+                    pass
+
+        # Reset the singleton instance so it can be recreated in next test session
+        App._instance = None
+
+    except Exception as e:
+        logger.warning(f"Error during session app cleanup: {e}")
+    # DO NOT call app.app.quit() for session-scoped fixture to avoid Qt crashes
 
 
 def _cleanup_vgt_app(app: App) -> None:
@@ -197,6 +243,37 @@ def load_patient(app: App) -> PatientDataModel:
     return patient_data_model
 
 
+@pytest.fixture(scope="function")
+def vgt_test_isolation(vgt_app: App) -> Generator[None, Any, None]:
+    """Reset VGT app state between tests to ensure isolation.
+    
+    Since vgt_app is session-scoped, we need to manually reset state between tests
+    to prevent test interference. This fixture must be explicitly requested by tests
+    that need it (not autouse to avoid affecting non-VGT tests).
+    """
+    # Cleanup before test
+    try:
+        # Clear QML component cache before each test
+        if hasattr(vgt_app, "engine") and vgt_app.engine is not None:
+            vgt_app.engine.clearComponentCache()
+
+        # Process any pending events
+        if hasattr(vgt_app, "app") and vgt_app.app is not None:
+            vgt_app.app.processEvents()
+    except Exception:
+        pass  # Ignore errors during pre-test cleanup
+
+    yield
+
+    # Cleanup after test
+    try:
+        # Process events after test to clean up any pending operations
+        if hasattr(vgt_app, "app") and vgt_app.app is not None:
+            vgt_app.app.processEvents()
+    except Exception:
+        pass  # Ignore errors during post-test cleanup
+
+
 @pytest.fixture
 def loaded_table_model(vgt_app: App, qtbot: QtBot) -> TableModel:
     """Load and wait for clinical_data into the TableModel for GUI tests."""
@@ -209,5 +286,5 @@ def loaded_table_model(vgt_app: App, qtbot: QtBot) -> TableModel:
         table_model.load({})
     if hasattr(table_model, "load_resource"):
         table_model.load_resource("data/clinical_data")
-        qtbot.waitUntil(lambda: getattr(table_model, "rowCount", lambda: 0)() > 0, timeout=100)
+        qtbot.waitUntil(lambda: getattr(table_model, "rowCount", lambda: 0)() > 0, timeout=10)
     return table_model

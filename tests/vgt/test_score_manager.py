@@ -56,7 +56,7 @@ class TestScoreManagerBridgeVGT:
         ]
 
         # Test the slot call
-        with qtbot.waitSignal(score_bridge.scoresChanged, timeout=100, raising=False):
+        with qtbot.waitSignal(score_bridge.scoresChanged, timeout=10, raising=False):
             result = score_bridge.getAvailableScores()
 
         assert isinstance(result, list)
@@ -76,7 +76,7 @@ class TestScoreManagerBridgeVGT:
         }
 
         # Test the slot call
-        with qtbot.waitSignal(score_bridge.scoresChanged, timeout=100, raising=False):
+        with qtbot.waitSignal(score_bridge.scoresChanged, timeout=10, raising=False):
             result = score_bridge.importAllScores()
 
         assert result is True
@@ -141,14 +141,14 @@ class TestScoreManagerBridgeVGT:
     ) -> None:
         """Test that signals are emitted correctly."""
         # Test scoreImported signal
-        with qtbot.waitSignal(score_bridge.scoreImported, timeout=100) as blocker:
+        with qtbot.waitSignal(score_bridge.scoreImported, timeout=10) as blocker:
             score_bridge.scoreImported.emit("Test Score")
 
         assert blocker.signal_triggered
         assert blocker.args == ["Test Score"]
 
         # Test scoreImportError signal
-        with qtbot.waitSignal(score_bridge.scoreImportError, timeout=100) as blocker:
+        with qtbot.waitSignal(score_bridge.scoreImportError, timeout=10) as blocker:
             score_bridge.scoreImportError.emit("Test Score", "Error message")
 
         assert blocker.signal_triggered
@@ -192,7 +192,7 @@ class TestScoreManagerBridgeVGT:
         # Mock successful reload
         mock_score_importer.reload_score.return_value = True
 
-        with qtbot.waitSignal(score_bridge.scoresChanged, timeout=100, raising=False):
+        with qtbot.waitSignal(score_bridge.scoresChanged, timeout=10, raising=False):
             result = score_bridge.reloadScore("Test Score")
 
         assert result is True

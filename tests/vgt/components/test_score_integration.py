@@ -91,7 +91,7 @@ def score_integration_test_main(qtbot: QtBot) -> ScoreIntegrationTestMain:
     window = ScoreIntegrationTestMain()
     window.show()
     qtbot.addWidget(window)
-    qtbot.waitUntil(lambda: window.isVisible(), timeout=100)
+    qtbot.waitUntil(lambda: window.isVisible(), timeout=10)
     return window
 
 
@@ -103,7 +103,7 @@ class TestScoreIntegrationBasics:
     ) -> None:
         """Test that Report component loads successfully with score integration."""
         quick_widget = score_integration_test_main.load_report_component()
-        qtbot.waitUntil(lambda: quick_widget.status() == QQuickWidget.Status.Ready, timeout=200)
+        qtbot.waitUntil(lambda: quick_widget.status() == QQuickWidget.Status.Ready, timeout=10)
 
         assert quick_widget.status() == QQuickWidget.Status.Ready
         assert quick_widget.rootObject() is not None
@@ -113,7 +113,7 @@ class TestScoreIntegrationBasics:
     ) -> None:
         """Test that 'score' is included in section type cycling."""
         quick_widget = score_integration_test_main.load_report_component()
-        qtbot.waitUntil(lambda: quick_widget.status() == QQuickWidget.Status.Ready, timeout=200)
+        qtbot.waitUntil(lambda: quick_widget.status() == QQuickWidget.Status.Ready, timeout=10)
 
         root = quick_widget.rootObject()
         assert root is not None
@@ -124,7 +124,7 @@ class TestScoreIntegrationBasics:
         )
         if add_section_button:
             add_section_button.metaObject().invokeMethod(add_section_button, "clicked")
-            qtbot.wait(100)
+            qtbot.wait(10)
 
         # Find a section and test cycling through types
         sections_list = root.findChild(
@@ -157,7 +157,7 @@ class TestScoreIntegrationBasics:
     ) -> None:
         """Test that score section content loads ScoreReportSection.qml."""
         quick_widget = score_integration_test_main.load_report_component()
-        qtbot.waitUntil(lambda: quick_widget.status() == QQuickWidget.Status.Ready, timeout=200)
+        qtbot.waitUntil(lambda: quick_widget.status() == QQuickWidget.Status.Ready, timeout=10)
 
         root = quick_widget.rootObject()
         assert root is not None
@@ -188,7 +188,7 @@ class TestScoreIntegrationBasics:
     ) -> None:
         """Test that there's no separate 'Add Score Section' button."""
         quick_widget = score_integration_test_main.load_report_component()
-        qtbot.waitUntil(lambda: quick_widget.status() == QQuickWidget.Status.Ready, timeout=200)
+        qtbot.waitUntil(lambda: quick_widget.status() == QQuickWidget.Status.Ready, timeout=10)
 
         root = quick_widget.rootObject()
         assert root is not None
@@ -224,7 +224,7 @@ class TestScoreIntegrationWithApp:
     ) -> None:
         """Test score integration functionality with loaded patient data."""
         # Wait for root objects to be available with proper context properties
-        root = wait_for_root_objects(qtbot, vgt_app.engine, timeout=500)
+        root = wait_for_root_objects(qtbot, vgt_app.engine, timeout=10)
         assert root is not None, "QML engine failed to load root objects with context properties"
 
         # Load patient data
@@ -237,7 +237,7 @@ class TestScoreIntegrationWithApp:
         available_widgets = debug_list_widgets(root)
         logger.info(f"Available widgets before looking for reportButton: {available_widgets}")
 
-        report_button = wait_for_widget(qtbot, root, "reportButton", timeout=200)
+        report_button = wait_for_widget(qtbot, root, "reportButton", timeout=10)
         assert (
             report_button is not None
         ), f"reportButton not found in QML interface. Available widgets: {available_widgets}"
@@ -247,12 +247,12 @@ class TestScoreIntegrationWithApp:
         qtbot.wait(50)  # Reduced from 200ms
 
         # Find report loader with timeout
-        main_loader = wait_for_widget(qtbot, root, "mainLoader", timeout=200)
+        main_loader = wait_for_widget(qtbot, root, "mainLoader", timeout=10)
         assert main_loader is not None, "mainLoader widget not available"
 
         # Wait for report to load
         report_loaded = wait_for_qml_component_loaded(
-            qtbot, root, "Report.qml", "mainLoader", timeout=300
+            qtbot, root, "Report.qml", "mainLoader", timeout=10
         )
         assert report_loaded, "Report component failed to load"
 
@@ -261,14 +261,14 @@ class TestScoreIntegrationWithApp:
     ) -> None:
         """Test creating sections and cycling through types including score."""
         # Wait for root objects and core UI to be fully loaded
-        root = wait_for_root_objects(qtbot, vgt_app.engine, timeout=500)
+        root = wait_for_root_objects(qtbot, vgt_app.engine, timeout=10)
         assert root is not None, "Root objects should be available after proper loading"
 
         # Load patient and navigate to report
         load_patient(vgt_app)
         qtbot.wait(50)  # Reduced from 300ms
 
-        report_button = wait_for_widget(qtbot, root, "reportButton", timeout=200)
+        report_button = wait_for_widget(qtbot, root, "reportButton", timeout=10)
         assert report_button is not None, "Report button should be available in main UI"
 
         success = invoke_qml_method(report_button, "clicked")
@@ -276,12 +276,12 @@ class TestScoreIntegrationWithApp:
         qtbot.wait(50)  # Reduced from 500ms
 
         # Find main loader and wait for report
-        main_loader = wait_for_widget(qtbot, root, "mainLoader", timeout=200)
+        main_loader = wait_for_widget(qtbot, root, "mainLoader", timeout=10)
         assert main_loader is not None, "Main loader should be available after clicking report"
 
         # Wait for report component to load
         report_loaded = wait_for_qml_component_loaded(
-            qtbot, root, "Report.qml", "mainLoader", timeout=300
+            qtbot, root, "Report.qml", "mainLoader", timeout=10
         )
         assert report_loaded, "Report component should load successfully"
 
@@ -291,7 +291,7 @@ class TestScoreIntegrationWithApp:
         )
         if add_section_button:
             add_section_button.metaObject().invokeMethod(add_section_button, "clicked")
-            qtbot.wait(300)
+            qtbot.wait(30)
 
         # Look for section type cycle button
         cycle_buttons = []
@@ -321,18 +321,18 @@ class TestScoreIntegrationWithApp:
     ) -> None:
         """Test that ScoreReportSection.qml loads correctly when score type is selected."""
         root = vgt_app.engine.rootObjects()[0]
-        qtbot.waitUntil(lambda: root is not None, timeout=100)
+        qtbot.waitUntil(lambda: root is not None, timeout=10)
 
         # Load patient and navigate to report
         load_patient(vgt_app)
-        qtbot.wait(200)
+        qtbot.wait(20)
 
         report_button = root.findChild(
             QObject, "reportButton", Qt.FindChildOption.FindChildrenRecursively
         )
         if report_button:
             report_button.metaObject().invokeMethod(report_button, "clicked")
-            qtbot.wait(200)
+            qtbot.wait(20)
 
         # Check that ScoreReportSection is available
         # This tests the integration without triggering specific UI interactions
@@ -361,11 +361,11 @@ class TestScoreDisplayFunctionality:
         }
 
         root = vgt_app.engine.rootObjects()[0]
-        qtbot.waitUntil(lambda: root is not None, timeout=100)
+        qtbot.waitUntil(lambda: root is not None, timeout=10)
 
         # Load patient data
         load_patient(vgt_app)
-        qtbot.wait(200)
+        qtbot.wait(20)
 
         # Test would involve navigating to report and checking score display
         # This is a structural test to ensure the framework is in place
@@ -376,7 +376,7 @@ class TestScoreDisplayFunctionality:
     ) -> None:
         """Test that required score section functions are defined."""
         quick_widget = score_integration_test_main.load_report_component()
-        qtbot.waitUntil(lambda: quick_widget.status() == QQuickWidget.Status.Ready, timeout=200)
+        qtbot.waitUntil(lambda: quick_widget.status() == QQuickWidget.Status.Ready, timeout=10)
 
         # This test ensures the QML file loads without syntax errors
         # The presence of score-related functions is tested implicitly
@@ -388,7 +388,7 @@ class TestScoreDisplayFunctionality:
     ) -> None:
         """Test that score metadata is properly integrated and accessible."""
         root = vgt_app.engine.rootObjects()[0]
-        qtbot.waitUntil(lambda: root is not None, timeout=100)
+        qtbot.waitUntil(lambda: root is not None, timeout=10)
 
         # Test score manager bridge accessibility
         score_manager = vgt_app.bridge("scoreManagerBridge")
@@ -411,7 +411,7 @@ class TestScoreIntegrationRegression:
     ) -> None:
         """Test that existing report functionality still works after score integration."""
         quick_widget = score_integration_test_main.load_report_component()
-        qtbot.waitUntil(lambda: quick_widget.status() == QQuickWidget.Status.Ready, timeout=200)
+        qtbot.waitUntil(lambda: quick_widget.status() == QQuickWidget.Status.Ready, timeout=10)
 
         root = quick_widget.rootObject()
         assert root is not None
@@ -428,7 +428,7 @@ class TestScoreIntegrationRegression:
     ) -> None:
         """Test that graph and text sections still function correctly."""
         quick_widget = score_integration_test_main.load_report_component()
-        qtbot.waitUntil(lambda: quick_widget.status() == QQuickWidget.Status.Ready, timeout=200)
+        qtbot.waitUntil(lambda: quick_widget.status() == QQuickWidget.Status.Ready, timeout=10)
 
         root = quick_widget.rootObject()
         assert root is not None
@@ -442,7 +442,7 @@ class TestScoreIntegrationRegression:
     ) -> None:
         """Test that section deletion works correctly with score sections."""
         quick_widget = score_integration_test_main.load_report_component()
-        qtbot.waitUntil(lambda: quick_widget.status() == QQuickWidget.Status.Ready, timeout=200)
+        qtbot.waitUntil(lambda: quick_widget.status() == QQuickWidget.Status.Ready, timeout=10)
 
         root = quick_widget.rootObject()
         assert root is not None
@@ -463,7 +463,7 @@ class TestScoreIntegrationPerformance:
 
         start_time = time.time()
         quick_widget = score_integration_test_main.load_report_component()
-        qtbot.waitUntil(lambda: quick_widget.status() == QQuickWidget.Status.Ready, timeout=200)
+        qtbot.waitUntil(lambda: quick_widget.status() == QQuickWidget.Status.Ready, timeout=10)
         load_time = time.time() - start_time
 
         # Should load within reasonable time (2 seconds is generous)
@@ -475,7 +475,7 @@ class TestScoreIntegrationPerformance:
     ) -> None:
         """Test performance with multiple score sections."""
         root = vgt_app.engine.rootObjects()[0]
-        qtbot.waitUntil(lambda: root is not None, timeout=100)
+        qtbot.waitUntil(lambda: root is not None, timeout=10)
 
         # This is a structural test - actual performance testing would
         # require creating multiple sections and measuring response times
@@ -490,7 +490,7 @@ class TestScoreIntegrationAccessibility:
     ) -> None:
         """Test keyboard navigation works with score sections."""
         quick_widget = score_integration_test_main.load_report_component()
-        qtbot.waitUntil(lambda: quick_widget.status() == QQuickWidget.Status.Ready, timeout=200)
+        qtbot.waitUntil(lambda: quick_widget.status() == QQuickWidget.Status.Ready, timeout=10)
 
         # Structural test for accessibility framework
         assert quick_widget.status() == QQuickWidget.Status.Ready
@@ -500,7 +500,7 @@ class TestScoreIntegrationAccessibility:
     ) -> None:
         """Test screen reader compatibility for score sections."""
         quick_widget = score_integration_test_main.load_report_component()
-        qtbot.waitUntil(lambda: quick_widget.status() == QQuickWidget.Status.Ready, timeout=200)
+        qtbot.waitUntil(lambda: quick_widget.status() == QQuickWidget.Status.Ready, timeout=10)
 
         # Structural test for screen reader framework
         assert quick_widget.status() == QQuickWidget.Status.Ready

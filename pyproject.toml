@@ -50,7 +50,7 @@ py-modules = ["cadicalc"]
 
 [tool.pytest.ini_options]
 pythonpath = ["cadicalc"]
-addopts = "--cov=cadicalc --cov-report=lcov:.coverage-dir/lcov.info --cov-report=html:.coverage-dir/html"
+addopts = "--cov=cadicalc --cov-append"
 testpaths = ["tests/**/*.py"]
 qt_api = "pyside6"
 markers = ["gui: mark test as a GUI test"]

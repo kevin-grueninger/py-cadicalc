@@ -557,11 +557,11 @@ class TestTypeSystemIntegration:
     def test_complete_chads_vasc_calculation(self, vgt_app: App, qtbot: QtBot) -> None:
         """Test complete CHA₂DS₂-VASc calculation with type system fixes."""
         root = vgt_app.engine.rootObjects()[0]
-        qtbot.waitUntil(lambda: root is not None, timeout=100)
+        qtbot.waitUntil(lambda: root is not None, timeout=10)
 
         # Load patient data
         load_patient(vgt_app)
-        qtbot.wait(300)
+        qtbot.wait(30)
 
         # Test CHA₂DS₂-VASc score calculation
         chads_bridge = vgt_app.bridge("chadsVascBridge")
@@ -569,7 +569,7 @@ class TestTypeSystemIntegration:
             try:
                 # Calculate score
                 chads_bridge.calculateScore()
-                qtbot.wait(200)
+                qtbot.wait(20)
 
                 # Get total score - should be a number, not boolean
                 total_score = chads_bridge.getTotalScore()
@@ -584,11 +584,11 @@ class TestTypeSystemIntegration:
     def test_score_manager_with_type_fixes(self, vgt_app: App, qtbot: QtBot) -> None:
         """Test ScoreManager with all type system fixes applied."""
         root = vgt_app.engine.rootObjects()[0]
-        qtbot.waitUntil(lambda: root is not None, timeout=100)
+        qtbot.waitUntil(lambda: root is not None, timeout=10)
 
         # Load patient data
         load_patient(vgt_app)
-        qtbot.wait(300)
+        qtbot.wait(30)
 
         # Test score manager
         score_manager = vgt_app.bridge("scoreManagerBridge")
@@ -596,7 +596,7 @@ class TestTypeSystemIntegration:
             try:
                 # Import scores
                 score_manager.importAllScores()
-                qtbot.wait(500)
+                qtbot.wait(50)
 
                 # Get available scores
                 available_scores = score_manager.getAvailableScores()
@@ -711,11 +711,11 @@ class TestRegressionValidation:
     def test_score_calculation_backward_compatibility(self, vgt_app: App, qtbot: QtBot) -> None:
         """Test that score calculations remain backward compatible."""
         root = vgt_app.engine.rootObjects()[0]
-        qtbot.waitUntil(lambda: root is not None, timeout=100)
+        qtbot.waitUntil(lambda: root is not None, timeout=10)
 
         # Load patient data
         load_patient(vgt_app)
-        qtbot.wait(300)
+        qtbot.wait(30)
 
         # Test that existing score bridges still work
         bridges_to_test = ["chadsVascBridge", "smartBridge", "bcnBioBridge"]
@@ -727,7 +727,7 @@ class TestRegressionValidation:
                     # Should be able to call basic methods without errors
                     if hasattr(bridge, "calculateScore"):
                         bridge.calculateScore()
-                        qtbot.wait(100)
+                        qtbot.wait(10)
 
                 except Exception as e:
                     logger.warning(f"Backward compatibility test for {bridge_name}: {e}")

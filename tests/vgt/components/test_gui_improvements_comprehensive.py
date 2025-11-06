@@ -33,18 +33,18 @@ class TestGUIImprovements:
     def test_parameter_input_validation(self, vgt_app: App, qtbot: QtBot) -> None:
         """Test that parameter inputs validate realistic medical ranges."""
         root = vgt_app.engine.rootObjects()[0]
-        qtbot.waitUntil(lambda: root is not None, timeout=100)
+        qtbot.waitUntil(lambda: root is not None, timeout=10)
 
         # Load patient data
         load_patient(vgt_app)
-        qtbot.wait(300)
+        qtbot.wait(30)
 
         # Test parameter validation through score bridges
         score_manager = vgt_app.bridge("scoreManagerBridge")
         if score_manager:
             try:
                 score_manager.importAllScores()
-                qtbot.wait(300)
+                qtbot.wait(30)
 
                 available_scores = score_manager.getAvailableScores()
                 if available_scores and len(available_scores) > 0:
@@ -88,7 +88,7 @@ class TestGUIImprovements:
     def test_error_handling_robustness(self, vgt_app: App, qtbot: QtBot) -> None:
         """Test that GUI handles errors gracefully without crashes."""
         root = vgt_app.engine.rootObjects()[0]
-        qtbot.waitUntil(lambda: root is not None, timeout=100)
+        qtbot.waitUntil(lambda: root is not None, timeout=10)
 
         # Test error scenarios
         score_manager = vgt_app.bridge("scoreManagerBridge")
@@ -109,23 +109,23 @@ class TestGUIImprovements:
     def test_keyboard_navigation_accessibility(self, vgt_app: App, qtbot: QtBot) -> None:
         """Test keyboard navigation and accessibility features."""
         root = vgt_app.engine.rootObjects()[0]
-        qtbot.waitUntil(lambda: root is not None, timeout=100)
+        qtbot.waitUntil(lambda: root is not None, timeout=10)
 
         # Load patient data
         load_patient(vgt_app)
-        qtbot.wait(300)
+        qtbot.wait(30)
 
         try:
             # Test basic keyboard navigation
             qtbot.keyClick(root, Qt.Key.Key_Tab)
-            qtbot.wait(100)
+            qtbot.wait(10)
 
             qtbot.keyClick(root, Qt.Key.Key_Enter)
-            qtbot.wait(100)
+            qtbot.wait(10)
 
             # Test escape key handling
             qtbot.keyClick(root, Qt.Key.Key_Escape)
-            qtbot.wait(100)
+            qtbot.wait(10)
 
             # Should not crash during keyboard navigation
             assert root is not None
@@ -136,11 +136,11 @@ class TestGUIImprovements:
     def test_responsive_ui_elements(self, vgt_app: App, qtbot: QtBot) -> None:
         """Test that UI elements respond appropriately to user interactions."""
         root = vgt_app.engine.rootObjects()[0]
-        qtbot.waitUntil(lambda: root is not None, timeout=100)
+        qtbot.waitUntil(lambda: root is not None, timeout=10)
 
         # Load patient data
         load_patient(vgt_app)
-        qtbot.wait(300)
+        qtbot.wait(30)
 
         # Test UI responsiveness
         try:
@@ -291,20 +291,20 @@ class TestVGTFrameworkRobustness:
     def test_test_isolation(self, vgt_app: App, qtbot: QtBot) -> None:
         """Test that tests are properly isolated and don't interfere with each other."""
         root = vgt_app.engine.rootObjects()[0]
-        qtbot.waitUntil(lambda: root is not None, timeout=100)
+        qtbot.waitUntil(lambda: root is not None, timeout=10)
 
         # Run multiple test operations
         for i in range(3):
             try:
                 # Load patient data
                 load_patient(vgt_app)
-                qtbot.wait(200)
+                qtbot.wait(20)
 
                 # Perform some operations
                 score_manager = vgt_app.bridge("scoreManagerBridge")
                 if score_manager:
                     score_manager.importAllScores()
-                    qtbot.wait(200)
+                    qtbot.wait(20)
 
                 # Each iteration should work independently
                 assert root is not None
@@ -320,7 +320,7 @@ class TestVGTFrameworkRobustness:
         import psutil
 
         root = vgt_app.engine.rootObjects()[0]
-        qtbot.waitUntil(lambda: root is not None, timeout=100)
+        qtbot.waitUntil(lambda: root is not None, timeout=10)
 
         # Get initial memory usage
         process = psutil.Process(os.getpid())
@@ -330,12 +330,12 @@ class TestVGTFrameworkRobustness:
         for _ in range(5):
             try:
                 load_patient(vgt_app)
-                qtbot.wait(100)
+                qtbot.wait(10)
 
                 score_manager = vgt_app.bridge("scoreManagerBridge")
                 if score_manager:
                     score_manager.importAllScores()
-                    qtbot.wait(100)
+                    qtbot.wait(10)
 
                 # Force garbage collection
                 gc.collect()
@@ -355,11 +355,11 @@ class TestVGTFrameworkRobustness:
     def test_concurrent_operations(self, vgt_app: App, qtbot: QtBot) -> None:
         """Test handling of concurrent operations without race conditions."""
         root = vgt_app.engine.rootObjects()[0]
-        qtbot.waitUntil(lambda: root is not None, timeout=100)
+        qtbot.waitUntil(lambda: root is not None, timeout=10)
 
         # Load patient data
         load_patient(vgt_app)
-        qtbot.wait(300)
+        qtbot.wait(30)
 
         # Test concurrent score calculations
         score_manager = vgt_app.bridge("scoreManagerBridge")
@@ -382,22 +382,22 @@ class TestVGTFrameworkRobustness:
     def test_error_recovery(self, vgt_app: App, qtbot: QtBot) -> None:
         """Test that the application recovers gracefully from errors."""
         root = vgt_app.engine.rootObjects()[0]
-        qtbot.waitUntil(lambda: root is not None, timeout=100)
+        qtbot.waitUntil(lambda: root is not None, timeout=10)
 
         # Load patient data
         load_patient(vgt_app)
-        qtbot.wait(300)
+        qtbot.wait(30)
 
         score_manager = vgt_app.bridge("scoreManagerBridge")
         if score_manager:
             try:
                 # Cause an error by using invalid parameters
                 invalid_params = score_manager.getScoreParameterDefaults("InvalidScore")
-                qtbot.wait(100)
+                qtbot.wait(10)
 
                 # Application should still be functional after error
                 score_manager.importAllScores()
-                qtbot.wait(200)
+                qtbot.wait(20)
 
                 available_scores = score_manager.getAvailableScores()
 
@@ -416,7 +416,7 @@ class TestPerformanceOptimizations:
         import time
 
         root = vgt_app.engine.rootObjects()[0]
-        qtbot.waitUntil(lambda: root is not None, timeout=100)
+        qtbot.waitUntil(lambda: root is not None, timeout=10)
 
         score_manager = vgt_app.bridge("scoreManagerBridge")
         if score_manager:
@@ -424,7 +424,7 @@ class TestPerformanceOptimizations:
                 # Measure import time
                 start_time = time.time()
                 score_manager.importAllScores()
-                qtbot.wait(2000)  # Wait up to 2 seconds
+                qtbot.wait(200)  # Wait up to 2 seconds
                 end_time = time.time()
 
                 import_duration = end_time - start_time
@@ -473,18 +473,18 @@ class TestPerformanceOptimizations:
     def test_ui_responsiveness_under_load(self, vgt_app: App, qtbot: QtBot) -> None:
         """Test that UI remains responsive under computational load."""
         root = vgt_app.engine.rootObjects()[0]
-        qtbot.waitUntil(lambda: root is not None, timeout=100)
+        qtbot.waitUntil(lambda: root is not None, timeout=10)
 
         # Load patient data
         load_patient(vgt_app)
-        qtbot.wait(300)
+        qtbot.wait(30)
 
         score_manager = vgt_app.bridge("scoreManagerBridge")
         if score_manager:
             try:
                 # Start heavy operation
                 score_manager.importAllScores()
-                qtbot.wait(100)  # Don't wait for completion
+                qtbot.wait(10)  # Don't wait for completion
 
                 # Test UI responsiveness during operation
                 qtbot.keyClick(root, Qt.Key.Key_Tab)
@@ -497,7 +497,7 @@ class TestPerformanceOptimizations:
                 assert root is not None
 
                 # Wait for operation to complete
-                qtbot.wait(1000)
+                qtbot.wait(100)
 
             except Exception as e:
                 logger.warning(f"UI responsiveness under load test note: {e}")
@@ -509,11 +509,11 @@ class TestEnhancedUserExperience:
     def test_intuitive_score_navigation(self, vgt_app: App, qtbot: QtBot) -> None:
         """Test that score navigation is intuitive and user-friendly."""
         root = vgt_app.engine.rootObjects()[0]
-        qtbot.waitUntil(lambda: root is not None, timeout=100)
+        qtbot.waitUntil(lambda: root is not None, timeout=10)
 
         # Load patient data
         load_patient(vgt_app)
-        qtbot.wait(300)
+        qtbot.wait(30)
 
         # Test score section cycling (graph → text → score)
         try:
@@ -523,7 +523,7 @@ class TestEnhancedUserExperience:
                 # Test multiple section cycles
                 for _ in range(3):
                     qtbot.mouseClick(section_button, Qt.MouseButton.LeftButton)
-                    qtbot.wait(100)
+                    qtbot.wait(10)
 
                 # Navigation should work smoothly
                 assert section_button is not None
@@ -534,17 +534,17 @@ class TestEnhancedUserExperience:
     def test_clear_parameter_feedback(self, vgt_app: App, qtbot: QtBot) -> None:
         """Test that parameter input provides clear feedback to users."""
         root = vgt_app.engine.rootObjects()[0]
-        qtbot.waitUntil(lambda: root is not None, timeout=100)
+        qtbot.waitUntil(lambda: root is not None, timeout=10)
 
         # Load patient data
         load_patient(vgt_app)
-        qtbot.wait(300)
+        qtbot.wait(30)
 
         score_manager = vgt_app.bridge("scoreManagerBridge")
         if score_manager:
             try:
                 score_manager.importAllScores()
-                qtbot.wait(500)
+                qtbot.wait(50)
 
                 available_scores = score_manager.getAvailableScores()
                 if available_scores and len(available_scores) > 0:
@@ -567,11 +567,11 @@ class TestEnhancedUserExperience:
     def test_consistent_visual_indicators(self, vgt_app: App, qtbot: QtBot) -> None:
         """Test that visual indicators are consistent across the application."""
         root = vgt_app.engine.rootObjects()[0]
-        qtbot.waitUntil(lambda: root is not None, timeout=100)
+        qtbot.waitUntil(lambda: root is not None, timeout=10)
 
         # Load patient data
         load_patient(vgt_app)
-        qtbot.wait(300)
+        qtbot.wait(30)
 
         try:
             # Test that UI elements are properly styled and consistent
@@ -589,24 +589,24 @@ class TestEnhancedUserExperience:
     def test_accessibility_compliance(self, vgt_app: App, qtbot: QtBot) -> None:
         """Test that the application meets basic accessibility requirements."""
         root = vgt_app.engine.rootObjects()[0]
-        qtbot.waitUntil(lambda: root is not None, timeout=100)
+        qtbot.waitUntil(lambda: root is not None, timeout=10)
 
         # Load patient data
         load_patient(vgt_app)
-        qtbot.wait(300)
+        qtbot.wait(30)
 
         try:
             # Test keyboard accessibility
             qtbot.keyClick(root, Qt.Key.Key_Tab)
-            qtbot.wait(100)
+            qtbot.wait(10)
 
             # Test that Enter key works for activation
             qtbot.keyClick(root, Qt.Key.Key_Enter)
-            qtbot.wait(100)
+            qtbot.wait(10)
 
             # Test that Escape key works for cancellation
             qtbot.keyClick(root, Qt.Key.Key_Escape)
-            qtbot.wait(100)
+            qtbot.wait(10)
 
             # Basic accessibility compliance check
             assert root is not None

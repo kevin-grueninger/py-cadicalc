@@ -53,7 +53,7 @@ def test_navigation_patient_info_to_clinical_data(
     qtbot.mouseClick(
         window, Qt.MouseButton.LeftButton, pos=button_patient_info.boundingRect().center().toPoint()
     )
-    qtbot.waitUntil(lambda: "PatientInfo.qml" in get_source_string(main_loader), timeout=1000)
+    qtbot.waitUntil(lambda: "PatientInfo.qml" in get_source_string(main_loader), timeout=10)
 
     # Navigate to Clinical Data
     button_clinical_data = root.findChild(
@@ -96,7 +96,7 @@ def test_navigation_patient_info_to_clinical_data(
         print(f"Current source: {source_str}")
         return "Table.qml" in source_str  # Verify navigation to clinical data view (Table.qml)
 
-    qtbot.waitUntil(check_table_navigation, timeout=1000)
+    qtbot.waitUntil(check_table_navigation, timeout=10)
 
     # Additional verification
     current_source_after = get_source_string(main_loader)
@@ -113,7 +113,7 @@ def test_navigation_patient_info_to_clinical_data(
         return has_data
 
     # Give the TableModel time to load the data
-    qtbot.waitUntil(check_table_model_has_data, timeout=100)
+    qtbot.waitUntil(check_table_model_has_data, timeout=10)
     # Verify the TableModel actually loaded data
     assert (
         table_model.hasData()
@@ -154,7 +154,7 @@ def test_change_language_button(vgt_app: App, vgt_capture_logs: list[Any], qtbot
     )
 
     # Wait for the language to change
-    qtbot.wait(100)
+    qtbot.wait(10)
 
     # Check if the language has changed
     new_language = translation_bridge.getLanguage()  # Fixed: proper type casting and method call
@@ -175,7 +175,7 @@ def test_patient_info_component(vgt_app: App, vgt_capture_logs: list[Any], qtbot
     )
     if patient_loader:
         patient_loader.setProperty("source", "PatientInfo.qml")
-        qtbot.wait(100)
+        qtbot.wait(10)
 
     # Assert there is no patient loaded
     patient_data_model = vgt_app.bridge("patientDataModel")
@@ -319,7 +319,7 @@ def test_complete_user_workflow_patient_creation_to_report(
 
     # Reset to PatientInfo view to ensure clean state
     patient_loader.setProperty("source", "PatientInfo.qml")
-    qtbot.wait(100)
+    qtbot.wait(10)
     assert patient_loader is not None
 
     # Verify we start in PatientInfo
@@ -327,7 +327,7 @@ def test_complete_user_workflow_patient_creation_to_report(
 
     # Step 2: Load patient data (simulating patient creation/loading)
     patient_data_model = load_patient(vgt_app)
-    qtbot.wait(200)  # Allow data to load
+    qtbot.wait(20)  # Allow data to load
 
     # Step 3: Verify patient info is displayed
     patient_info = root.findChild(
@@ -346,7 +346,7 @@ def test_complete_user_workflow_patient_creation_to_report(
         Qt.MouseButton.LeftButton,
         pos=clinical_data_button.boundingRect().center().toPoint(),
     )
-    qtbot.wait(500)  # Allow navigation to complete
+    qtbot.wait(50)  # Allow navigation to complete
 
     # Step 5: Verify navigation to clinical data worked
     # (Note: The exact target may vary, so we just verify navigation occurred)
@@ -447,7 +447,7 @@ def test_patient_data_lifecycle_management(
     patient_data = import_patient_data("./parameters.toml")
     assert isinstance(patient_data, Patient)
     patient_data_model.load_patient(patient_data)
-    qtbot.wait(100)
+    qtbot.wait(10)
 
     # Step 3: Verify data is loaded
     assert patient_data_model._patient is not None
@@ -464,7 +464,7 @@ def test_patient_data_lifecycle_management(
         Qt.MouseButton.LeftButton,
         pos=clinical_data_button.boundingRect().center().toPoint(),
     )
-    qtbot.wait(200)
+    qtbot.wait(20)
 
     # Data should still be loaded after navigation
     assert patient_data_model._patient is not None
@@ -479,7 +479,7 @@ def test_patient_data_lifecycle_management(
         Qt.MouseButton.LeftButton,
         pos=patient_info_button.boundingRect().center().toPoint(),
     )
-    qtbot.wait(200)
+    qtbot.wait(20)
 
     # Data should still persist
     assert patient_data_model._patient is not None
@@ -522,7 +522,7 @@ def test_multi_language_support_workflow(
         qtbot.mouseClick(
             window, Qt.MouseButton.LeftButton, pos=language_button.boundingRect().center().toPoint()
         )
-        qtbot.wait(200)
+        qtbot.wait(20)
 
         # Verify language can change
         current_language = translation_bridge.getLanguage()
@@ -537,7 +537,7 @@ def test_multi_language_support_workflow(
             Qt.MouseButton.LeftButton,
             pos=patient_info_button.boundingRect().center().toPoint(),
         )
-        qtbot.wait(100)
+        qtbot.wait(10)
 
         # Verify UI is still functional
         patient_loader = root.findChild(
@@ -571,7 +571,7 @@ def test_error_handling_and_recovery_workflow(
         Qt.MouseButton.LeftButton,
         pos=clinical_data_button.boundingRect().center().toPoint(),
     )
-    qtbot.wait(200)
+    qtbot.wait(20)
 
     # Application should still be responsive
     assert window.isVisible()
@@ -585,12 +585,12 @@ def test_error_handling_and_recovery_workflow(
         Qt.MouseButton.LeftButton,
         pos=patient_info_button.boundingRect().center().toPoint(),
     )
-    qtbot.wait(200)
+    qtbot.wait(20)
 
     # Test 4: Load valid patient data after error conditions
     patient_data = import_patient_data("./parameters.toml")
     patient_data_model.load_patient(patient_data)
-    qtbot.wait(100)
+    qtbot.wait(10)
 
     # Verify recovery - application should work normally
     assert patient_data_model.is_loaded
@@ -612,11 +612,11 @@ def test_ui_component_interaction_patterns(
     )
     if patient_loader:
         patient_loader.setProperty("source", "PatientInfo.qml")
-        qtbot.wait(100)
+        qtbot.wait(10)
 
     # Load patient data for more comprehensive testing
     load_patient(vgt_app)
-    qtbot.wait(200)
+    qtbot.wait(20)
 
     # Test 1: Button hover behavior (if applicable)
     patient_info_button = root.findChild(
@@ -672,7 +672,7 @@ def test_ui_component_interaction_patterns(
                 Qt.MouseButton.LeftButton,
                 pos=language_button.boundingRect().center().toPoint(),
             )
-            qtbot.wait(100)
+            qtbot.wait(10)
 
     # Final verification: Application is still stable
     assert window.isVisible()

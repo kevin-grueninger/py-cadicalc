@@ -52,7 +52,7 @@ class TestNavigationIdempotency:
         patient_loader = qml_access.find_object_safe("mainLoader", QQuickItem)
         if patient_loader:
             qml_access.set_property_safe(patient_loader, "source", "PatientInfo.qml")
-            qtbot.wait(100)
+            qtbot.wait(10)
 
         # First navigation to clinical data
         clinical_data_button = qml_access.find_object_safe("clinicalDataButton")
@@ -61,7 +61,7 @@ class TestNavigationIdempotency:
 
             # Wait for navigation using safe access
             qml_access.wait_for_condition_safe(
-                lambda: "Table.qml" in get_source_string("patientLoader"), timeout=300
+                lambda: "Table.qml" in get_source_string("patientLoader"), timeout=10
             )
 
             # Capture state after first navigation
@@ -71,7 +71,7 @@ class TestNavigationIdempotency:
 
             # Second navigation to clinical data (should be idempotent)
             qml_access.invoke_method_safe(clinical_data_button, "clicked")
-            qtbot.wait(200)
+            qtbot.wait(20)
 
             # Verify idempotency - state should be identical
             second_source = get_source_string("patientLoader")
@@ -84,7 +84,7 @@ class TestNavigationIdempotency:
 
             # Third navigation (stress test)
             qml_access.invoke_method_safe(clinical_data_button, "clicked")
-            qtbot.wait(100)
+            qtbot.wait(10)
 
             # Verify still idempotent
             assert get_source_string("patientLoader") == first_source
@@ -118,7 +118,7 @@ class TestNavigationIdempotency:
         patient_loader = qml_access.find_object_safe("patientLoader", QQuickItem)
         if patient_loader:
             qml_access.set_property_safe(patient_loader, "source", "PatientInfo.qml")
-            qtbot.wait(100)
+            qtbot.wait(10)
 
         clinical_data_button = qml_access.find_object_safe("clinicalDataButton")
         if clinical_data_button:
@@ -126,7 +126,7 @@ class TestNavigationIdempotency:
 
             # Wait for navigation
             qml_access.wait_for_condition_safe(
-                lambda: "Table.qml" in get_source_string("patientLoader"), timeout=300
+                lambda: "Table.qml" in get_source_string("patientLoader"), timeout=10
             )
 
             # Capture state from Route A
@@ -139,12 +139,12 @@ class TestNavigationIdempotency:
             if patient_info_button:
                 qml_access.invoke_method_safe(patient_info_button, "clicked")
                 qml_access.wait_for_condition_safe(
-                    lambda: "PatientInfo.qml" in get_source_string("patientLoader"), timeout=300
+                    lambda: "PatientInfo.qml" in get_source_string("patientLoader"), timeout=10
                 )
 
                 qml_access.invoke_method_safe(clinical_data_button, "clicked")
                 qml_access.wait_for_condition_safe(
-                    lambda: "Table.qml" in get_source_string("patientLoader"), timeout=300
+                    lambda: "Table.qml" in get_source_string("patientLoader"), timeout=10
                 )
 
                 # Capture state from Route B
@@ -188,7 +188,7 @@ class TestNavigationIdempotency:
         main_loader = qml_access.find_object_safe("mainLoader", QQuickItem)
         if main_loader:
             qml_access.set_property_safe(main_loader, "source", "PatientInfo.qml")
-            qtbot.wait(100)
+            qtbot.wait(10)
 
         # Rapid-fire navigation clicks (stress test) - Phase 2: Reduced intensity
         clinical_data_button = qml_access.find_object_safe("clinicalDataButton")
@@ -198,7 +198,7 @@ class TestNavigationIdempotency:
                 qtbot.wait(50)  # Increased delay from 10ms to 50ms for stability
 
             # Wait until the table model has data rows
-            qtbot.waitUntil(lambda: getattr(table_model, "rowCount", lambda: 0)() > 0, timeout=300)
+            qtbot.waitUntil(lambda: getattr(table_model, "rowCount", lambda: 0)() > 0, timeout=10)
 
             # Verify final navigation succeeded
             final_source = get_source_string("mainLoader")
@@ -210,7 +210,7 @@ class TestNavigationIdempotency:
             if hasattr(table_model, "load_resource"):
                 table_model.load_resource("data/clinical_data")
                 qtbot.waitUntil(
-                    lambda: getattr(table_model, "rowCount", lambda: 0)() > 0, timeout=300
+                    lambda: getattr(table_model, "rowCount", lambda: 0)() > 0, timeout=10
                 )
 
             # Verify model has data
@@ -238,19 +238,19 @@ class TestNavigationIdempotency:
         # First resource load
         if hasattr(table_model, "load_resource"):
             table_model.load_resource("data/clinical_data")
-            qtbot.waitUntil(lambda: getattr(table_model, "hasData", lambda: False)(), timeout=300)
+            qtbot.waitUntil(lambda: getattr(table_model, "hasData", lambda: False)(), timeout=10)
             first_has_data = getattr(table_model, "hasData", lambda: False)()
             first_row_count = getattr(table_model, "rowCount", lambda: 0)()
 
             # Second resource load (should be idempotent)
             table_model.load_resource("data/clinical_data")
-            qtbot.wait(100)
+            qtbot.wait(10)
             second_has_data = getattr(table_model, "hasData", lambda: False)()
             second_row_count = getattr(table_model, "rowCount", lambda: 0)()
 
             # Third resource load
             table_model.load_resource("data/clinical_data")
-            qtbot.wait(100)
+            qtbot.wait(10)
             third_has_data = getattr(table_model, "hasData", lambda: False)()
             third_row_count = getattr(table_model, "rowCount", lambda: 0)()
 
@@ -346,7 +346,7 @@ class TestNavigationIdempotency:
             button = qml_access.find_object_safe(button_name)
             if button:
                 qml_access.invoke_method_safe(button, "clicked")
-                qtbot.wait(100)
+                qtbot.wait(10)
 
                 # Verify patient state consistency throughout navigation
                 current_patient_loaded = getattr(patient_data_model, "is_loaded", False)

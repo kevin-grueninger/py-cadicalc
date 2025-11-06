@@ -349,7 +349,7 @@ class TestVGTIntegrationComplete:
         """Test complete workflow with all fixes integrated."""
         # Load patient data
         load_patient(vgt_app)
-        qtbot.wait(100)
+        qtbot.wait(10)
 
         # Get score manager
         score_manager = vgt_app.bridge("scoreManagerBridge")

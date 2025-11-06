@@ -79,7 +79,7 @@ class TestAtoms:
     def test_boolean(self, vgt_test_main: ComponentTestMain, qtbot: QtBot) -> None:
         """Test basic boolean component functionality."""
         widget = vgt_test_main.load_qml_component("Atoms/Boolean.qml")
-        qtbot.wait(100)  # Allow component to load
+        qtbot.wait(10)  # Allow component to load
 
         root_object = widget.rootObject()
         assert root_object is not None
@@ -93,7 +93,7 @@ class TestBoolean:
     ) -> Tuple[QObject, QObject]:
         """Helper to load Boolean.qml and get root and combobox."""
         widget = vgt_test_main.load_qml_component("Atoms/Boolean.qml")
-        qtbot.wait(100)  # Allow component to load
+        qtbot.wait(10)  # Allow component to load
 
         root_item = widget.rootObject()
         assert root_item is not None, "Root item should be loaded"
@@ -136,7 +136,7 @@ class TestBoolean:
         # Wait for the ComboBox's currentIndex to stabilize based on the
         # default booleanValue. Assuming default booleanValue is false,
         # currentIndex should be 1 ('No').
-        qtbot.waitUntil(lambda: combo_box.property("currentIndex") == 1, timeout=100)
+        qtbot.waitUntil(lambda: combo_box.property("currentIndex") == 1, timeout=10)
 
         # Default booleanValue should be false and ComboBox index 1 ('No')
         assert not root_item.property("booleanValue"), "Default booleanValue should be false"
@@ -152,7 +152,7 @@ class TestBoolean:
 
         root_item.setProperty("booleanValue", True)
 
-        qtbot.waitUntil(lambda: combo_box.property("currentIndex") == 0, timeout=100)
+        qtbot.waitUntil(lambda: combo_box.property("currentIndex") == 0, timeout=10)
 
         assert root_item.property("booleanValue"), "booleanValue should be true after setProperty"
         assert (
@@ -173,7 +173,7 @@ class TestBoolean:
 
         combo_box.setProperty("currentIndex", 0)
 
-        qtbot.waitUntil(lambda: signal_mock.called, timeout=100)
+        qtbot.waitUntil(lambda: signal_mock.called, timeout=10)
 
         signal_mock.assert_called_once_with(True)
         assert root_item.property(
@@ -195,7 +195,7 @@ class TestBoolean:
 
         combo_box.setProperty("currentIndex", 1)
 
-        qtbot.waitUntil(lambda: signal_mock.called, timeout=100)
+        qtbot.waitUntil(lambda: signal_mock.called, timeout=10)
 
         signal_mock.assert_called_once_with(False)
         assert not root_item.property(
@@ -214,11 +214,11 @@ class TestBoolean:
         assert combo_box.property("currentIndex") == 1
 
         root_item.setProperty("booleanValue", True)
-        qtbot.waitUntil(lambda: combo_box.property("currentIndex") == 0, timeout=100)
+        qtbot.waitUntil(lambda: combo_box.property("currentIndex") == 0, timeout=10)
         assert combo_box.property("currentIndex") == 0, "ComboBox should update to 'Yes' (index 0)"
 
         root_item.setProperty("booleanValue", False)
-        qtbot.waitUntil(lambda: combo_box.property("currentIndex") == 1, timeout=100)
+        qtbot.waitUntil(lambda: combo_box.property("currentIndex") == 1, timeout=10)
         assert combo_box.property("currentIndex") == 1, "ComboBox should update to 'No' (index 1)"
 
     def test_boolean_disabled_state_affects_combobox(
@@ -231,13 +231,13 @@ class TestBoolean:
         assert combo_box.property("enabled"), "ComboBox should be enabled by default"
 
         root_item.setProperty("enabled", False)
-        qtbot.waitUntil(lambda: not combo_box.property("enabled"), timeout=100)
+        qtbot.waitUntil(lambda: not combo_box.property("enabled"), timeout=10)
         assert not combo_box.property(
             "enabled"
         ), "ComboBox should be disabled when wrapper is disabled"
 
         root_item.setProperty("enabled", True)
-        qtbot.waitUntil(lambda: combo_box.property("enabled"), timeout=100)
+        qtbot.waitUntil(lambda: combo_box.property("enabled"), timeout=10)
         assert combo_box.property("enabled"), "ComboBox should be enabled when wrapper is enabled"
 
 
@@ -249,7 +249,7 @@ class TestEnumComponent:
     ) -> Tuple[QObject, QObject]:
         """Helper to load EnumComponent.qml and get root and ComboBox."""
         widget = vgt_test_main.load_qml_component("EnumComponent.qml")
-        qtbot.wait(100)
+        qtbot.wait(10)
 
         root_item = widget.rootObject()
         assert root_item is not None, "Root item should be loaded"
@@ -290,7 +290,7 @@ class TestEnumComponent:
         root_item, combo_box = self._load_and_get_elements(vgt_test_main, qtbot)
         enum_value = {"variants": ["A", "B", "C"], "value": "B"}
         root_item.setProperty("enumValue", enum_value)
-        qtbot.waitUntil(lambda: combo_box.property("currentIndex") == 1, timeout=100)
+        qtbot.waitUntil(lambda: combo_box.property("currentIndex") == 1, timeout=10)
         assert combo_box.property("currentIndex") == 1, "ComboBox should select 'B' (index 1)"
         assert root_item.property("storedValue") == "B"
 
@@ -301,14 +301,14 @@ class TestEnumComponent:
         root_item, combo_box = self._load_and_get_elements(vgt_test_main, qtbot)
         enum_value = {"variants": ["A", "B", "C"], "value": "A"}
         root_item.setProperty("enumValue", enum_value)
-        qtbot.waitUntil(lambda: combo_box.property("currentIndex") == 0, timeout=100)
+        qtbot.waitUntil(lambda: combo_box.property("currentIndex") == 0, timeout=10)
         signal_mock = Mock()
         # Only connect if valueChanged exists and is not None
         value_changed_signal = getattr(root_item, "valueChanged", None)
         if value_changed_signal is not None and hasattr(value_changed_signal, "connect"):
             value_changed_signal.connect(signal_mock)
         combo_box.setProperty("currentIndex", 2)  # Select 'C'
-        qtbot.waitUntil(lambda: signal_mock.called, timeout=100)
+        qtbot.waitUntil(lambda: signal_mock.called, timeout=10)
         signal_mock.assert_called()
         assert root_item.property("storedValue") == "C"
         if value_changed_signal is not None and hasattr(value_changed_signal, "disconnect"):
@@ -323,7 +323,7 @@ class TestDrugCell:
     ) -> None:
         """Test that DrugCell loads successfully."""
         widget = vgt_test_main.load_qml_component("DrugCell.qml")
-        qtbot.wait(100)
+        qtbot.wait(10)
 
         root_object = widget.rootObject()
         assert root_object is not None
@@ -332,7 +332,7 @@ class TestDrugCell:
     def test_drugcell_editable_fields(self, vgt_test_main: ComponentTestMain, qtbot: QtBot) -> None:
         """Test DrugCell editable field functionality."""
         widget = vgt_test_main.load_qml_component("DrugCell.qml")
-        qtbot.wait(100)
+        qtbot.wait(10)
 
         root_object = widget.rootObject()
         assert root_object is not None
@@ -349,7 +349,7 @@ class TestBloodPressure:
     ) -> None:
         """Test that BloodPressure component loads successfully."""
         widget = vgt_test_main.load_qml_component("BloodPressure.qml")
-        qtbot.wait(100)
+        qtbot.wait(10)
 
         root_object = widget.rootObject()
         assert root_object is not None
@@ -358,7 +358,7 @@ class TestBloodPressure:
     def test_bloodpressure_set_values(self, vgt_test_main: ComponentTestMain, qtbot: QtBot) -> None:
         """Test setting blood pressure values."""
         widget = vgt_test_main.load_qml_component("BloodPressure.qml")
-        qtbot.wait(100)
+        qtbot.wait(10)
 
         root_object = widget.rootObject()
         assert root_object is not None
@@ -379,7 +379,7 @@ class TestCButton:
     def _load_and_get_button(self, vgt_test_main: ComponentTestMain, qtbot: QtBot) -> QObject:
         """Helper to load CButton.qml and get root object."""
         widget = vgt_test_main.load_qml_component("Base/CButton.qml")
-        qtbot.wait(100)  # Allow component to load
+        qtbot.wait(10)  # Allow component to load
 
         root_item = widget.rootObject()
         assert root_item is not None, "CButton root item should be loaded"
@@ -489,7 +489,7 @@ class TestCTextField:
     def _load_and_get_textfield(self, vgt_test_main: ComponentTestMain, qtbot: QtBot) -> QObject:
         """Helper to load CTextField.qml and get root object."""
         widget = vgt_test_main.load_qml_component("Base/CTextField.qml")
-        qtbot.wait(100)  # Allow component to load
+        qtbot.wait(10)  # Allow component to load
 
         root_item = widget.rootObject()
         assert root_item is not None, "CTextField root item should be loaded"
@@ -597,7 +597,7 @@ class TestCComboBox:
     def _load_and_get_combobox(self, vgt_test_main: ComponentTestMain, qtbot: QtBot) -> QObject:
         """Helper to load CComboBox.qml and get root object."""
         widget = vgt_test_main.load_qml_component("Base/CComboBox.qml")
-        qtbot.wait(100)  # Allow component to load
+        qtbot.wait(10)  # Allow component to load
 
         root_item = widget.rootObject()
         assert root_item is not None, "CComboBox root item should be loaded"
@@ -710,7 +710,7 @@ class TestCCheckBox:
     def _load_and_get_checkbox(self, vgt_test_main: ComponentTestMain, qtbot: QtBot) -> QObject:
         """Helper to load CCheckBox.qml and get root object."""
         widget = vgt_test_main.load_qml_component("Base/CCheckBox.qml")
-        qtbot.wait(100)  # Allow component to load
+        qtbot.wait(10)  # Allow component to load
 
         root_item = widget.rootObject()
         assert root_item is not None, "CCheckBox root item should be loaded"
