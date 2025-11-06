@@ -188,71 +188,82 @@ def _bcn_beta() -> dict:
     return coeff_by_model_index  # type: ignore
 
 
+def _preprocess_bcn_parameters(params: dict) -> dict:
+    """Preprocess BCN Bio parameters according to V2 requirements.
+    
+    Applies transformations:
+    - NYHA: converts I/II -> 0, III/IV -> 1
+    - LVEF: converts to binary (>=45% -> 1, <45% -> 0)
+    - Furosemide: converts dose to 3 binary categories
+    - NT-proBNP: log transformation
+    - hs-cTnT: log transformation and squared log
+    - ST2: divide by 10 and squared
+    - HF duration: log transformation
+    """
+    processed = params.copy()
+    
+    # NYHA binary conversion (I/II = 0, III/IV = 1)
+    if "nyha" in processed and processed["nyha"] is not None:
+        processed["nyha"] = 1 if processed["nyha"] >= 3 else 0
+    
+    # LVEF binary conversion (>=45% = 1, <45% = 0)
+    if "lvef" in processed and processed["lvef"] is not None:
+        processed["ejection fraction"] = 1 if processed["lvef"] >= 45 else 0
+    
+    # Furosemide dose categories (need to handle in preprocessing)
+    # This is handled by the CSV having separate columns for dose_1, dose_2, dose_3
+    
+    # NT-proBNP log transformation
+    if "ntprobnp" in processed and processed["ntprobnp"] is not None and processed["ntprobnp"] > 0:
+        processed["log ntprobnp"] = math.log(processed["ntprobnp"])
+    
+    # hs-cTnT log transformation and squared
+    if "hs-ctnt" in processed and processed["hs-ctnt"] is not None and processed["hs-ctnt"] > 0:
+        log_hstnt = math.log(processed["hs-ctnt"])
+        processed["log hsctnt"] = log_hstnt
+        processed["sqr log hsctnt"] = log_hstnt ** 2
+    
+    # ST2 divided by 10 and squared
+    if "st2" in processed and processed["st2"] is not None and processed["st2"] > 0:
+        st2_div_10 = processed["st2"] / 10
+        processed["st2 div 10"] = st2_div_10
+        processed["sqr st2 div 10"] = st2_div_10 ** 2
+    
+    # HF duration log transformation (already done in _bcn_bio_params)
+    
+    return processed
+
+
 def _rename_keys(bcn_beta: dict) -> dict:
-    """Some keys need to be renamed from the loaded medical data."""
+    """Map CSV column names to parameter names used in calculations."""
     mapping = [
-        ("ejection fraction", "lvef"),
         ("statins", "statin treatment"),
-        # TODO how should we correctly handle the furosemide doses?
         ("furosemide dose 1", "furosemide/torasemide"),
-        ("furosemide dose 2", None),
-        ("furosemide dose 3", None),
+        ("furosemide dose 2", "furosemide_dose_2"),
+        ("furosemide dose 3", "furosemide_dose_3"),
         ("betablocker", "beta blocker treatment"),
-        ("log hf duration", "hf duration"),
         ("hospitalization prev year", "no. hospitalizations"),
-        ("log ntprobnp", "ntprobnp"),
-        ("log hsctnt", "hs-ctnt"),
-        ("st2 div 10", "st2"),
+        ("acei/arb", "acei_arb"),
     ]
     for old, new in mapping:
-        if new is not None and old in bcn_beta:
+        if old in bcn_beta and new is not None:
             bcn_beta[new] = bcn_beta.pop(old)
-        else:
-            bcn_beta.pop(old, None)
+        elif old in bcn_beta:
+            bcn_beta.pop(old)
     return bcn_beta
 
 
-def _select_bio_parameters(params: dict, model: Literal[1, 2, 3, 4, 5, 6, 7, 8]) -> dict:
-    """Select the parameters required for the specific model."""
-    _model1 = [
-        "age",
-        "female",
-        "nyha",
-        "lvef",
-        "furosemide/torasemide",
-        "statin treatment",
-        "sodium",
-        "egfr",
-        "hemoglobin",
-        "acei/arb",
-        "beta blocker treatment",
-        "hf duration",
-        "diabetes mellitus",
-        "no. hospitalizations",
-        "mra",
-        "icd",
-        "crt",
-        "arni",
-        "sglt2i",
-        "hf duration",
-    ]
-    match model:
-        case 1:
-            return {k: params[k] for k in _model1}
-        case 2:
-            return {k: params[k] for k in [*_model1, "ntprobnp"]}
-        case 3:
-            return {k: params[k] for k in [*_model1, "hs-ctnt"]}
-        case 4:
-            return {k: params[k] for k in [*_model1, "st2"]}
-        case 5:
-            return {k: params[k] for k in [*_model1, "ntprobnp", "st2"]}
-        case 6:
-            return {k: params[k] for k in [*_model1, "ntprobnp", "hs-ctnt"]}
-        case 7:
-            return {k: params[k] for k in [*_model1, "hs-ctnt", "st2"]}
-        case 8:
-            return {k: params[k] for k in [*_model1, "ntprobnp", "hs-ctnt", "st2"]}
+def _select_bio_parameters(beta_coeffs: dict, model: Literal[1, 2, 3, 4, 5, 6, 7, 8]) -> dict:
+    """Select the coefficients required for the specific model.
+    
+    Returns only the coefficients that are non-zero for the given model,
+    effectively filtering out parameters not used in that model.
+    """
+    # Filter out special keys that aren't parameters
+    return {
+        k: v for k, v in beta_coeffs.items()
+        if k not in ["intercept", "gamma"] and v != 0
+    }
 
 
 def _bcn_median(key: str) -> float | int:
@@ -308,44 +319,69 @@ def _bcn_bio_params(params: dict) -> Optional[dict]:
 
 
 def bcn_bio(parameters: dict, model: Literal[1, 2, 3, 4, 5, 6, 7, 8]) -> Score:
-    """Calculate the BCN-BIO score.
+    """Calculate the BCN-BIO score Version 2 (2018).
 
-    https://doi.org/10.1371/journal.pone.0085466
+    Reference V2: https://doi.org/10.1002/ejhf.949
+    Reference V1: https://doi.org/10.1371/journal.pone.0085466
 
-    Probability of developing a cardiovascular event at a specific time
-        p_hat (T < t | x_i) = 1 - S_hat (t) ^ {exp {β * x_i} - (β * x_bar)}
+    Calculates 1-year mortality risk for heart failure patients.
 
-        p_hat (T < t | x_i) probability yo develop the event at time "T" before time "t"
-        giving a combination "x_i" of patient characteristics
-        S_hat(t) = estimated survival at time "t"
-        (β * x_i_bar) = the vector of β coefficients
-        (β * x) = the vector of β coefficients multiplied by the vector of mean covariances
+    Mortality probability formula:
+        mortality_risk = 1 - gamma^exp(vector_sum - intercept)
 
-    Life expectancy Term
-        E(T) = exp(µ_hat + β_hat' * x) * Γ(1 + σ_hat)
+    Where:
+        gamma = baseline survival probability (from coefficients)
+        vector_sum = sum of (parameter * coefficient) for all parameters
+        intercept = model-specific constant
 
-        µ_hat is the estimated intercept obtained from the model
-        β_hat' * x is the product of coefficients and patient's characteristics
-        Γ(1 + σ_hat) is call the gamma function of the 1 plus the
-        estimated "scale" parameter obtained from the model
+    Args:
+        parameters: Patient parameters dictionary
+        model: Model number (1-8) based on available biomarkers
+
+    Returns:
+        Score with mortality risk as percentage
     """
     params = _bcn_bio_params(parameters)
     if not params:
-        raise ValueError("")
+        raise ValueError("BCN Bio parameters validation failed")
+
+    # Preprocess parameters (NYHA conversion, LVEF binary, log transforms, etc.)
+    params = _preprocess_bcn_parameters(params)
 
     beta_coeffs = _bcn_beta()[model - 1]
     intercept = beta_coeffs["intercept"]
     gamma = beta_coeffs["gamma"]
-    # rename the keys to match the parameter names
+
+    # Rename keys to match parameter names
     beta_coeffs = _rename_keys(beta_coeffs)
-    # select the beta coefficients for the model
+
+    # Select only the coefficients used in this model (non-zero coefficients)
     beta_coeffs = _select_bio_parameters(beta_coeffs, model)
 
-    bx = _dict_mul(beta_coeffs, params)
-    E_T = math.exp(intercept + bx) * gamma
+    # Calculate vector sum: sum(parameter * coefficient)
+    # Only multiply for keys that exist in both dicts
+    vector_sum = sum(
+        beta_coeffs[k] * params[k]
+        for k in beta_coeffs
+        if k in params and params[k] is not None
+    )
 
-    # TODO specific class for bcn score
-    return Score(E_T, Score.Grade.LOW)
+    # Calculate 1-year mortality risk
+    # Formula: mortality_risk = 1 - gamma^exp(vector_sum - intercept)
+    exponent = math.exp(vector_sum - intercept)
+    mortality_risk = 1 - (gamma ** exponent)
+
+    # Convert to percentage and grade
+    mortality_percent = mortality_risk * 100
+
+    if mortality_percent < 10:
+        grade = Score.Grade.LOW
+    elif mortality_percent < 25:
+        grade = Score.Grade.INTERMEDIATE
+    else:
+        grade = Score.Grade.HIGH
+
+    return Score(mortality_percent, grade)
 
 
 def cardiovascular_model(

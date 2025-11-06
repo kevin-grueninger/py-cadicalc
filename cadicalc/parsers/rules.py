@@ -8,6 +8,7 @@ from pyparsing import ParseResults
 from .parser_definitions import (
     Boolean,
     Expression,
+    FunctionCall,
     Identifier,
     Number,
     Prefixed,
@@ -167,6 +168,59 @@ boolean = pp.one_of("True true False false").set_parse_action(lambda s: Boolean(
 operand = number | boolean | identifier
 operand.set_name("operand")
 
+# Forward declaration for expression (needed for function arguments)
+expression = pp.Forward()
+
+# Function call parser: function_name(arg1, arg2, ...)
+# We need a separate identifier parser for function names to avoid conflicts
+func_name_identifier = pp.Combine(
+    pp.common.identifier() + pp.ZeroOrMore(pp.Char(".") + pp.common.identifier())
+)("func_identifier")
+
+
+@func_name_identifier.set_parse_action
+def resolve_func_name_identifier(results: ParseResults) -> Identifier:
+    """Resolve the function name identifier from the parsed results."""
+    # The actual text is in results[0]
+    return Identifier(str(results[0]))
+
+
+function_call = pp.Group(
+    func_name_identifier.set_results_name("function_name")
+    + pp.Suppress("(")
+    + pp.Optional(
+        pp.delimited_list(expression, delim=",")
+    ).set_results_name("arguments")
+    + pp.Suppress(")")
+).set_name("function_call")
+
+
+@function_call.set_parse_action
+def resolve_function_call(results: ParseResults) -> FunctionCall:
+    """Resolve a function call from the parsed results.
+    
+    Args:
+        results: The parsed results containing function name and arguments.
+        
+    Returns:
+        FunctionCall: An instance of FunctionCall with the function name and evaluated arguments.
+    """
+    func_group = results[0]
+    
+    # Get the function name - it should be an Identifier object
+    func_name_obj = func_group.function_name  # type: ignore
+    
+    if isinstance(func_name_obj, Identifier):
+        func_name = func_name_obj.ident
+    else:
+        func_name = str(func_name_obj)
+    
+    # Get arguments list, or empty list if no arguments
+    args = func_group.arguments.as_list() if "arguments" in func_group else []  # type: ignore
+    
+    return FunctionCall(name=func_name, args=args)
+
+
 binary_operators = pp.one_of("+ - * / ^ %").set_results_name("operator")("operator")
 # Separate comparison and logical operators for correct precedence
 comparison_operators = pp.one_of("< > <= >= ==").set_results_name("operator")("comparison operator")
@@ -183,10 +237,9 @@ boolean_operator = pp.one_of(" < > <= >= == and & or | ~").set_results_name("ope
     "boolean operator"
 )
 
-expression = pp.Forward()
-
-# Base elements for expressions
-atom = number | boolean | identifier
+# Base elements for expressions - function_call must come before identifier
+# to match function_name() before matching function_name as an identifier
+atom = number | boolean | function_call | identifier
 
 # Handle parenthesized expressions - this will preserve the parentheses structure
 parenthesized = pp.Group(pp.Suppress("(") + expression + pp.Suppress(")")).set_parse_action(
@@ -295,8 +348,8 @@ comment = pp.Suppress(pp.Literal("#") + pp.rest_of_line)
 # └── expression
 
 
-def resolve_expression(results: ParseResults | list[Any]) -> Expression | UnaryExpression:
-    if isinstance(results, (Number, Boolean, Identifier)):
+def resolve_expression(results: ParseResults | list[Any]) -> Expression | UnaryExpression | FunctionCall:
+    if isinstance(results, (Number, Boolean, Identifier, FunctionCall)):
         return Expression(a=results, op=None, b=None)
     if isinstance(results, (Expression, UnaryExpression)):
         return results
