@@ -8,7 +8,7 @@ lvev_45,0.98,0.76,0.95
 ischemic_etiology,1.06,1.22,1.14
 systolic_blood_pressure,1.00,1.00,1.00
 heart_rate,1.01,1.00,0.99
-diabetis_mellitus,1.42,1.26,1.20
+diabetes_mellitus,1.42,1.26,1.20
 atrial_fibrillation,1.49,1.09,0.96
 hypertension,1.31,0.97,0.89
 sodium,0.94,0.94,0.96

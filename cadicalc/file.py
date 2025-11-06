@@ -1,7 +1,10 @@
 """Module for importing data from files and parsing."""
 
+import copy
+import csv
 import logging
 import os
+import re
 import threading
 import zipfile
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -11,15 +14,25 @@ from enum import Enum
 from os import PathLike
 from pathlib import Path
 from types import NoneType
-from typing import Any, NewType, Optional, ValuesView
+from typing import (
+    Any,
+    Callable,
+    Literal,
+    Mapping,
+    MutableMapping,
+    NewType,
+    Optional,
+    ValuesView,
+    cast,
+)
 
 import tomlkit
 import tomlkit.items
 import ujson as json
+from rs_parser import Rule
 
 from . import config, patient, resource, util
-from .parsers import rules
-from .parsers.rules import Boolean, Number
+from .parsers import Boolean, Number, collect_identifiers, rules
 from .score.core import score_from_text
 from .score.importer import ScoreImporter
 from .translate import translate_by_key
@@ -36,6 +49,7 @@ class FileFormat(Enum):
 
     TOML = "toml"
     XLSX = "xlsx"
+    CSV = "csv"
 
     @staticmethod
     def from_str(fmt: str) -> "FileFormat | ValueError":
@@ -60,6 +74,745 @@ class XslxData:
     def import_xslx(filename: PathLike[str]) -> "XslxData | None":
         """Import data from an XSLX file."""
 
+
+CSV_TRUE_VALUES = {"yes", "true", "1", "y", "ja", "si", "oui", "on"}
+CSV_FALSE_VALUES = {"no", "false", "0", "n", "nein", "off"}
+CSV_UNKNOWN_VALUES = {
+    "",
+    "unknown",
+    "unbekannt",
+    "na",
+    "n/a",
+    "none",
+    "null",
+    "-",
+}
+DATE_INPUT_FORMATS = ("%Y-%m-%d", "%d.%m.%Y", "%d/%m/%Y", "%d-%m-%Y", "%Y/%m/%d")
+_ANTIPLATELET_KEYS = (
+    "aspirin_plus_dual_antiplatelet",
+    "aspirin_plus_low_dose_doac",
+    "aspirin",
+    "marcumar_falithrom",
+)
+_DIURETIC_KEYS = ("torasemide", "furosemide", "thiazide_diuretics")
+_DRUG_FIELD_NAMES = (
+    "ace_inhibitor",
+    "angiotensin_receptor_blocker",
+    "mineralocorticoid_receptor_antagonist",
+    "sacubitril_valsartan",
+    "sglt_inhibitor",
+    "beta_blocker",
+    "calcium_channel_blocker",
+    "pcsk9_inhibitor",
+)
+_STATIN_KEYS = (
+    "fluvastatin",
+    "pravastatin",
+    "simvastatin",
+    "atorvastatin",
+    "lovastatin",
+    "rosuvastatin",
+)
+_LAB_INT_FIELDS = (
+    "sodium",
+    "creatinine",
+    "egfr",
+    "cystatin_c",
+    "gdf_15",
+    "total_bilirubin",
+    "alt",
+    "ast",
+    "troponin_t_hs_ctnt",
+    "nt_probnp",
+    "st2",
+    "hs_crp",
+    "hemoglobin",
+)
+
+
+def _normalize_csv_header(header: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "_", header.strip().lower()).strip("_")
+
+
+def _clean_value(value: str) -> str:
+    return value.strip()
+
+
+def _is_unknown(value: str) -> bool:
+    return _clean_value(value).lower() in CSV_UNKNOWN_VALUES
+
+
+def _parse_required_str(value: str) -> str:
+    cleaned = _clean_value(value)
+    if not cleaned:
+        raise ValueError("value must not be empty")
+    return cleaned
+
+
+def _parse_optional_str(value: str) -> str | None:
+    if not value:
+        return None
+    cleaned = _clean_value(value)
+    if not cleaned or _is_unknown(cleaned):
+        return None
+    return cleaned
+
+
+def _parse_bool_token(value: str) -> Optional[bool]:
+    cleaned = _clean_value(value)
+    if not cleaned:
+        return None
+    lowered = cleaned.lower()
+    if lowered in CSV_UNKNOWN_VALUES:
+        return None
+    if lowered in CSV_TRUE_VALUES:
+        return True
+    if lowered in CSV_FALSE_VALUES:
+        return False
+    raise ValueError(f"invalid boolean value '{value}'")
+
+
+def _parse_optional_bool(value: str) -> Optional[bool]:
+    return _parse_bool_token(value)
+
+
+def _parse_bool_default_false(value: str) -> bool:
+    result = _parse_bool_token(value)
+    return bool(result)
+
+
+def _parse_int_like(value: str) -> int:
+    cleaned = _clean_value(value)
+    if not cleaned:
+        raise ValueError("integer value required")
+    cleaned = cleaned.replace(",", ".")
+    try:
+        if "." in cleaned:
+            return int(round(float(cleaned)))
+        return int(cleaned)
+    except ValueError as exc:
+        raise ValueError(f"invalid integer value '{value}'") from exc
+
+
+def _parse_optional_int(value: str) -> Optional[int]:
+    cleaned = _clean_value(value)
+    if not cleaned:
+        return None
+    if _is_unknown(cleaned):
+        return None
+    return _parse_int_like(cleaned)
+
+
+def _parse_date(value: str) -> str:
+    cleaned = _clean_value(value)
+    if not cleaned:
+        raise ValueError("date value required")
+    for fmt in DATE_INPUT_FORMATS:
+        try:
+            return datetime.strptime(cleaned, fmt).date().isoformat()
+        except ValueError:
+            continue
+    raise ValueError(
+        "date must match one of the supported formats (YYYY-MM-DD, DD.MM.YYYY, DD/MM/YYYY, DD-MM-YYYY, YYYY/MM/DD)"
+    )
+
+
+def _parse_optional_date(value: str) -> Optional[str]:
+    cleaned = _clean_value(value)
+    if not cleaned or _is_unknown(cleaned):
+        return None
+    return _parse_date(cleaned)
+
+
+def _parse_sex(value: str) -> str:
+    cleaned = _clean_value(value).lower()
+    if not cleaned:
+        raise ValueError("biological sex is required")
+    mapping = {
+        "male": "Male",
+        "m": "Male",
+        "mann": "Male",
+        "female": "Female",
+        "f": "Female",
+        "frau": "Female",
+        "woman": "Female",
+        "diverse": "Other",
+        "other": "Other",
+        "non_binary": "Other",
+    }
+    if cleaned in mapping:
+        return mapping[cleaned]
+    raise ValueError(f"unsupported biological sex '{value}'")
+
+
+def _parse_smoking_status(value: str) -> str:
+    cleaned = _clean_value(value).lower()
+    if not cleaned:
+        raise ValueError("smoking status is required")
+    mapping = {
+        "never": "Never",
+        "non-smoker": "Never",
+        "nonsmoker": "Never",
+        "no": "Never",
+        "former": "Former",
+        "ex-smoker": "Former",
+        "ex-smoker (>6m)": "Former",
+        "ex_smoker": "Former",
+        "stopped": "Former",
+        "current": "Current",
+        "smoker": "Current",
+        "yes": "Current",
+    }
+    if cleaned in mapping:
+        return mapping[cleaned]
+    raise ValueError(f"unsupported smoking status '{value}'")
+
+
+def _parse_region(value: str) -> str:
+    cleaned = _clean_value(value)
+    if not cleaned:
+        raise ValueError("region is required")
+    normalized = _normalize_csv_header(cleaned)
+    mapping = {
+        "germany_westeuropa": "Western Europe",
+        "germany_western_europe": "Western Europe",
+        "germany": "Western Europe",
+        "western_europe": "Western Europe",
+        "westeuropa": "Western Europe",
+        "europe": "Europe",
+        "north_america": "North America",
+        "nordamerika": "North America",
+        "south_america": "South America",
+        "latin_america": "Latin America",
+        "asia": "Asia",
+        "africa": "Africa",
+        "oceania": "Oceania",
+        "other": "Other",
+    }
+    if normalized in mapping:
+        return mapping[normalized]
+    if "(" in cleaned and ")" in cleaned:
+        inner = cleaned.split("(")[-1].split(")")[0].strip()
+        if inner:
+            return _parse_region(inner)
+    lowered = cleaned.lower()
+    if lowered in {"unknown", "unbekannt"}:
+        return "Other"
+    return cleaned
+
+
+def _parse_months_since_event(value: str) -> int:
+    cleaned = _clean_value(value)
+    if not cleaned or _is_unknown(cleaned):
+        return 0
+    normalized = cleaned.lower()
+    match = re.search(r"[-+]?\d*[.,]?\d+", normalized)
+    if not match:
+        raise ValueError(f"invalid duration '{value}'")
+    amount = float(match.group(0).replace(",", "."))
+    if any(marker in normalized for marker in ("year", "yr", "jahr", "y")):
+        return int(round(amount * 12))
+    return int(round(amount))
+
+
+def _parse_optional_nyha(value: str) -> Optional[int]:
+    cleaned = _clean_value(value)
+    if not cleaned or _is_unknown(cleaned):
+        return None
+    normalized = cleaned.lower().replace(" ", "")
+    mapping = {
+        "nyhai": 1,
+        "i": 1,
+        "1": 1,
+        "nyhaii": 2,
+        "ii": 2,
+        "2": 2,
+        "nyhaiii": 3,
+        "iii": 3,
+        "3": 3,
+        "nyhaiv": 4,
+        "iv": 4,
+        "4": 4,
+    }
+    if normalized in mapping:
+        return mapping[normalized]
+    raise ValueError(f"invalid NYHA stage '{value}'")
+
+
+def _parse_optional_drug_name(value: str) -> Optional[dict[str, Any]]:
+    cleaned = _clean_value(value)
+    if not cleaned or _is_unknown(cleaned):
+        return None
+    return {"name": cleaned}
+
+
+def _parse_optional_daily_dose(value: str) -> Optional[dict[str, Any]]:
+    cleaned = _clean_value(value)
+    if not cleaned or _is_unknown(cleaned):
+        return None
+    match = re.search(r"[-+]?\d*[.,]?\d+", cleaned)
+    if not match:
+        return {"name": cleaned}
+    amount = float(match.group(0).replace(",", "."))
+    return {
+        "dosage": {
+            "amount": int(round(amount)),
+            "unit": "mg",
+            "time": "day",
+        },
+        "name": None,
+    }
+
+
+@dataclass(frozen=True)
+class CsvFieldDefinition:
+    """Describe a CSV column mapping to a patient parameter."""
+
+    aliases: tuple[str, ...]
+    path: str | None
+    converter: Callable[[str], object | None]
+    required: bool = False
+    target: Literal["parameters", "patient", "meta"] = "parameters"
+    description: str | None = None
+
+    @property
+    def normalized_aliases(self) -> tuple[str, ...]:
+        return tuple(_normalize_csv_header(alias) for alias in self.aliases)
+
+    @property
+    def primary_alias(self) -> str:
+        return self.aliases[0]
+
+
+CSV_FIELD_DEFINITIONS: tuple[CsvFieldDefinition, ...] = (
+    CsvFieldDefinition(("name", "patient_name"), "name", _parse_required_str, True, "patient"),
+    CsvFieldDefinition(("date_of_birth", "dob", "birth_date"), "dob", _parse_date, True),
+    CsvFieldDefinition(("sex", "biological_sex", "gender"), "sex", _parse_sex, True),
+    CsvFieldDefinition(("region", "region_of_residence", "residence_region", "geographic_region"), "region", _parse_region, True),
+    CsvFieldDefinition(("height_cm", "height"), "height", _parse_int_like, True),
+    CsvFieldDefinition(("weight_kg", "weight"), "weight", _parse_int_like, True),
+    CsvFieldDefinition(("bmi", "body_mass_index"), "bmi", _parse_int_like, True),
+    CsvFieldDefinition(("ethnicity", "ethnic_group"), "ethnicity", _parse_optional_str),
+    CsvFieldDefinition(("smoking_status", "smoking"), "smoking_status", _parse_smoking_status, True),
+    CsvFieldDefinition(("arterial_hypertension", "treated_hypertension"), "arterial_hypertension", _parse_optional_bool),
+    CsvFieldDefinition(("systolic_blood_pressure", "blood_pressure_systolic"), "blood_pressure.systolic", _parse_int_like, True),
+    CsvFieldDefinition(("diastolic_blood_pressure", "blood_pressure_diastolic"), "blood_pressure.diastolic", _parse_int_like, True),
+    CsvFieldDefinition(("diabetes_mellitus", "diabetes"), "diabetes_mellitus", _parse_optional_bool),
+    CsvFieldDefinition(("alcohol_consumption", "alcohol_use"), "alcohol_consumption", _parse_optional_bool),
+    CsvFieldDefinition(("months_since_first_event", "time_since_first_event", "time_since_first_cardiovascular_event", "hf_duration"), "time_since_first_event", _parse_months_since_event),
+    CsvFieldDefinition(("coronary_heart_disease", "coronary_disease", "khk"), "coronary_heart_disease", _parse_optional_bool),
+    CsvFieldDefinition(("myocardial_infarction", "myokardial_infarction", "mi", "heart_attack"), "myokardial_infarction", _parse_optional_bool),
+    CsvFieldDefinition(("heart_failure", "heart_insufficiency", "hf_presence"), "heart_insufficiency_present", _parse_optional_bool, target="meta"),
+    CsvFieldDefinition(("heart_failure_first_diagnosis", "heart_insufficiency_first_diagnosis", "hf_first_diagnosis_date"), "heart_insufficiency.first_diagnosis", _parse_optional_date),
+    CsvFieldDefinition(("heart_failure_hospital_admission_last_12_months", "heart_insufficiency_hospitalization", "hf_recent_hospitalization"), "heart_insufficiency.treatment_in_hospital", _parse_optional_bool),
+    CsvFieldDefinition(("heart_failure_nyha_stage", "nyha_stage", "hf_nyha_stage"), "heart_insufficiency.nyha_stage", _parse_optional_nyha),
+    CsvFieldDefinition(("lvef_percent", "lvef", "left_ventricular_ejection_fraction"), "lvef", _parse_int_like, True),
+    CsvFieldDefinition(("atrial_fibrillation", "afib"), "atrial_fibrillation", _parse_optional_bool),
+    CsvFieldDefinition(("peripheral_arterial_disease", "pavk"), "pavk", _parse_optional_bool),
+    CsvFieldDefinition(("peripheral_embolic_occlusion", "embolic_occlusion_peripheral"), "embolic_vascular_occlusion.peripheral", _parse_optional_bool),
+    CsvFieldDefinition(("cerebrovascular_embolic_occlusion", "embolic_occlusion_cerebrovascular"), "embolic_vascular_occlusion.cerebro_vascular", _parse_optional_bool),
+    CsvFieldDefinition(("stroke", "ischemic_stroke"), "stroke", _parse_optional_bool),
+    CsvFieldDefinition(("tia", "transient_ischemic_attack"), "tia", _parse_optional_bool),
+    CsvFieldDefinition(("cerebral_hemorrhage", "intracranial_hemorrhage"), "cerebral_hemorrhage", _parse_optional_bool),
+    CsvFieldDefinition(("aortic_plaques", "aortic_plaque"), "aortic_plaques", _parse_optional_bool),
+    CsvFieldDefinition(("abdominal_aortic_aneurysm", "aaa"), "abdominal_aortic_aneurysm", _parse_optional_bool),
+    CsvFieldDefinition(("pulmonary_embolism", "lung_embolism"), "pulmonary_embolism", _parse_optional_bool),
+    CsvFieldDefinition(("previous_bleeding", "bleeding_history"), "previous_bleeding", _parse_optional_bool),
+    CsvFieldDefinition(("chronic_kidney_insufficiency", "chronic_kidney_disease"), "chronic_kidney_insufficiency", _parse_optional_bool),
+    CsvFieldDefinition(("chronic_lung_disease", "copd"), "chronic_lung_disease", _parse_optional_bool),
+    CsvFieldDefinition(("chronic_liver_disease", "chronic_liver_insufficiency"), "chronic_liver_disease", _parse_optional_bool),
+    CsvFieldDefinition(("cardiac_device_implantation", "device_implantation"), "cardiac_device_implantation", _parse_optional_bool),
+    CsvFieldDefinition(("aspirin_plus_dual_antiplatelet", "dual_antiplatelet"), "antiplatelet_therapy.aspirin_plus_dual_antiplatelet", _parse_optional_str),
+    CsvFieldDefinition(("aspirin_plus_low_dose_doac", "aspirin_low_dose_doac"), "antiplatelet_therapy.aspirin_plus_low_dose_doac", _parse_optional_str),
+    CsvFieldDefinition(("aspirin", "aspirin_or_equivalent"), "antiplatelet_therapy.aspirin", _parse_optional_str),
+    CsvFieldDefinition(("marcumar_falithrom", "vitamin_k_antagonist"), "antiplatelet_therapy.marcumar_falithrom", _parse_optional_str),
+    CsvFieldDefinition(("ace_inhibitor", "acei"), "ace_inhibitor", _parse_optional_drug_name),
+    CsvFieldDefinition(("angiotensin_receptor_blocker", "arb"), "angiotensin_receptor_blocker", _parse_optional_drug_name),
+    CsvFieldDefinition(("mineralocorticoid_receptor_antagonist", "mra"), "mineralocorticoid_receptor_antagonist", _parse_optional_drug_name),
+    CsvFieldDefinition(("sacubitril_valsartan", "arni"), "sacubitril_valsartan", _parse_optional_drug_name),
+    CsvFieldDefinition(("sglt2_inhibitor", "sglt_inhibitor"), "sglt_inhibitor", _parse_optional_drug_name),
+    CsvFieldDefinition(("beta_blocker", "betablocker"), "beta_blocker", _parse_optional_drug_name),
+    CsvFieldDefinition(("loop_diuretics", "diuretics_loop"), "diuretics.loop_diuretics", _parse_bool_default_false),
+    CsvFieldDefinition(("torasemide_mg_per_day", "torasemide"), "diuretics.torasemide", _parse_optional_daily_dose),
+    CsvFieldDefinition(("furosemide_mg_per_day", "furosemide"), "diuretics.furosemide", _parse_optional_daily_dose),
+    CsvFieldDefinition(("thiazide_diuretics", "thiazide"), "diuretics.thiazide_diuretics", _parse_optional_drug_name),
+    CsvFieldDefinition(("calcium_channel_blocker", "calcium_canal_blocker"), "calcium_channel_blocker", _parse_optional_drug_name),
+    CsvFieldDefinition(("fluvastatin",), "statins.fluvastatin", _parse_bool_default_false),
+    CsvFieldDefinition(("pravastatin",), "statins.pravastatin", _parse_bool_default_false),
+    CsvFieldDefinition(("simvastatin",), "statins.simvastatin", _parse_bool_default_false),
+    CsvFieldDefinition(("atorvastatin",), "statins.atorvastatin", _parse_bool_default_false),
+    CsvFieldDefinition(("lovastatin",), "statins.lovastatin", _parse_bool_default_false),
+    CsvFieldDefinition(("rosuvastatin",), "statins.rosuvastatin", _parse_bool_default_false),
+    CsvFieldDefinition(("ezetimibe_mg_per_day", "ezetimibe"), "ezetimibe", _parse_optional_int),
+    CsvFieldDefinition(("pcsk9_inhibitor", "pcsk9"), "pcsk9_inhibitor", _parse_optional_drug_name),
+    CsvFieldDefinition(("sodium_mmol_per_l", "sodium"), "sodium", _parse_int_like, True),
+    CsvFieldDefinition(("creatinine_umol_per_l", "creatinine"), "creatinine", _parse_int_like, True),
+    CsvFieldDefinition(("egfr_ml_per_min_per_1_73m2", "egfr"), "egfr", _parse_int_like, True),
+    CsvFieldDefinition(("cystatin_c_mg_per_l", "cystatin_c"), "cystatin_c", _parse_optional_int),
+    CsvFieldDefinition(("gdf_15_ng_per_l", "gdf_15"), "gdf_15", _parse_optional_int),
+    CsvFieldDefinition(("total_bilirubin_mg_per_dl", "total_bilirubin"), "total_bilirubin", _parse_optional_int),
+    CsvFieldDefinition(("alt_u_per_l", "alt"), "alt", _parse_optional_int),
+    CsvFieldDefinition(("ast_u_per_l", "ast"), "ast", _parse_optional_int),
+    CsvFieldDefinition(("troponin_t_ng_per_l", "hs_ctnt", "troponin_t_hs_ctnt"), "troponin_t_hs_ctnt", _parse_optional_int),
+    CsvFieldDefinition(("nt_probnp_ng_per_l", "nt_probnp"), "nt_probnp", _parse_optional_int),
+    CsvFieldDefinition(("st2_ng_per_ml", "st2"), "st2", _parse_optional_int),
+    CsvFieldDefinition(("hs_crp_mg_per_dl", "hs_crp"), "hs_crp", _parse_optional_int),
+    CsvFieldDefinition(("total_cholesterol_mg_per_ml", "total_cholesterol"), "cholesterol.total", _parse_optional_int),
+    CsvFieldDefinition(("hdl_cholesterol_mg_per_ml", "hdl_cholesterol"), "cholesterol.hdl", _parse_optional_int),
+    CsvFieldDefinition(("ldl_cholesterol_mg_per_ml", "ldl_cholesterol"), "cholesterol.ldl", _parse_optional_int),
+    CsvFieldDefinition(("hemoglobin_g_per_dl", "hemoglobin"), "hemoglobin", _parse_int_like, True),
+)
+
+CSV_FIELD_LOOKUP: dict[str, CsvFieldDefinition] = {
+    alias: definition
+    for definition in CSV_FIELD_DEFINITIONS
+    for alias in definition.normalized_aliases
+}
+
+
+def _assign_nested(container: dict[str, object], path: str, value: object) -> None:
+    parts = path.split(".")
+    current: MutableMapping[str, object] = container
+    for part in parts[:-1]:
+        child = current.get(part)
+        if not isinstance(child, dict):
+            child = {}
+            current[part] = child
+        current = cast(MutableMapping[str, object], child)
+    current[parts[-1]] = value
+
+
+def _get_nested_value(container: dict[str, object], path: str) -> object | None:
+    current: object = container
+    for part in path.split("."):
+        if not isinstance(current, dict) or part not in current:
+            return None
+        current = current[part]
+    return current
+
+
+def _value_is_missing(value: object) -> bool:
+    if value is None:
+        return True
+    if isinstance(value, str) and not value.strip():
+        return True
+    return False
+
+
+def _dict_all_missing(entries: dict[str, Any]) -> bool:
+    return all(_value_is_missing(v) for v in entries.values())
+
+
+def _safe_int(value: object, default: int = 0) -> int:
+    if value is None:
+        return default
+    if isinstance(value, int):
+        return value
+    if isinstance(value, float):
+        return int(round(value))
+    if isinstance(value, str):
+        cleaned = value.strip()
+        if not cleaned:
+            return default
+        cleaned = cleaned.replace(",", ".")
+        try:
+            if "." in cleaned:
+                return int(round(float(cleaned)))
+            return int(cleaned)
+        except ValueError as exc:
+            raise ValueError(f"invalid integer value '{value}'") from exc
+    raise ValueError(f"unsupported numeric value '{value}'")
+
+
+def _ensure_drug_dict(value: object) -> dict[str, object]:
+    if value is None:
+        return {"name": None, "dosage": None, "producer": None}
+    if isinstance(value, dict):
+        name = value.get("name")
+        dosage = value.get("dosage")
+        producer = value.get("producer")
+        if dosage is not None and isinstance(dosage, dict):
+            dosage.setdefault("unit", "mg")
+            dosage.setdefault("time", "day")
+            if "amount" in dosage:
+                dosage["amount"] = _safe_int(dosage["amount"])
+        return {"name": name, "dosage": dosage, "producer": producer}
+    if isinstance(value, str):
+        cleaned = value.strip()
+        if not cleaned or _is_unknown(cleaned):
+            return {"name": None, "dosage": None, "producer": None}
+        return {"name": cleaned, "dosage": None, "producer": None}
+    raise ValueError(f"unsupported drug representation '{value}'")
+
+
+def _ensure_required_core_fields(parameters_data: dict[str, object], row_number: int) -> None:
+    if "dob" not in parameters_data:
+        raise ValueError(f"Row {row_number}: missing required date of birth column")
+
+    pressure = parameters_data.get("blood_pressure")
+    if not isinstance(pressure, dict):
+        raise ValueError(
+            f"Row {row_number}: missing blood pressure data (systolic/diastolic)"
+        )
+
+    for key in ("systolic", "diastolic"):
+        if key not in pressure:
+            raise ValueError(f"Row {row_number}: missing blood pressure value '{key}'")
+        pressure[key] = _safe_int(pressure[key])
+
+    for key in ("height", "weight", "bmi", "lvef"):
+        if key not in parameters_data:
+            raise ValueError(f"Row {row_number}: missing required value '{key}'")
+        parameters_data[key] = _safe_int(parameters_data[key])
+
+
+def _ensure_antiplatelet_defaults(parameters_data: dict[str, object]) -> None:
+    therapy = parameters_data.setdefault("antiplatelet_therapy", {})
+    if isinstance(therapy, dict):
+        for key in _ANTIPLATELET_KEYS:
+            therapy[key] = "" if therapy.get(key) is None else str(therapy.get(key))
+
+
+def _ensure_diuretic_defaults(parameters_data: dict[str, object]) -> None:
+    diuretics = parameters_data.setdefault("diuretics", {})
+    if isinstance(diuretics, dict):
+        diuretics["loop_diuretics"] = bool(diuretics.get("loop_diuretics"))
+        for key in _DIURETIC_KEYS:
+            diuretics[key] = _ensure_drug_dict(diuretics.get(key))
+
+
+def _ensure_medication_defaults(parameters_data: dict[str, object]) -> None:
+    for field_name in _DRUG_FIELD_NAMES:
+        parameters_data[field_name] = _ensure_drug_dict(parameters_data.get(field_name))
+
+
+def _ensure_cholesterol_defaults(parameters_data: dict[str, object]) -> None:
+    cholesterol = parameters_data.setdefault("cholesterol", {})
+    if isinstance(cholesterol, dict):
+        cholesterol["total"] = _safe_int(cholesterol.get("total", 0))
+        cholesterol["hdl"] = _safe_int(cholesterol.get("hdl", 0))
+        cholesterol["ldl"] = _safe_int(cholesterol.get("ldl", 0))
+
+
+def _normalize_embolic_occlusion(parameters_data: dict[str, object]) -> None:
+    value = parameters_data.get("embolic_vascular_occlusion")
+    if not isinstance(value, dict):
+        parameters_data["embolic_vascular_occlusion"] = None
+        return
+
+    normalized = {
+        "peripheral": value.get("peripheral"),
+        "cerebro_vascular": value.get("cerebro_vascular"),
+    }
+    parameters_data["embolic_vascular_occlusion"] = (
+        None if _dict_all_missing(normalized) else normalized
+    )
+
+
+def _normalize_statins_data(parameters_data: dict[str, object]) -> None:
+    statins_value = parameters_data.get("statins")
+    if not isinstance(statins_value, dict):
+        parameters_data["statins"] = None
+        return
+
+    flags = {key: bool(statins_value.get(key)) for key in _STATIN_KEYS}
+    parameters_data["statins"] = flags if any(flags.values()) else None
+
+
+def _normalize_heart_insufficiency(
+    parameters_data: dict[str, object],
+    meta: dict[str, object],
+    row_number: int,
+) -> None:
+    presence = meta.get("heart_insufficiency_present")
+    hi_value = parameters_data.get("heart_insufficiency")
+
+    if presence is False:
+        parameters_data["heart_insufficiency"] = None
+        return
+
+    if not isinstance(hi_value, dict):
+        parameters_data["heart_insufficiency"] = None
+        return
+
+    cleaned = {
+        "first_diagnosis": hi_value.get("first_diagnosis"),
+        "treatment_in_hospital": hi_value.get("treatment_in_hospital"),
+        "nyha_stage": hi_value.get("nyha_stage"),
+    }
+
+    if cleaned["nyha_stage"] is not None:
+        cleaned["nyha_stage"] = _safe_int(cleaned["nyha_stage"])
+        if cleaned["nyha_stage"] not in (1, 2, 3, 4):
+            raise ValueError(
+                f"Row {row_number}: NYHA stage must be between I and IV"
+            )
+
+    missing_all = _dict_all_missing(cleaned)
+    if presence and missing_all:
+        raise ValueError(
+            (
+                "Row {row}: heart failure indicated but supporting details "
+                "(first diagnosis, hospitalization, NYHA) are missing"
+            ).format(row=row_number)
+        )
+
+    parameters_data["heart_insufficiency"] = None if missing_all else cleaned
+
+
+def _ensure_numeric_fields(parameters_data: dict[str, object]) -> None:
+    parameters_data["time_since_first_event"] = _safe_int(
+        parameters_data.get("time_since_first_event", 0)
+    )
+    parameters_data["ezetimibe"] = _safe_int(parameters_data.get("ezetimibe", 0))
+
+    for field_name in _LAB_INT_FIELDS:
+        parameters_data[field_name] = _safe_int(parameters_data.get(field_name, 0))
+
+
+def _apply_csv_defaults(
+    parameters_data: dict[str, object],
+    meta: dict[str, object],
+    row_number: int,
+) -> None:
+    _ensure_required_core_fields(parameters_data, row_number)
+    _ensure_antiplatelet_defaults(parameters_data)
+    _ensure_diuretic_defaults(parameters_data)
+    _ensure_medication_defaults(parameters_data)
+    _ensure_cholesterol_defaults(parameters_data)
+    _normalize_embolic_occlusion(parameters_data)
+    _normalize_statins_data(parameters_data)
+    _normalize_heart_insufficiency(parameters_data, meta, row_number)
+    _ensure_numeric_fields(parameters_data)
+
+
+def _normalize_csv_row(row: dict[str, str]) -> dict[str, str]:
+    return {
+        _normalize_csv_header(header): value if value is not None else ""
+        for header, value in row.items()
+    }
+
+
+def _assign_field_value(
+    definition: CsvFieldDefinition,
+    converted: object | None,
+    parameters_data: dict[str, object],
+    patient_meta: dict[str, object],
+    meta: dict[str, object],
+) -> None:
+    if converted is None or definition.path is None:
+        return
+
+    if definition.target == "parameters":
+        _assign_nested(parameters_data, definition.path, converted)
+    elif definition.target == "patient":
+        patient_meta[definition.path] = converted
+    else:
+        meta[definition.path] = converted
+
+
+def _convert_row_values(
+    normalized_row: dict[str, str],
+    row_number: int,
+) -> tuple[dict[str, object], dict[str, object], dict[str, object]]:
+    parameters_data: dict[str, object] = {}
+    patient_meta: dict[str, object] = {}
+    meta: dict[str, object] = {}
+
+    for header, raw_value in normalized_row.items():
+        if not header:
+            continue
+        field_definition = CSV_FIELD_LOOKUP.get(header)
+        if field_definition is None:
+            continue
+        try:
+            converted = field_definition.converter(raw_value or "")
+        except ValueError as exc:
+            raise ValueError(
+                (
+                    "Row {row}: invalid value for '{alias}': {error}".format(
+                        row=row_number,
+                        alias=field_definition.primary_alias,
+                        error=exc,
+                    )
+                )
+            ) from exc
+
+        _assign_field_value(
+            field_definition,
+            converted,
+            parameters_data,
+            patient_meta,
+            meta,
+        )
+
+    return parameters_data, patient_meta, meta
+
+
+def _validate_required_fields(
+    parameter_data: dict[str, object],
+    patient_meta: dict[str, object],
+    row_number: int,
+) -> None:
+    for definition in CSV_FIELD_DEFINITIONS:
+        if not definition.required or definition.path is None:
+            continue
+        if definition.target == "parameters":
+            value = _get_nested_value(parameter_data, definition.path)
+        else:
+            value = patient_meta.get(definition.path)
+
+        if _value_is_missing(value):
+            raise ValueError(
+                (
+                    "Row {row}: required column '{alias}' is missing or empty".format(
+                        row=row_number,
+                        alias=definition.primary_alias,
+                    )
+                )
+            )
+
+
+def _convert_csv_row_to_patient(row: dict[str, str], row_number: int) -> patient.Patient:
+    normalized_row = _normalize_csv_row(row)
+    parameter_data, patient_meta, meta = _convert_row_values(normalized_row, row_number)
+    _validate_required_fields(parameter_data, patient_meta, row_number)
+    _apply_csv_defaults(parameter_data, meta, row_number)
+
+    try:
+        parameters_obj = patient.Parameters.from_toml(parameter_data)
+    except ValueError as exc:
+        raise ValueError(f"Row {row_number}: {exc}") from exc
+
+    name_candidate = patient_meta.get("name")
+    patient_name = (
+        name_candidate
+        if isinstance(name_candidate, str) and name_candidate.strip()
+        else f"Imported Patient {row_number - 1}"
+    )
+    return patient.Patient(name=patient_name, parameters=parameters_obj)
+
+
+def import_patients_from_csv(filename: PathLike[str]) -> list[patient.Patient] | OSError:
+    """Import one or more patients from a CSV file."""
+    path = Path(filename)
+    try:
+        with open(path, encoding="utf-8-sig", newline="") as handle:
+            reader = csv.DictReader(handle)
+            if reader.fieldnames is None:
+                raise ValueError("CSV file must contain a header row")
+
+            patients: list[patient.Patient] = []
+            for row_index, row in enumerate(reader, start=2):
+                if row is None:
+                    continue
+                if not any((value or "").strip() for value in row.values()):
+                    continue
+                patients.append(_convert_csv_row_to_patient(row, row_index))
+            return patients
+    except OSError as exc:
+        logging.error("Failed to read CSV file '%s': %s", filename, exc)
+        return exc
 
 def save_patient_data(
     patient: patient.Patient,
@@ -130,25 +883,27 @@ def toml_to_builtin(
     ),
 ) -> util.TomlConvertibleType:  # type: ignore
     """Recursively convert toml types to dicts and builtin types."""
-    match value:
-        case tomlkit.items.Table():
-            return {k: toml_to_builtin(v) for k, v in value.items()}
-        case tomlkit.items.Array():
-            return [toml_to_builtin(v) for v in value]
-        case tomlkit.items.InlineTable():
-            return {k: toml_to_builtin(v) for k, v in value.items()}
-        case tomlkit.items.String():
-            return str(value.value)
-        case tomlkit.items.Integer():
-            return int(value.value)
-        case tomlkit.items.Float():
-            return float(value.value)
-        case dict():
-            return {k: toml_to_builtin(v) for k, v in value.items()}
-        case list():
-            return [toml_to_builtin(v) for v in value]
-        case _:
-            return value
+    simple_item_converters = (
+        (tomlkit.items.String, lambda v: str(v.value)),
+        (tomlkit.items.Integer, lambda v: int(v.value)),
+        (tomlkit.items.Float, lambda v: float(v.value)),
+        (tomlkit.items.Bool, lambda v: bool(v.value)),
+        (tomlkit.items.Date, lambda v: v.value),
+        (tomlkit.items.DateTime, lambda v: v.value),
+        (tomlkit.items.Time, lambda v: v.value),
+    )
+
+    for item_type, converter in simple_item_converters:
+        if isinstance(value, item_type):
+            return converter(value)
+
+    if isinstance(value, (tomlkit.items.Table, tomlkit.items.InlineTable, dict)):
+        return {k: toml_to_builtin(v) for k, v in value.items()}
+
+    if isinstance(value, (tomlkit.items.Array, list, tuple)):
+        return [toml_to_builtin(v) for v in value]
+
+    return value
 
 
 def import_patient_data(filename: PathLike[str]) -> patient.Patient | OSError | None:
@@ -744,8 +1499,8 @@ def load_rules():
     """Load the rule file and register rule-based validators."""
     with open("resources/data/validators.rule", "r") as file:
         content = file.read()
-        _rules_raw = rules.parse_as_raw(content)
-        _rules = rules.parse_rules(content)
+        _rules_raw = rules.parse_rules_string(content)
+        _rules = rules.parse_rules_string(content)
 
         logging.info("Loaded %d rules.", len(_rules))
         with resource.ResourceManager.instance() as rm:
@@ -754,8 +1509,11 @@ def load_rules():
 
         # Register each rule as a validator
         # _rules is a dict: field_name -> {function, parameters}
-        for field, rule_dict in _rules.items():
-            param_names = rule_dict["parameters"]
+        for rule in _rules:
+            field = Rule.ident
+            expr = Rule.expr
+            
+            param_names = rule_dict.parameters["parameters"]
 
             def make_validator(func, param_names):
                 def validator(value):

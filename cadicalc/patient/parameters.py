@@ -6,6 +6,7 @@ import typing
 from dataclasses import dataclass
 from datetime import date
 from enum import Enum
+from numbers import Number
 from typing import Any, Optional, Type, Union
 
 import tomlkit
@@ -27,6 +28,11 @@ from .medical_data import (
     Statins,
     Weight,
 )
+
+
+_BOOL_TRUE_VALUES = {"true", "1", "yes", "y", "t", "on"}
+_BOOL_FALSE_VALUES = {"false", "0", "no", "n", "f", "off"}
+_OPTIONAL_NONE_VALUES = {"", "unknown", "none"}
 
 
 @dataclass
@@ -57,7 +63,7 @@ class Parameters:
     smoking_status: SmokingStatus
     arterial_hypertension: Optional[bool]
     blood_pressure: BloodPressure
-    diabetis_mellitus: Optional[bool]
+    diabetes_mellitus: Optional[bool]
     alcohol_consumption: Optional[bool]
     # Months since the first cardio-vascular event
     time_since_first_event: int  # months since
@@ -545,6 +551,36 @@ def _convert_to_bool(actual_value: int | float | str | bool) -> bool:
         return actual_value.lower() in ("true", "1", "yes", "on")
     else:
         return bool(actual_value)
+
+
+def _coerce_strict_bool(field_name: str, raw_value: Any) -> bool:
+    """Convert TOML data to a strict boolean value or raise an informative error."""
+    candidate = getattr(raw_value, "value", raw_value)
+
+    if isinstance(candidate, bool):
+        return candidate
+
+    if isinstance(candidate, Number) and not isinstance(candidate, bool):
+        if candidate in (0, 1):
+            return bool(candidate)
+        raise ValueError(
+            f"Field '{field_name}' expected a boolean-compatible number, got {candidate!r}."
+        )
+
+    if isinstance(candidate, str):
+        normalized = candidate.strip().lower()
+        if normalized in _BOOL_TRUE_VALUES:
+            return True
+        if normalized in _BOOL_FALSE_VALUES:
+            return False
+
+    raise ValueError(
+        "Field '{field}' expected a boolean value, received {type_name}: {value!r}".format(
+            field=field_name,
+            type_name=type(candidate).__name__,
+            value=candidate,
+        )
+    )
 
 
 ParameterValue = int | float | str | date | bool

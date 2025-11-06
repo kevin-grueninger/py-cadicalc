@@ -109,7 +109,7 @@ def sample_patient() -> Patient:
         smoking_status=SmokingStatus.Never,
         arterial_hypertension=None,
         blood_pressure=BloodPressure(systolic=120, diastolic=80),
-        diabetis_mellitus=None,
+        diabetes_mellitus=None,
         alcohol_consumption=None,
         time_since_first_event=12,
         coronary_heart_disease=None,

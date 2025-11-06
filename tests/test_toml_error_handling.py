@@ -89,7 +89,7 @@ def test_parameters_from_toml_wrong_structure():
         # Optional fields
         "ethnicity": None,
         "arterial_hypertension": None,
-        "diabetis_mellitus": None,
+        "diabetes_mellitus": None,
         "alcohol_consumption": None,
         "coronary_heart_disease": None,
         "myokardial_infarction": None,
@@ -175,7 +175,7 @@ def test_parameters_from_toml_correct_structure():
         # Optional fields
         "ethnicity": None,
         "arterial_hypertension": None,
-        "diabetis_mellitus": None,
+        "diabetes_mellitus": None,
         "alcohol_consumption": None,
         "coronary_heart_disease": None,
         "myokardial_infarction": None,

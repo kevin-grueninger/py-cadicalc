@@ -11,9 +11,16 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import Any, Optional
 
-from ..parsers import PackedRuleFunction
-from ..parsers.parser_definitions import create_number_or_boolean
-from ..parsers.rules import Rule, parse_rules_string, rules_to_functions
+from ..parsers.parser_definitions import (
+    PackedRuleFunction,
+    Rule,
+    create_number_or_boolean,
+    rules_to_functions,
+)
+
+# from ..parsers.rs_parser import Rule, parse_rules_string
+
+
 
 ScoreParameters = tuple[str, type]
 
@@ -303,8 +310,9 @@ class Score:
         if not self._required_parameters:
             raise ValueError("No parameters parsed from the text.")
         for rule in self._rules:
-            if not isinstance(rule, Rule):
-                raise TypeError(f"Expected Rule, got {type(rule)} for rule {rule.identifier}")
+            # Check for Rule type from either parser_definitions or rs_parser
+            if not isinstance(rule, Rule) and not hasattr(rule, "ident"):
+                raise TypeError(f"Expected Rule, got {type(rule)}")
 
     def _init_functions(self) -> None:
         """Initialize the functions from the rules."""
@@ -328,24 +336,24 @@ class Score:
 
     def get_input_parameters(self) -> list[str]:
         """Get the actual input parameters (unresolved variables) for the score.
-        
+
         These are parameters that are referenced in rules but never defined (assigned)
         in the score rules. They must be provided by the user when evaluating the score.
-        
+
         Returns:
             List of parameter names that need to be provided as inputs
         """
         if not self._functions:
             return []
-        
+
         # Get all defined rule identifiers (left-hand side of rules)
         defined_identifiers = set(self._functions.keys())
-        
+
         # Get all parameters referenced in rules (right-hand side)
         all_referenced_params = set()
         for func in self._functions.values():
             all_referenced_params.update(func.parameters)
-        
+
         # Input parameters are those that are referenced but never defined
         input_params = all_referenced_params - defined_identifiers
 
@@ -374,12 +382,42 @@ class Score:
 
     def _convert_to_native_types(self, obj: Any) -> Any:
         """Convert wrapped types to native Python types."""
-        from ..parsers.parser_definitions import Boolean, Number
+        # Import both parser_definitions and rs_parser types
+        from ..parsers.parser_definitions import (
+            Boolean as PdBoolean,
+        )
+        from ..parsers.parser_definitions import (
+            FunctionCall as PdFunctionCall,
+        )
+        from ..parsers.parser_definitions import (
+            Number as PdNumber,
+        )
+        from ..parsers.rs_parser import (
+            Boolean as RsBoolean,
+        )
+        from ..parsers.rs_parser import (
+            FunctionCall as RsFunctionCall,
+        )
+        from ..parsers.rs_parser import (
+            Number as RsNumber,
+        )
 
-        if isinstance(obj, Number):
+        # Handle Number types (from both parsers)
+        if isinstance(obj, (PdNumber, RsNumber)):
             return obj.number
-        elif isinstance(obj, Boolean):
+        # Handle Boolean types (from both parsers)
+        elif isinstance(obj, (PdBoolean, RsBoolean)):
             return obj.val
+        # Handle FunctionCall types (from both parsers)
+        elif isinstance(obj, (PdFunctionCall, RsFunctionCall)):
+            # FunctionCall objects should have been executed by now
+            # If we encounter one, log a warning and return string representation
+            logging.warning(
+                "FunctionCall object found during conversion: %s. "
+                "This should have been executed already.",
+                obj.name,
+            )
+            return str(obj)
         elif isinstance(obj, dict):
             return {k: self._convert_to_native_types(v) for k, v in obj.items()}
         elif isinstance(obj, list):

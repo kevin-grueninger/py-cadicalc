@@ -26,6 +26,8 @@ import aenum
 import tomlkit
 import tomlkit.items
 
+# from cadicalc.patient import Patient
+
 
 class Validate:
     """Base class for validated classes."""
@@ -372,7 +374,7 @@ class TimeInterval(Enum):
                 return 1 / 4
         return 1
 
-
+# TODO: Migrate to other module, not really util
 @dataclass
 class Concentration(AsDict):
     """Concentration of the drug."""
@@ -404,7 +406,7 @@ class Concentration(AsDict):
         unit, time = parts
         return Concentration(DosageUnitName(unit), TimeInterval(time))
 
-
+# TODO: Migrate to other module, not really util
 @dataclass
 class Dosage(AsDict):
     """Dosage of the drug."""
@@ -429,6 +431,7 @@ class Dosage(AsDict):
         return Dosage(Concentration.from_toml(concentration), int(amount))
 
 
+# TODO: Migrate to other module, not really util
 @dataclass
 class Drug(AsDict):
     """Drug details."""
@@ -703,7 +706,7 @@ HAZARD_RATIO_KEY_MAP = {
     "ischemic_etiology": "coronary_heart_disease",
     "systolic_blood_pressure": "blood_pressure",
     "heart_rate": None,  # Not available in parameters
-    "diabetis_mellitus": "diabetis_mellitus",
+    "diabetes_mellitus": "diabetes_mellitus",
     "atrial_fibrillation": "atrial_fibrillation",
     "hypertension": "arterial_hypertension",
     "sodium": "sodium",
@@ -738,7 +741,7 @@ BCN_BIO_KEY_MAP = {
     "acei/arb": "ace_inhibitor",  # or angiotensin_receptor_blocker
     "betablocker": "beta_blocker",
     "log hf duration": "time_since_first_event",
-    "diabetes mellitus": "diabetis_mellitus",
+    "diabetes mellitus": "diabetes_mellitus",
     "hospitalization prev year": None,  # Derived from other data
     "mra": "mineralocorticoid_receptor_antagonist",
     "icd": "cardiac_device_implantation",
@@ -758,7 +761,7 @@ CLINICAL_DATA_KEY_MAP = {
     "bmi": "bmi",
     "nyha_functional_class": "nyha",
     "hypertension": "arterial_hypertension",
-    "diabetes_mellitus": "diabetis_mellitus",
+    "diabetes_mellitus": "diabetes_mellitus",
     "atrial_fibrillation": "atrial_fibrillation",
     "sodium_mmol_l": "sodium",
     "hemoglobin_g_dl": "hemoglobin",
@@ -826,7 +829,7 @@ def extract_parameters_for_score(
             "congestive_heart_failure": params.get("heart_insufficiency", False),
             "arterial_hypertension": params.get("arterial_hypertension", False),
             "age": params.get("age", 0),
-            "diabetis_mellitus": params.get("diabetis_mellitus", False),
+            "diabetes_mellitus": params.get("diabetes_mellitus", False),
             "stroke": params.get("stroke", False),
             "vascular_disease": any(
                 [
@@ -853,7 +856,7 @@ def extract_parameters_for_score(
             ),
             "beta blocker treatment": bool(params.get("beta_blocker")),
             "hf duration": params.get("time_since_first_event", 0),
-            "diabetes mellitus": params.get("diabetis_mellitus", False),
+            "diabetes mellitus": params.get("diabetes_mellitus", False),
             "no. hospitalizations": 0,  # Default value as not directly available
             "mra": bool(params.get("mineralocorticoid_receptor_antagonist")),
             "icd": bool(params.get("cardiac_device_implantation")),
@@ -869,7 +872,7 @@ def extract_parameters_for_score(
             "age": params.get("age", 0),
             "male": params.get("sex") == Sex.Male,
             "smoking": params.get("smoking_status", False),
-            "diabetes mellitus": params.get("diabetis_mellitus", False),
+            "diabetes mellitus": params.get("diabetes_mellitus", False),
             "systolic bp": params.get("blood_pressure", {}).get("systolic", 0),
             "coronary heart disease": params.get("coronary_heart_disease", False),
             "cerebrovascular disease": bool(params.get("stroke") or params.get("tia")),
@@ -1073,7 +1076,7 @@ def get_chads_vasc_keys() -> list[str]:
         "congestive_heart_failure",
         "arterial_hypertension",
         "age",
-        "diabetis_mellitus",
+        "diabetes_mellitus",
         "stroke",
         "vascular_disease",
         "age",
@@ -1191,3 +1194,55 @@ def get_system_locale() -> str:
         return lang.replace("-", "_")
     except Exception:
         return get_default_locale_txt()
+
+
+
+
+class AsHtml:
+    """An object that can be converted to HTML."""
+
+    def as_html(self) -> str:
+        """Return the object as HTML."""
+        raise NotImplementedError("as_html method not implemented")
+
+class Section:
+    """A section in the report."""
+    title: str
+    content: str
+
+@dataclass
+class MarkdownSection(Section, AsHtml):
+    """A markdown section in the report."""
+
+    title: str
+    content: str
+
+
+    def as_html(self) -> str:
+        """Convert the markdown content to HTML."""
+        html_content = f"<h2>{self.title}</h2>\n{self.content}\n"
+        return html_content
+
+
+
+@dataclass
+class GraphSection(Section, AsHtml):
+    """A graph section in the report."""
+
+    title: str
+    graph_data: dict
+
+    def as_html(self) -> str:
+        """Convert the graph data to an HTML representation."""
+        # For simplicity, we'll just represent the graph data as a JSON string in a <pre> block
+
+        html_content = f"<h2>{self.title}</h2>"
+        "<pre>{json.dumps(self.graph_data, indent=2)}</pre>\n"
+        return html_content
+
+
+
+
+def create_report_html(sections: list[Any], patient: Any) -> str:
+    """Create an HTML report from the given sections and patient data."""#
+    pass

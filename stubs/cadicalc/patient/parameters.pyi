@@ -21,7 +21,7 @@ class Parameters:
     smoking_status: SmokingStatus
     arterial_hypertension: bool | None
     blood_pressure: BloodPressure
-    diabetis_mellitus: bool | None
+    diabetes_mellitus: bool | None
     alcohol_consumption: bool | None
     time_since_first_event: int
     coronary_heart_disease: bool | None

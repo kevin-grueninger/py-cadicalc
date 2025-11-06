@@ -99,7 +99,7 @@ def get_base_parameters_toml_data() -> dict:
         # Optional fields are set to None or can be omitted if parser handles missing keys as None
         "ethnicity": None,
         "arterial_hypertension": None,
-        "diabetis_mellitus": None,
+        "diabetes_mellitus": None,
         "alcohol_consumption": None,
         "coronary_heart_disease": None,
         "myokardial_infarction": None,

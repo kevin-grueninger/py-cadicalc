@@ -137,7 +137,7 @@ class Patient:
             smoking_status=SmokingStatus.Never,
             arterial_hypertension=None,
             blood_pressure=BloodPressure(systolic=120, diastolic=80),
-            diabetis_mellitus=None,
+            diabetes_mellitus=None,
             alcohol_consumption=None,
             time_since_first_event=0,
             coronary_heart_disease=None,
@@ -209,7 +209,7 @@ class Patient:
             "age": self.age(),
             "sex": int(self.parameters.sex == Sex.Male),  # 1 for male, 0 for female
             "smoking": int(self.parameters.smoking_status == SmokingStatus.Current),
-            "diabetes_mellitus": int(self.parameters.diabetis_mellitus or 0),
+            "diabetes_mellitus": int(self.parameters.diabetes_mellitus or 0),
             "systolic_bp": self.parameters.blood_pressure.systolic,
             "cholesterol_total": self.parameters.cholesterol.total,
             "creatinine": self.parameters.creatinine,
@@ -243,7 +243,7 @@ class Patient:
             if hasattr(self.parameters.diuretics.furosemide, "convert_dosage")
             else 0,
             "no. hospitalizations": 0,  # Default to 0 instead of None
-            "diabetes mellitus": int(self.parameters.diabetis_mellitus or 0),
+            "diabetes mellitus": int(self.parameters.diabetes_mellitus or 0),
             "acei/arb": int(
                 (dosage := self.parameters.ace_inhibitor.dosage) is not None and dosage.amount > 0
             ),
@@ -292,7 +292,7 @@ class Patient:
             "male": int(self.parameters.sex == Sex.Male),
             "smoking": int(self.parameters.smoking_status == SmokingStatus.Current),
             "systolic_bp": self.parameters.blood_pressure.systolic,
-            "diabetes_mellitus": int(self.parameters.diabetis_mellitus or 0),
+            "diabetes_mellitus": int(self.parameters.diabetes_mellitus or 0),
             "coronary_heart_disease": int(self.parameters.coronary_heart_disease or 0),
             "cerebrovascular_disease": int(
                 (evo := self.parameters.embolic_vascular_occlusion) is not None
@@ -324,7 +324,7 @@ class Patient:
             "arterial_hypertension": int(self.parameters.arterial_hypertension or 0),
             "age": self.age(),
             "diabetes_mellitus": int(
-                self.parameters.diabetis_mellitus or 0
+                self.parameters.diabetes_mellitus or 0
             ),  # Fixed parameter name
             "stroke": int(self.parameters.stroke or 0),
             "vascular_disease": int(self.parameters.embolic_vascular_occlusion is not None),

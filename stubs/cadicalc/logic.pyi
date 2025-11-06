@@ -47,7 +47,7 @@ def chads_vasc(params: dict) -> Score:
         congestive heart failure? (1 point)
         hypertension? (1 point)
         age >= 75? (2 point)
-        diabetis mellitus? (1 point)
+        diabetes mellitus? (1 point)
         stroke, transient ischemic attack (tia) or thromboemolism history? (2 points)
         vascular disease? (1 point)
         age 65-74? (1 point)
