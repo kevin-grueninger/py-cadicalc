@@ -1,0 +1,36 @@
+// Current Architecture - Issues Highlighted
+digraph {
+	bgcolor=white fontname=Arial rankdir=TB size="16,20"
+	node [fontname=Arial shape=box style=filled]
+	edge [fontname=Arial]
+	subgraph cluster_stable {
+		fillcolor="#E8F5E8" fontweight=bold label="Stable Core Utilities" style=filled
+		util [label="util\n(12 elements)" fillcolor="#90EE90"]
+		config [label="config\n(3 elements)" fillcolor="#90EE90"]
+		resource [label="resource\n(9 elements)" fillcolor="#90EE90"]
+		file [label="file\n(10 elements)" fillcolor="#90EE90"]
+	}
+	subgraph cluster_empty {
+		fillcolor="#FFE6E6" fontweight=bold label="Empty Interface Packages (D=1.0 - Bad)" style=filled
+		gui_pkg [label="cadicalc.gui\n(0 elements)" fillcolor="#FF6B6B"]
+		parsers_pkg [label="cadicalc.parsers\n(0 elements)" fillcolor="#FF6B6B"]
+		patient_pkg [label="cadicalc.patient\n(0 elements)" fillcolor="#FF6B6B"]
+		score_pkg [label="cadicalc.score\n(0 elements)" fillcolor="#FF6B6B"]
+		viz_pkg [label="cadicalc.visualization\n(0 elements)" fillcolor="#FF6B6B"]
+	}
+	subgraph cluster_unstable {
+		fillcolor="#FFF3CD" fontweight=bold label="Unstable Packages (I=1.0 - High Risk)" style=filled
+		parser_def [label="parsers.parser_definitions\n(13 elements)" fillcolor="#FFD93D"]
+		score_imp [label="score.importer\n(4 elements)" fillcolor="#FFD93D"]
+	}
+	subgraph cluster_deep {
+		fillcolor="#E6F3FF" fontweight=bold label="Deep Implementation Packages" style=filled
+		gui_models [label="gui.models\n(6 elements)" fillcolor="#87CEEB"]
+		gui_scores [label="gui.scores\n(4 elements)" fillcolor="#87CEEB"]
+		patient_core [label="patient.core\n(1 element)" fillcolor="#87CEEB"]
+		score_core [label="score.core\n(5 elements)" fillcolor="#87CEEB"]
+		viz_score [label="visualization.score_visualizer\n(2 elements)" fillcolor="#87CEEB"]
+	}
+	parser_def -> parsers_pkg [label="Unstable→Interface" color=red penwidth=2]
+	score_imp -> parsers_pkg [label="Cross-domain dependency" color=red penwidth=2]
+}

@@ -1,0 +1,16 @@
+// Refactoring Recommendations
+digraph {
+	bgcolor=white fontname=Arial rankdir=TB size="14,20"
+	node [fontname=Arial shape=box style=filled]
+	subgraph cluster_high_coupling {
+		fillcolor="#FFE6E6" fontweight=bold label="High Coupling (Consider Splitting)" style=filled
+	}
+	subgraph cluster_unstable {
+		fillcolor="#FFF3CD" fontweight=bold label="Unstable (Consider Stabilizing)" style=filled
+		"cadicalc.parsers.parser_definitions" [fillcolor="#FFD93D"]
+		"cadicalc.score.importer" [fillcolor="#FFD93D"]
+	}
+	subgraph cluster_circular {
+		fillcolor="#F8D7DA" fontweight=bold label="Circular Dependencies (Break Cycles)" style=filled
+	}
+}

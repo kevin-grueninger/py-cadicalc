@@ -1,0 +1,22 @@
+# Sample BCN Bio-HF Calculator Rules
+# This file contains example rules for testing the parser
+
+# Basic clinical parameters
+age_valid: age >= 35 and age <= 88
+lvef_valid: lvef >= 10 and lvef <= 71
+
+# Scoring calculations
+age_points: age * 0.046
+nyha_points: nyha >= 3 ? 0.585 : 0
+lvef_points: lvef * -0.046
+
+# Biomarker validation
+has_ntprobnp: ntprobnp > 0
+has_biomarkers: ntprobnp > 0 and hs_ctnt > 0
+
+# Model selection
+model_1_applicable: true
+model_2_applicable: has_ntprobnp
+
+# Total score calculation
+total_score: age_points + nyha_points + lvef_points

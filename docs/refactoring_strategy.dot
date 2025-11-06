@@ -1,0 +1,21 @@
+// Refactoring Strategy
+digraph {
+	bgcolor=white fontname=Arial rankdir=LR
+	node [fontname=Arial shape=ellipse style=filled]
+	edge [fontname=Arial]
+	phase1 [label="Phase 1\nInterface\nDefinition\n(Low Risk)" fillcolor="#90EE90"]
+	phase2 [label="Phase 2\nPackage\nRestructuring\n(Medium Risk)" fillcolor="#FFD93D"]
+	phase3 [label="Phase 3\nDependency\nInversion\n(High Risk)" fillcolor="#FF6B6B"]
+	phase4 [label="Phase 4\nGeneralization\n(Medium Risk)" fillcolor="#87CEEB"]
+	benefit1 [label="Clear\nArchitecture" fillcolor="#E0FFE0" shape=box]
+	benefit2 [label="Reduced\nCoupling" fillcolor="#E0FFE0" shape=box]
+	benefit3 [label="Better\nTestability" fillcolor="#E0FFE0" shape=box]
+	benefit4 [label="Plugin\nSupport" fillcolor="#E0FFE0" shape=box]
+	phase1 -> phase2 [label=enables]
+	phase2 -> phase3 [label=enables]
+	phase3 -> phase4 [label=enables]
+	phase1 -> benefit1
+	phase2 -> benefit2
+	phase3 -> benefit3
+	phase4 -> benefit4
+}

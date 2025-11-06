@@ -1,0 +1,39 @@
+// Proposed Architecture - Improved Structure
+digraph {
+	bgcolor=white fontname=Arial rankdir=TB size="16,20"
+	node [fontname=Arial shape=box style=filled]
+	edge [fontname=Arial]
+	subgraph cluster_interfaces {
+		fillcolor="#F0E68C" fontweight=bold label="Abstract Interfaces (New)" style=filled
+		idata_processor [label="IDataProcessor\nInterface" fillcolor="#FFD700"]
+		iconfig_mgr [label="IConfigurationManager\nInterface" fillcolor="#FFD700"]
+		ibridge [label="IBridgeComponent\nInterface" fillcolor="#FFD700"]
+	}
+	subgraph cluster_core {
+		fillcolor="#E8F5E8" fontweight=bold label="Core Business Logic" style=filled
+		models [label="cadicalc.models\n(Shared data models)" fillcolor="#90EE90"]
+		core [label="cadicalc.core\n(Business logic)" fillcolor="#90EE90"]
+		utilities [label="cadicalc.utilities\n(Domain utilities)" fillcolor="#90EE90"]
+	}
+	subgraph cluster_app {
+		fillcolor="#E6F3FF" fontweight=bold label="Application Layer" style=filled
+		gui [label="cadicalc.gui\n(GUI components)" fillcolor="#87CEEB"]
+		parsers [label="cadicalc.parsers\n(Parser implementations)" fillcolor="#87CEEB"]
+		patient [label="cadicalc.patient\n(Patient management)" fillcolor="#87CEEB"]
+		scoring [label="cadicalc.scoring\n(Score calculation)" fillcolor="#87CEEB"]
+		visualization [label="cadicalc.visualization\n(Visualization)" fillcolor="#87CEEB"]
+	}
+	subgraph cluster_plugins {
+		fillcolor="#E6E6FA" fontweight=bold label="Plugin System (New)" style=filled
+		plugin_mgr [label="PluginManager\n(Registration & discovery)" fillcolor="#DDA0DD"]
+		extensions [label="cadicalc.extensions\n(Custom plugins)" fillcolor="#DDA0DD"]
+	}
+	gui -> ibridge [label=implements style=dashed]
+	parsers -> idata_processor [label=implements style=dashed]
+	scoring -> idata_processor [label=implements style=dashed]
+	gui -> models [label=uses]
+	parsers -> core [label=uses]
+	scoring -> models [label=uses]
+	plugin_mgr -> idata_processor [label=registers style=dotted]
+	extensions -> plugin_mgr [label=extends]
+}

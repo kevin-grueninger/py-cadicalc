@@ -1,0 +1,91 @@
+name = "Max Mustermann"
+
+[parameters]
+dob = 1989-08-18
+sex = "Male"
+region = "Western Europe"
+height = 180
+weight = 80
+bmi = 200
+ethnicity = "European"
+smoking_status = "Former"
+arterial_hypertension = false
+diabetes_mellitus = false
+alcohol_consumption = false
+time_since_first_event = 0
+coronary_heart_disease = false
+myokardial_infarction = false
+lvef = 10
+atrial_fibrillation = true
+pavk = true
+stroke = false
+tia = true
+cerebral_hemorrhage = false
+aortic_plaques = false
+abdominal_aortic_aneurysm = false
+pulmonary_embolism = false
+previous_bleeding = true
+chronic_kidney_insufficiency = false
+chronic_lung_disease = false
+chronic_liver_disease = false
+cardiac_device_implantation = false
+ace_inhibitor = {name = "N/A"}
+angiotensin_receptor_blocker = {name = "N/A"}
+mineralocorticoid_receptor_antagonist = {}
+sacubitril_valsartan = {}
+sglt_inhibitor = {}
+beta_blocker = {}
+calcium_channel_blocker = {}
+ezetimibe = 0
+pcsk9_inhibitor = {}
+sodium = 130
+creatinine = 0
+egfr = 7
+cystatin_c = 0
+gdf_15 = 0
+total_bilirubin = 0
+alt = 0
+ast = 0
+troponin_t_hs_ctnt = 0
+nt_probnp = 2000
+st2 = 18
+hs_crp = 1
+hemoglobin = 16
+
+[parameters.blood_pressure]
+systolic = 120
+diastolic = 80
+
+[parameters.heart_insufficiency]
+first_diagnosis = "2020-10-02"
+treatment_in_hospital = true
+nyha_stage = 1
+
+[parameters.embolic_vascular_occlusion]
+peripheral = true
+cerebro_vascular = true
+
+[parameters.antiplatelet_therapy]
+aspirin_plus_dual_antiplatelet = ""
+aspirin_plus_low_dose_doac = ""
+aspirin = ""
+marcumar_falithrom = ""
+
+[parameters.diuretics]
+loop_diuretics = false
+torasemide = {}
+furosemide = {}
+thiazide_diuretics = {}
+
+[parameters.statins]
+fluvastatin = false
+pravastatin = false
+simvastatin = false
+atorvastatin = false
+lovastatin = false
+rosuvastatin = false
+
+[parameters.cholesterol]
+total = 0
+hdl = 0
+ldl = 0

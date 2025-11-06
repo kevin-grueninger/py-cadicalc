@@ -1,0 +1,92 @@
+# BCN Bio Test Patient - Low Risk Profile
+# Young patient with minimal heart failure severity
+
+name = "Low Risk Patient"
+dob = 1975-10-07  # Age 50 (young)
+sex = "Female"
+region = "Western Europe"
+ethnicity = "European"
+smoking_status = "Never"
+arterial_hypertension = false
+diabetes_mellitus = false
+alcohol_consumption = false
+time_since_first_event = 0
+coronary_heart_disease = false
+myokardial_infarction = false
+lvef = 60  # LVEF 60% (preserved)
+atrial_fibrillation = false
+pavk = false
+stroke = false
+tia = true
+cerebral_hemorrhage = false
+aortic_plaques = false
+abdominal_aortic_aneurysm = false
+pulmonary_embolism = false
+previous_bleeding = false
+chronic_kidney_insufficiency = false
+chronic_lung_disease = false
+chronic_liver_disease = false
+cardiac_device_implantation = false
+ace_inhibitor = true
+angiotensin_receptor_blocker = false
+mineralocorticoid_receptor_antagonist = false
+sacubitril_valsartan = false
+sglt_inhibitor = true
+beta_blocker = true
+calcium_channel_blocker = false
+ezetimibe = 0
+pcsk9_inhibitor = false
+sodium = 140  # Normal sodium
+creatinine = 0
+egfr = 90  # Normal eGFR
+cystatin_c = 0
+gdf_15 = 0
+total_bilirubin = 0
+alt = 0
+ast = 0
+troponin_t_hs_ctnt = 5  # Very low
+nt_probnp = 100  # Very low
+st2 = 20  # Very low
+hs_crp = 1
+hemoglobin = 14  # Normal
+height = 165
+weight = 60
+bmi = 22.0  # Normal
+
+[blood_pressure]
+systolic = 120
+diastolic = 80
+
+[heart_insufficiency]
+first_diagnosis = 2024-06-07  # HF duration ~4 months (recent)
+treatment_in_hospital = false  # No previous hospitalization
+nyha_stage = 1  # NYHA class I (minimal symptoms)
+
+[embolic_vascular_occlusion]
+peripheral = false
+cerebro_vascular = false
+
+[antiplatelet_therapy]
+aspirin_plus_dual_antiplatelet = ""
+aspirin_plus_low_dose_doac = ""
+aspirin = ""
+marcumar_falithrom = ""
+
+[diuretics]
+loop_diuretics = true
+torasemide = {}
+furosemide = { dose = 20, frequency = "daily" }  # Low dose furosemide (<=40mg/day)
+thiazide_diuretics = {}
+
+[statins]
+fluvastatin = []
+pravastatin = []
+simvastatin = []
+atorvastatin = [{ dose = 20, frequency = "daily" }]  # Low dose statin
+lovastatin = []
+rosuvastatin = []
+
+[cholesterol]
+total = 160
+hdl = 60
+ldl = 80

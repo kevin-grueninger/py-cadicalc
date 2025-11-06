@@ -1,0 +1,45 @@
+[build-system]
+requires = ["maturin>=1.0,<2.0"]
+build-backend = "maturin"
+
+[project]
+name = "rs-parser"
+version = "0.1.0"
+description = "High-performance Rust parser for cadicalc medical calculator"
+readme = "README.md"
+requires-python = ">=3.12"
+license = { text = "GPL-3.0" }
+authors = [
+    { name = "Kevin Grüninger" }
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: GNU General Public License v3 (GPLv3)",
+    "Programming Language :: Rust",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Medical Science Apps.",
+]
+
+[tool.maturin]
+# Build settings for maturin
+# The module will be named 'rs_parser' matching lib.name in Cargo.toml
+module-name = "rs_parser"
+# Build in release mode by default for performance
+profile = "release"
+# Include type stubs
+include = [
+    { path = "rs_parser.pyi", format = "sdist" },
+    { path = "rs_parser.pyi", format = "wheel" },
+]
+# Strip debug symbols for smaller binaries
+strip = true
+
+[tool.maturin.target.x86_64-pc-windows-msvc]
+# Windows-specific settings if needed
+
+[tool.maturin.target.x86_64-unknown-linux-gnu]
+# Linux-specific settings if needed
+# Use manylinux2014 for broad compatibility

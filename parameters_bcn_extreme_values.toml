@@ -1,0 +1,92 @@
+# BCN Bio Test Patient - Extreme Values
+# Tests parameter range validation and percentile capping
+
+name = "Extreme Values Patient"
+dob = 1940-10-07  # Age 85 (very old)
+sex = "Female"
+region = "Western Europe"
+ethnicity = "European"
+smoking_status = "Current"
+arterial_hypertension = true
+diabetes_mellitus = true
+alcohol_consumption = true
+time_since_first_event = 0
+coronary_heart_disease = true
+myokardial_infarction = true
+lvef = 15  # LVEF 15% (very low)
+atrial_fibrillation = true
+pavk = true
+stroke = true
+tia = true
+cerebral_hemorrhage = false
+aortic_plaques = true
+abdominal_aortic_aneurysm = true
+pulmonary_embolism = true
+previous_bleeding = true
+chronic_kidney_insufficiency = true
+chronic_lung_disease = true
+chronic_liver_disease = true
+cardiac_device_implantation = true
+ace_inhibitor = false
+angiotensin_receptor_blocker = false
+mineralocorticoid_receptor_antagonist = true
+sacubitril_valsartan = true
+sglt_inhibitor = true
+beta_blocker = false
+calcium_channel_blocker = true
+ezetimibe = 10
+pcsk9_inhibitor = true
+sodium = 120  # Very low sodium
+creatinine = 300
+egfr = 300  # Extremely high (should be capped at 99th percentile ~110)
+cystatin_c = 5
+gdf_15 = 10000
+total_bilirubin = 50
+alt = 200
+ast = 200
+troponin_t_hs_ctnt = 500  # Very high
+nt_probnp = 10000  # Very high
+st2 = 500  # Very high
+hs_crp = 100
+hemoglobin = 8  # Very low
+height = 160
+weight = 100
+bmi = 39.1  # Obese
+
+[blood_pressure]
+systolic = 90  # Low systolic
+diastolic = 60  # Low diastolic
+
+[heart_insufficiency]
+first_diagnosis = 2015-10-07  # HF duration ~120 months (10 years)
+treatment_in_hospital = true
+nyha_stage = 4  # NYHA class IV (most severe)
+
+[embolic_vascular_occlusion]
+peripheral = true
+cerebro_vascular = true
+
+[antiplatelet_therapy]
+aspirin_plus_dual_antiplatelet = "yes"
+aspirin_plus_low_dose_doac = "yes"
+aspirin = "yes"
+marcumar_falithrom = "yes"
+
+[diuretics]
+loop_diuretics = true
+torasemide = { dose = 200, frequency = "daily" }
+furosemide = { dose = 200, frequency = "daily" }  # Very high dose
+thiazide_diuretics = { dose = 50, frequency = "daily" }
+
+[statins]
+fluvastatin = [{ dose = 80, frequency = "daily" }]
+pravastatin = [{ dose = 80, frequency = "daily" }]
+simvastatin = [{ dose = 80, frequency = "daily" }]
+atorvastatin = [{ dose = 80, frequency = "daily" }]
+lovastatin = [{ dose = 80, frequency = "daily" }]
+rosuvastatin = [{ dose = 40, frequency = "daily" }]
+
+[cholesterol]
+total = 300
+hdl = 20
+ldl = 250

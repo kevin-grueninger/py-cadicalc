@@ -1,0 +1,93 @@
+# BCN Bio Test Patient - Reduced Risk (Low Biomarkers)
+# Expected mortality: ~10.7% at 1yr, ~22.5% at 2yr, ~34.4% at 3yr
+# Same clinical parameters as clinical-only, but with low biomarker values
+
+name = "Reduced Risk Patient"
+dob = 1957-10-07  # Age 68
+sex = "Male"
+region = "Western Europe"
+ethnicity = "European"
+smoking_status = "Former"
+arterial_hypertension = true
+diabetes_mellitus = false
+alcohol_consumption = false
+time_since_first_event = 0
+coronary_heart_disease = true
+myokardial_infarction = false
+lvef = 30  # LVEF 30% (reduced)
+atrial_fibrillation = false
+pavk = false
+stroke = false
+tia = true
+cerebral_hemorrhage = false
+aortic_plaques = false
+abdominal_aortic_aneurysm = false
+pulmonary_embolism = false
+previous_bleeding = false
+chronic_kidney_insufficiency = true
+chronic_lung_disease = false
+chronic_liver_disease = false
+cardiac_device_implantation = true  # ICD
+ace_inhibitor = true  # On ACEI
+angiotensin_receptor_blocker = false
+mineralocorticoid_receptor_antagonist = false
+sacubitril_valsartan = false
+sglt_inhibitor = false
+beta_blocker = true  # On β-blockers
+calcium_channel_blocker = false
+ezetimibe = 0
+pcsk9_inhibitor = false
+sodium = 130  # Sodium 130 mmol/L
+creatinine = 0
+egfr = 45  # eGFR 45 ml/min/1.73m²
+cystatin_c = 0
+gdf_15 = 0
+total_bilirubin = 0
+alt = 0
+ast = 0
+troponin_t_hs_ctnt = 14  # hs-cTnT 14 ng/L (LOW)
+nt_probnp = 900  # NT-proBNP 900 ng/L (LOW)
+st2 = 40  # ST2 40 ng/L (LOW)
+hs_crp = 2
+hemoglobin = 12  # Hemoglobin 12 g/dL
+height = 175
+weight = 75
+bmi = 24.5
+
+[blood_pressure]
+systolic = 120
+diastolic = 80
+
+[heart_insufficiency]
+first_diagnosis = 2023-10-07  # HF duration ~24 months
+treatment_in_hospital = true  # Previous hospitalization
+nyha_stage = 3  # NYHA class III
+
+[embolic_vascular_occlusion]
+peripheral = false
+cerebro_vascular = false
+
+[antiplatelet_therapy]
+aspirin_plus_dual_antiplatelet = ""
+aspirin_plus_low_dose_doac = ""
+aspirin = ""
+marcumar_falithrom = ""
+
+[diuretics]
+loop_diuretics = true
+torasemide = {}
+furosemide = { dose = 60, frequency = "daily" }  # Furosemide 60mg (>40mg/day)
+thiazide_diuretics = {}
+
+[statins]
+fluvastatin = []
+pravastatin = []
+simvastatin = []
+atorvastatin = [{ dose = 40, frequency = "daily" }]  # On statin
+lovastatin = []
+rosuvastatin = []
+
+[cholesterol]
+total = 180
+hdl = 45
+ldl = 100

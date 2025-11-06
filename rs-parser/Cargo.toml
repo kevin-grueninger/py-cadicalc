@@ -1,0 +1,17 @@
+[package]
+name = "rs-parser"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+name = "rs_parser"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+nom = "7.1"
+nom-supreme = "0.8"
+thiserror = "1.0"
+pyo3 = { version = "0.22", features = ["extension-module"] }
+
+[dev-dependencies]
+approx = "0.5"

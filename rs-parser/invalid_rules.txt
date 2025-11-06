@@ -1,0 +1,9 @@
+# Invalid rule file for testing error handling
+
+# Valid rule
+valid_rule: age > 35
+
+# Invalid rule - missing right operand
+invalid_rule: age >=
+
+# This should cause a parse error

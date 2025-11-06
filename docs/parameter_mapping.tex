@@ -1,0 +1,137 @@
+\documentclass{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{hyperref}
+\begin{document}
+\section*{Parameter Mapping Between Source Data and \texttt{cadicalc}}
+This document summarises how the CSV-based source fields map to the internal \texttt{cadicalc} parameter model defined in \texttt{cadicalc/patient/parameters.py}. All CSV field names have been translated to English for clarity.
+
+\subsection*{Demographics and Anthropometrics}
+\begin{longtable}{p{3.6cm}p{3.4cm}p{3.6cm}p{3.0cm}p{4.8cm}}
+\caption{Demographic and anthropometric mapping}\label{tab:demographics}\\
+\toprule
+CSV parameter & Source type / unit & \texttt{Parameters} field & \texttt{cadicalc} type & Notes \\
+\midrule
+\endfirsthead
+\toprule
+CSV parameter & Source type / unit & \texttt{Parameters} field & \texttt{cadicalc} type & Notes \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Age & Integer (years, derived from birth and admission dates) & \texttt{parameters.dob} & \texttt{Dob} & Stored as date of birth; age is computed downstream. \\
+Biological sex & Categorical (female / male / other) & \texttt{parameters.sex} & \texttt{Sex} & Enum with values \texttt{Male}, \texttt{Female}, \texttt{Other}. \\
+Region of residence (country) & Categorical (mapped region) & \texttt{parameters.region} & \texttt{country.Region} & Must match the configured region names (e.g. Germany \textrightarrow{} Western Europe). \\
+Height & Integer [cm] & \texttt{parameters.height} & \texttt{Height} & NewType over \texttt{int}. \\
+Weight & Integer [kg] & \texttt{parameters.weight} & \texttt{Weight} & NewType over \texttt{int}. \\
+Body mass index & Integer [kg/m$^2$] & \texttt{parameters.bmi} & \texttt{int} & Expected range 10--200. \\
+Ethnicity & Categorical & \texttt{parameters.ethnicity} & \texttt{Optional[Ethnicity]} & Values populated dynamically from resource files; \texttt{None} for ``unknown''. \\
+Smoking status & Categorical (never / former / current) & \texttt{parameters.smoking\_status} & \texttt{SmokingStatus} & Enum mapped to \texttt{Never}, \texttt{Former}, \texttt{Current}. \\
+\end{longtable}
+
+\subsection*{Cardiovascular History and Clinical Status}
+\begin{longtable}{p{4.0cm}p{3.2cm}p{3.8cm}p{3.0cm}p{4.4cm}}
+\caption{Cardiovascular and clinical mapping}\label{tab:clinical}\\
+\toprule
+CSV parameter & Source type / unit & \texttt{Parameters} field & \texttt{cadicalc} type & Notes \\
+\midrule
+\endfirsthead
+\toprule
+CSV parameter & Source type / unit & \texttt{Parameters} field & \texttt{cadicalc} type & Notes \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Arterial hypertension (treated) & Categorical (yes / no / unknown) & \texttt{parameters.arterial\_hypertension} & \texttt{Optional[bool]} & ``Unknown'' values map to \texttt{None}. \\
+Systolic blood pressure & Integer [mmHg] & \texttt{parameters.blood\_pressure.systolic} & \texttt{BloodPressure.systolic} & Part of the \texttt{BloodPressure} dataclass. \\
+Diastolic blood pressure & Integer [mmHg] & \texttt{parameters.blood\_pressure.diastolic} & \texttt{BloodPressure.diastolic} & Part of the \texttt{BloodPressure} dataclass. \\
+Diabetes mellitus & Categorical (yes / no / unknown) & \texttt{parameters.diabetes\_mellitus} & \texttt{Optional[bool]} & ``Unknown'' values map to \texttt{None}. \\
+Alcohol consumption & Categorical (yes / no / unknown) & \texttt{parameters.alcohol\_consumption} & \texttt{Optional[bool]} & ``Unknown'' values map to \texttt{None}. \\
+Time since first cardiovascular event & Integer (months) & \texttt{parameters.time\_since\_first\_event} & \texttt{int} & CSV value must be converted from years to months if needed. \\
+Coronary heart disease & Categorical (yes / no / unknown) & \texttt{parameters.coronary\_heart\_disease} & \texttt{Optional[bool]} & ``Unknown'' values map to \texttt{None}. \\
+Myocardial infarction & Categorical (yes / no / unknown) & \texttt{parameters.myokardial\_infarction} & \texttt{Optional[bool]} & ``Unknown'' values map to \texttt{None}. \\
+Heart failure presence & Categorical (yes / no / unknown) & \texttt{parameters.heart\_insufficiency} & \texttt{Optional[HeartInsufficiency]} & Presence indicated by non-\texttt{None} object. \\
+Heart failure initial diagnosis date & Date [DD/MM/YYYY] & \texttt{parameters.heart\_insufficiency.first\_diagnosis} & \texttt{datetime.date} & Stored within \texttt{HeartInsufficiency}. \\
+Hospital admission for heart failure worsening (last 12 months) & Categorical (yes / no / unknown) & \texttt{parameters.heart\_insufficiency.treatment\_in\_hospital} & \texttt{Optional[bool]} & ``Unknown'' values map to \texttt{None}. \\
+Heart failure NYHA stage & Categorical (NYHA I--IV) & \texttt{parameters.heart\_insufficiency.nyha\_stage} & \texttt{HeartInsufficiency.NyhaStage} & CSV text must map to integer stages 1--4. \\
+Left ventricular ejection fraction & Integer (\%) & \texttt{parameters.lvef} & \texttt{int} & Stored in percent. \\
+Atrial fibrillation & Categorical (yes / no / unknown) & \texttt{parameters.atrial\_fibrillation} & \texttt{Optional[bool]} & ``Unknown'' values map to \texttt{None}. \\
+Peripheral arterial disease & Categorical (yes / no / unknown) & \texttt{parameters.pavk} & \texttt{Optional[bool]} & ``Unknown'' values map to \texttt{None}. \\
+Embolic vascular occlusion -- peripheral (non-cerebral) & Categorical (yes / no / unknown) & \texttt{parameters.embolic\_vascular\_occlusion.peripheral} & \texttt{Optional[bool]} & Stored inside \texttt{EmbolicVascularOcclusion}. \\
+Embolic vascular occlusion -- cerebrovascular & Categorical (yes / no / unknown) & \texttt{parameters.embolic\_vascular\_occlusion.cerebro\_vascular} & \texttt{Optional[bool]} & Stored inside \texttt{EmbolicVascularOcclusion}. \\
+Ischemic stroke & Categorical (yes / no / unknown) & \texttt{parameters.stroke} & \texttt{Optional[bool]} & ``Unknown'' values map to \texttt{None}. \\
+Transient ischemic attack (history) & Categorical (yes / no / unknown) & \texttt{parameters.tia} & \texttt{Optional[bool]} & CSV year presence is reduced to a boolean flag. \\
+Cerebral hemorrhage & Categorical (yes / no / unknown) & \texttt{parameters.cerebral\_hemorrhage} & \texttt{Optional[bool]} & ``Unknown'' values map to \texttt{None}. \\
+Aortic plaques & Categorical (yes / no / unknown) & \texttt{parameters.aortic\_plaques} & \texttt{Optional[bool]} & ``Unknown'' values map to \texttt{None}. \\
+Abdominal aortic aneurysm & Categorical (yes / no / unknown) & \texttt{parameters.abdominal\_aortic\_aneurysm} & \texttt{Optional[bool]} & ``Unknown'' values map to \texttt{None}. \\
+Pulmonary embolism (history) & Categorical (yes / no / unknown) & \texttt{parameters.pulmonary\_embolism} & \texttt{Optional[bool]} & CSV year presence is reduced to a boolean flag. \\
+History of bleeding or bleeding tendency & Categorical (yes / no / unknown) & \texttt{parameters.previous\_bleeding} & \texttt{Optional[bool]} & ``Unknown'' values map to \texttt{None}. \\
+Chronic kidney insufficiency & Categorical (yes / no / unknown) & \texttt{parameters.chronic\_kidney\_insufficiency} & \texttt{Optional[bool]} & ``Unknown'' values map to \texttt{None}. \\
+Chronic lung disease & Categorical (yes / no / unknown) & \texttt{parameters.chronic\_lung\_disease} & \texttt{Optional[bool]} & ``Unknown'' values map to \texttt{None}. \\
+Chronic liver insufficiency or cirrhosis & Categorical (yes / no / unknown) & \texttt{parameters.chronic\_liver\_disease} & \texttt{Optional[bool]} & ``Unknown'' values map to \texttt{None}. \\
+Cardiac device implantation & Categorical (yes / no / unknown) & \texttt{parameters.cardiac\_device\_implantation} & \texttt{Optional[bool]} & ``Unknown'' values map to \texttt{None}. \\
+\end{longtable}
+
+\subsection*{Therapies and Laboratory Data}
+\begin{longtable}{p{4.2cm}p{3.0cm}p{3.8cm}p{3.2cm}p{4.0cm}}
+\caption{Therapy and laboratory mapping}\label{tab:therapy-labs}\\
+\toprule
+CSV parameter & Source type / unit & \texttt{Parameters} field & \texttt{cadicalc} type & Notes \\
+\midrule
+\endfirsthead
+\toprule
+CSV parameter & Source type / unit & \texttt{Parameters} field & \texttt{cadicalc} type & Notes \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Antiplatelet therapy (general) & Free text & --- & --- & Not modelled directly; use the specific antiplatelet sub-fields below. \\
+Aspirin plus dual antiplatelet therapy & Free text & \texttt{parameters.antiplatelet\_therapy.aspirin\_plus\_dual\_antiplatelet} & \texttt{str} & Stored within \texttt{AntiplateletTherapy}. \\
+Aspirin plus low-dose DOAC & Free text & \texttt{parameters.antiplatelet\_therapy.aspirin\_plus\_low\_dose\_doac} & \texttt{str} & Stored within \texttt{AntiplateletTherapy}. \\
+Aspirin or equivalent & Free text & \texttt{parameters.antiplatelet\_therapy.aspirin} & \texttt{str} & Stored within \texttt{AntiplateletTherapy}. \\
+Vitamin K antagonist (Marcumar/Falithrom) & Free text & \texttt{parameters.antiplatelet\_therapy.marcumar\_falithrom} & \texttt{str} & Stored within \texttt{AntiplateletTherapy}. \\
+ACE inhibitor & Free text & \texttt{parameters.ace\_inhibitor} & \texttt{util.Drug} & Supports nested dosage metadata. \\
+Angiotensin receptor blocker & Free text & \texttt{parameters.angiotensin\_receptor\_blocker} & \texttt{util.Drug} & Supports nested dosage metadata. \\
+Mineralocorticoid receptor antagonist (MRA) & Free text & \texttt{parameters.mineralocorticoid\_receptor\_antagonist} & \texttt{util.Drug} & Supports nested dosage metadata. \\
+Sacubitril/Valsartan (ARNI) & Free text & \texttt{parameters.sacubitril\_valsartan} & \texttt{util.Drug} & Supports nested dosage metadata. \\
+SGLT2 inhibitor & Free text & \texttt{parameters.sglt\_inhibitor} & \texttt{util.Drug} & Supports nested dosage metadata. \\
+Beta blocker & Free text & \texttt{parameters.beta\_blocker} & \texttt{util.Drug} & Supports nested dosage metadata. \\
+Loop diuretics & Categorical (yes / no) & \texttt{parameters.diuretics.loop\_diuretics} & \texttt{bool} & Stored within the \texttt{Diuretics} dataclass. \\
+Torasemide dose & Dose [mg/day] & \texttt{parameters.diuretics.torasemide} & \texttt{util.Drug} & Empty strings become an empty \texttt{Drug}. \\
+Furosemide dose & Dose [mg/day] & \texttt{parameters.diuretics.furosemide} & \texttt{util.Drug} & Empty strings become an empty \texttt{Drug}. \\
+Thiazide diuretics & Free text & \texttt{parameters.diuretics.thiazide\_diuretics} & \texttt{util.Drug} & Empty strings become an empty \texttt{Drug}. \\
+Calcium channel blocker & Free text & \texttt{parameters.calcium\_channel\_blocker} & \texttt{util.Drug} & Supports nested dosage metadata. \\
+Statins (any) & Categorical (yes / no) & \texttt{parameters.statins} & \texttt{Optional[Statins]} & Non-null object indicates that specific statins follow. \\
+Fluvastatin & Categorical (yes / no) & \texttt{parameters.statins.fluvastatin} & \texttt{bool} & Requires \texttt{statins} not \texttt{None}. \\
+Pravastatin & Categorical (yes / no) & \texttt{parameters.statins.pravastatin} & \texttt{bool} & Requires \texttt{statins} not \texttt{None}. \\
+Simvastatin & Categorical (yes / no) & \texttt{parameters.statins.simvastatin} & \texttt{bool} & Requires \texttt{statins} not \texttt{None}. \\
+Atorvastatin & Categorical (yes / no) & \texttt{parameters.statins.atorvastatin} & \texttt{bool} & Requires \texttt{statins} not \texttt{None}. \\
+Lovastatin & Categorical (yes / no) & \texttt{parameters.statins.lovastatin} & \texttt{bool} & Requires \texttt{statins} not \texttt{None}. \\
+Rosuvastatin & Categorical (yes / no) & \texttt{parameters.statins.rosuvastatin} & \texttt{bool} & Requires \texttt{statins} not \texttt{None}. \\
+Ezetimibe dose & Integer [mg/day] & \texttt{parameters.ezetimibe} & \texttt{int} & Stored as milligrams per day. \\
+PCSK9 inhibitor & Free text & \texttt{parameters.pcsk9\_inhibitor} & \texttt{util.Drug} & Supports nested dosage metadata. \\
+Sodium & Integer [mmol/L] & \texttt{parameters.sodium} & \texttt{int} & Laboratory value. \\
+Creatinine & Integer [$\mu$mol/L or mg/dL] & \texttt{parameters.creatinine} & \texttt{int} & Unit normalisation happens upstream. \\
+Estimated glomerular filtration rate (eGFR) & Integer [mL/min/1.73\,m$^{2}$] & \texttt{parameters.egfr} & \texttt{int} & Laboratory value. \\
+Cystatin C (proxy for GDF-15) & Integer [mg/L] & \texttt{parameters.cystatin\_c} & \texttt{int} & Laboratory value. \\
+GDF-15 & Integer [ng/L] & \texttt{parameters.gdf\_15} & \texttt{int} & Laboratory value. \\
+Total bilirubin & Integer [mg/dL] & \texttt{parameters.total\_bilirubin} & \texttt{int} & Laboratory value. \\
+ALT & Integer [U/L] & \texttt{parameters.alt} & \texttt{int} & Laboratory value. \\
+AST & Integer [U/L] & \texttt{parameters.ast} & \texttt{int} & Laboratory value. \\
+High-sensitivity troponin T (hs-cTnT) & Integer [ng/L] & \texttt{parameters.troponin\_t\_hs\_ctnt} & \texttt{int} & Laboratory value; input equals pg/mL. \\
+NT-proBNP & Integer [ng/L] & \texttt{parameters.nt\_probnp} & \texttt{int} & Laboratory value. \\
+ST2 & Integer [ng/mL] & \texttt{parameters.st2} & \texttt{int} & Laboratory value. \\
+High-sensitivity CRP & Integer [mg/dL] & \texttt{parameters.hs\_crp} & \texttt{int} & Laboratory value. \\
+Total cholesterol & Integer [mg/mL] & \texttt{parameters.cholesterol.total} & \texttt{int} & Part of the \texttt{Cholesterol} dataclass. \\
+HDL cholesterol & Integer [mg/mL] & \texttt{parameters.cholesterol.hdl} & \texttt{int} & Part of the \texttt{Cholesterol} dataclass. \\
+LDL cholesterol & Integer [mg/mL] & \texttt{parameters.cholesterol.ldl} & \texttt{int} & Part of the \texttt{Cholesterol} dataclass. \\
+Hemoglobin & Integer [g/dL] & \texttt{parameters.hemoglobin} & \texttt{int} & Laboratory value. \\
+\end{longtable}
+
+\paragraph{Notes on unmapped fields.} The legacy CSV includes a generic ``antiplatelet therapy'' text column. The current model captures antiplatelet regimens via the specific sub-fields in \texttt{AntiplateletTherapy}; if a future workflow requires the generic field, a dedicated attribute would need to be added to \texttt{Parameters}.
+
+\end{document}
