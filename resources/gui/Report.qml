@@ -48,7 +48,9 @@ Rectangle {
         const newSection = {
             sectionId: Date.now() + Math.random(),
             sectionName: "",
-            sectionType: "graph"
+            sectionType: "graph",
+            imageSource: "",
+            imageFileName: ""
         };
         listModel.append(newSection);
     }
@@ -76,12 +78,20 @@ Rectangle {
         const sections = [];
         for (let i = 0; i < listModel.count; i++) {
             const section = listModel.get(i);
-            sections.push({
+            const content = getSectionContent(section.sectionId);
+            const sectionData = {
                 id: section.sectionId,
                 name: section.sectionName,
                 type: section.sectionType,
-                content: getSectionContent(section.sectionId)
-            });
+                content: content
+            };
+
+            if (section.sectionType === "image") {
+                sectionData.imageSource = section.imageSource || (content && content.imageSource) || "";
+                sectionData.imageFileName = section.imageFileName || (content && content.imageFileName) || "";
+            }
+
+            sections.push(sectionData);
         }
         
         return {
@@ -93,7 +103,19 @@ Rectangle {
     }
 
     function getSectionContent(sectionId) {
-        // This would be implemented to extract actual content from each section
+        for (let i = 0; i < listModel.count; i++) {
+            const item = listModel.get(i);
+            if (item.sectionId === sectionId) {
+                if (item.sectionType === "image") {
+                    return {
+                        imageSource: item.imageSource || "",
+                        imageFileName: item.imageFileName || ""
+                    };
+                }
+                // Default fallback for other section types until full extraction is implemented
+                return item.content || "Section content for " + sectionId;
+            }
+        }
         return "Section content for " + sectionId;
     }
 
@@ -239,6 +261,8 @@ Rectangle {
                 sectionId: modelData.sectionId
                 sectionName: modelData.sectionName || ""
                 sectionType: modelData.sectionType || "graph"
+                imageSource: modelData.imageSource || ""
+                imageFileName: modelData.imageFileName || ""
                 
                 onDeleteRequested: function(id) {
                     report.deleteSection(id);
@@ -255,6 +279,8 @@ Rectangle {
         property var sectionId: undefined
         property string sectionName: ""
         property string sectionType: "graph"
+    property string imageSource: ""
+    property string imageFileName: ""
         
         signal deleteRequested(var id)
         
@@ -263,6 +289,89 @@ Rectangle {
         border.color: Style.borderColor
         border.width: 1
         radius: Style.borderRadius
+
+        function sectionModelIndex() {
+            for (let i = 0; i < listModel.count; i++) {
+                const item = listModel.get(i);
+                if (item.sectionId === reportSection.sectionId) {
+                    return i;
+                }
+            }
+            return -1;
+        }
+
+        function updateModelProperty(propertyName, value) {
+            const index = sectionModelIndex();
+            if (index !== -1) {
+                listModel.setProperty(index, propertyName, value);
+            }
+        }
+
+        function setImageData(sourceUrl, fileName) {
+            if (!sourceUrl) {
+                return;
+            }
+            const normalizedUrl = normalizeFileUrl(sourceUrl);
+            if (!isSupportedImage(normalizedUrl)) {
+                console.warn("Unsupported image type dropped:", normalizedUrl);
+                return;
+            }
+            reportSection.imageSource = normalizedUrl;
+            reportSection.imageFileName = fileName || extractFileName(normalizedUrl);
+            updateModelProperty("imageSource", reportSection.imageSource);
+            updateModelProperty("imageFileName", reportSection.imageFileName);
+            updateModelProperty("content", {
+                imageSource: reportSection.imageSource,
+                imageFileName: reportSection.imageFileName
+            });
+        }
+
+        function clearImageData() {
+            reportSection.imageSource = "";
+            reportSection.imageFileName = "";
+            updateModelProperty("imageSource", "");
+            updateModelProperty("imageFileName", "");
+            updateModelProperty("content", {});
+        }
+
+        function extractFileName(url) {
+            if (!url) {
+                return "";
+            }
+            const trimmed = url.replace(/^file:\/+/i, "");
+            const parts = trimmed.split(/[\\/]/);
+            if (!parts.length) {
+                return "";
+            }
+            return decodeURIComponent(parts[parts.length - 1]);
+        }
+
+        function normalizeFileUrl(url) {
+            if (!url) {
+                return "";
+            }
+            if (url.startsWith("file:")) {
+                return url;
+            }
+            if (url.startsWith("qrc:")) {
+                return url;
+            }
+            if (url.match(/^https?:/)) {
+                return url;
+            }
+            const cleaned = url.replace(/\\/g, "/");
+            if (cleaned.startsWith("/")) {
+                return "file://" + cleaned;
+            }
+            return "file:///" + cleaned;
+        }
+
+        function isSupportedImage(url) {
+            if (!url) {
+                return false;
+            }
+            return /\.(png|jpe?g|bmp|gif|svg)$/i.test(url);
+        }
         
         // Hover effect
         Behavior on border.color {
@@ -383,13 +492,7 @@ Rectangle {
                             
                             onTextChanged: {
                                 reportSection.sectionName = text;
-                                for (let i = 0; i < listModel.count; i++) {
-                                    let item = listModel.get(i);
-                                    if (item.sectionId === reportSection.sectionId) {
-                                        listModel.setProperty(i, "sectionName", text);
-                                        break;
-                                    }
-                                }
+                                reportSection.updateModelProperty("sectionName", text);
                             }
                         }
                     }
@@ -451,6 +554,19 @@ Rectangle {
                                 MouseArea {
                                     anchors.fill: parent
                                     onClicked: setSectionType("text")
+                                    cursorShape: Qt.PointingHandCursor
+                                }
+                            }
+
+                            Rectangle {
+                                width: 8
+                                height: 8
+                                radius: 4
+                                color: reportSection.sectionType === "image" ? Style.accentColor : Style.borderColor
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    onClicked: setSectionType("image")
                                     cursorShape: Qt.PointingHandCursor
                                 }
                             }
@@ -534,6 +650,7 @@ Rectangle {
                 case "graph": return "📊 Graph"
                 case "text": return "📝 Text"
                 case "score": return "🎯 Score"
+                case "image": return "🖼️ Image"
                 default: return "Switch Type"
             }
         }
@@ -541,7 +658,7 @@ Rectangle {
         function setSectionType(newType) {
             if (reportSection.sectionType !== newType) {
                 reportSection.sectionType = newType;
-                updateModel();
+                reportSection.updateModelProperty("sectionType", reportSection.sectionType);
                 contentLoader.updateContent();
             }
         }
@@ -552,6 +669,9 @@ Rectangle {
                     setSectionType("text");
                     break;
                 case "text":
+                    setSectionType("image");
+                    break;
+                case "image":
                     setSectionType("score");
                     break;
                 case "score":
@@ -559,16 +679,6 @@ Rectangle {
                     break;
                 default:
                     setSectionType("graph");
-            }
-        }
-        
-        function updateModel() {
-            for (let i = 0; i < listModel.count; i++) {
-                let item = listModel.get(i);
-                if (item.sectionId === reportSection.sectionId) {
-                    listModel.setProperty(i, "sectionType", reportSection.sectionType);
-                    break;
-                }
             }
         }
         
@@ -580,7 +690,7 @@ Rectangle {
                 id: switchContainer
                 color: "transparent"
                 
-                property bool showingGraph: reportSection.sectionType === "graph"
+                property string currentType: reportSection.sectionType
                 
                 // Smooth transition between graph and text modes
                 Behavior on opacity {
@@ -591,15 +701,25 @@ Rectangle {
                     id: contentSwitchLoader
                     anchors.fill: parent
                     
-                    sourceComponent: switchContainer.showingGraph ? 
-                        enhancedGraphSelector : enhancedTextEditor
+                    sourceComponent: {
+                        switch (reportSection.sectionType) {
+                            case "graph":
+                                return enhancedGraphSelector;
+                            case "text":
+                                return enhancedTextEditor;
+                            case "image":
+                                return imageDropComponent;
+                            default:
+                                return enhancedTextEditor;
+                        }
+                    }
                         
                     Behavior on opacity {
                         NumberAnimation { duration: 150 }
                     }
                 }
                 
-                onShowingGraphChanged: {
+                onCurrentTypeChanged: {
                     contentSwitchLoader.opacity = 0;
                     contentSwitchTimer.start();
                 }
@@ -1578,6 +1698,206 @@ Rectangle {
                     }
                     
                     return html;
+                }
+            }
+        }
+
+        Component {
+            id: imageDropComponent
+
+            Rectangle {
+                id: imageDropContainer
+                color: Style.fieldBackgroundColor
+                border.width: 1
+                border.color: dropArea.containsDrag ? Style.accentColor : (reportSection.imageSource ? Style.borderColor : Style.panel.borderColor)
+                radius: Style.borderRadius
+                anchors.fill: parent
+
+                property bool hasImage: reportSection.imageSource && reportSection.imageSource.length > 0
+
+                Behavior on border.color {
+                    ColorAnimation { duration: 150 }
+                }
+
+                FileDialog {
+                    id: imageSelectDialog
+                    title: qsTr("Select Image")
+                    fileMode: FileDialog.OpenFile
+                    nameFilters: [
+                        qsTr("Image Files (*.png *.jpg *.jpeg *.bmp *.gif *.svg)"),
+                        qsTr("All Files (*)")
+                    ]
+                    onAccepted: {
+                        let chosenUrl = null;
+
+                        if (typeof fileUrl !== "undefined" && fileUrl) {
+                            chosenUrl = fileUrl;
+                        } else if (currentFile) {
+                            chosenUrl = currentFile;
+                        }
+
+                        if (!chosenUrl && typeof selectedFiles !== "undefined" && selectedFiles.length > 0) {
+                            chosenUrl = selectedFiles[0];
+                        }
+
+                        if (chosenUrl) {
+                            const normalized = chosenUrl.toString ? chosenUrl.toString() : chosenUrl;
+                            imageDropContainer.processImageSource(normalized);
+                        }
+                    }
+                }
+
+                function processImageSource(url) {
+                    if (!url) {
+                        return;
+                    }
+                    const sourceString = url && url.toString ? url.toString() : url;
+                    const normalizedUrl = reportSection.normalizeFileUrl(sourceString);
+                    if (!reportSection.isSupportedImage(normalizedUrl)) {
+                        console.warn("Attempted to use unsupported image:", normalizedUrl);
+                        return;
+                    }
+                    const fileName = reportSection.extractFileName(normalizedUrl);
+                    reportSection.setImageData(normalizedUrl, fileName);
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: imageSelectDialog.open()
+                }
+
+                DropArea {
+                    id: dropArea
+                    anchors.fill: parent
+                    onEntered: function(event) {
+                        event.acceptProposedAction();
+                    }
+                    onPositionChanged: function(event) {
+                        event.acceptProposedAction();
+                    }
+                    onDropped: function(event) {
+                        const dropUrl = imageDropContainer.resolveDropUrl(event);
+                        if (dropUrl) {
+                            imageDropContainer.processImageSource(dropUrl);
+                            event.acceptProposedAction();
+                        }
+                    }
+
+                    function firstUrl(event) {
+                        if (!event) {
+                            return "";
+                        }
+                        if (event.urls && event.urls.length > 0) {
+                            const first = event.urls[0];
+                            return first && first.toString ? first.toString() : first;
+                        }
+                        if (event.text) {
+                            return event.text;
+                        }
+                        return "";
+                    }
+                }
+
+                function resolveDropUrl(event) {
+                    const url = dropArea.firstUrl(event);
+                    if (!url) {
+                        return "";
+                    }
+                    return reportSection.normalizeFileUrl(url);
+                }
+
+                ColumnLayout {
+                    anchors.centerIn: parent
+                    spacing: Style.smallPadding
+                    visible: !hasImage
+
+                    Rectangle {
+                        width: 64
+                        height: 64
+                        radius: 12
+                        color: Style.panel.backgroundColor
+                        border.color: Style.borderColor
+                        border.width: 1
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: "🖼️"
+                            font.pixelSize: 32
+                        }
+                    }
+
+                    Text {
+                        text: qsTr("Drop image here or click to select")
+                        color: Style.textColor
+                        font.pixelSize: Style.fontSizeDefault
+                        horizontalAlignment: Text.AlignHCenter
+                    }
+
+                    Text {
+                        text: qsTr("Supported: PNG, JPG, JPEG, BMP, GIF, SVG")
+                        color: Style.textColorDisabled
+                        font.pixelSize: Style.fontSizeSmall
+                        horizontalAlignment: Text.AlignHCenter
+                    }
+                }
+
+                Image {
+                    id: previewImage
+                    anchors.fill: parent
+                    anchors.margins: Style.smallPadding
+                    fillMode: Image.PreserveAspectFit
+                    smooth: true
+                    visible: hasImage
+                    source: reportSection.imageSource
+                }
+
+                Rectangle {
+                    id: removeImageButton
+                    width: 28
+                    height: 28
+                    radius: 14
+                    anchors.top: parent.top
+                    anchors.right: parent.right
+                    anchors.margins: Style.smallPadding
+                    color: Qt.rgba(0, 0, 0, 0.6)
+                    visible: hasImage
+
+                    Text {
+                        anchors.fill: parent
+                        text: "×"
+                        color: "white"
+                        font.pixelSize: 18
+                        font.bold: true
+                        horizontalAlignment: Text.AlignHCenter
+                        verticalAlignment: Text.AlignVCenter
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: reportSection.clearImageData()
+                    }
+                }
+
+                Rectangle {
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.bottom: parent.bottom
+                    anchors.margins: Style.smallPadding
+                    height: hasImage ? 28 : 0
+                    radius: Style.borderRadius / 2
+                    color: Qt.rgba(0, 0, 0, 0.55)
+                    visible: hasImage
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: reportSection.imageFileName
+                        color: "white"
+                        font.pixelSize: Style.fontSizeSmall
+                        elide: Text.ElideRight
+                    }
                 }
             }
         }
