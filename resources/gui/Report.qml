@@ -22,15 +22,15 @@ Rectangle {
         id: listModel
     }
 
-    // PDF Export Dialog
+    // HTML Export Dialog
     FileDialog {
-        id: pdfExportDialog
-        title: "Export Report as PDF"
+        id: htmlExportDialog
+        title: "Export Report as HTML"
         fileMode: FileDialog.SaveFile
-        nameFilters: ["PDF Document (*.pdf)", "All Files (*)"]
-        defaultSuffix: "pdf"
+        nameFilters: ["HTML Document (*.html)", "All Files (*)"]
+        defaultSuffix: "html"
         onAccepted: {
-            exportToPDF(currentFile);
+            exportToHTML(currentFile);
         }
     }
 
@@ -55,20 +55,20 @@ Rectangle {
         listModel.append(newSection);
     }
 
-    function exportToPDF(fileUrl) {
+    function exportToHTML(fileUrl) {
         isExporting = true;
         try {
             // Collect all report data
             const reportData = collectReportData();
             
-            // Use mainBridge to export to PDF (assumes PDF export functionality exists)
-            if (mainBridge && mainBridge.export_report_to_pdf) {
-                mainBridge.export_report_to_pdf(JSON.stringify(reportData), fileUrl);
+            // Use mainBridge to export to HTML (first milestone for report export)
+            if (mainBridge && mainBridge.export_report_to_html) {
+                mainBridge.export_report_to_html(JSON.stringify(reportData), fileUrl);
             } else {
-                console.warn("PDF export functionality not available");
+                console.warn("HTML export functionality not available");
             }
         } catch (error) {
-            console.error("Error exporting to PDF:", error);
+            console.error("Error exporting to HTML:", error);
         } finally {
             isExporting = false;
         }
@@ -155,10 +155,10 @@ Rectangle {
                     Item { Layout.fillWidth: true }
 
                     CButton {
-                        id: pdfExportButton
-                        text: translate.tr("k_export_pdf") || "Export PDF"
+                        id: htmlExportButton
+                        text: translate.tr("k_export_html") || qsTr("Export HTML")
                         enabled: listModel.count > 0 && !isExporting
-                        onClicked: pdfExportDialog.open()
+                        onClicked: htmlExportDialog.open()
                         
                         Rectangle {
                             visible: isExporting

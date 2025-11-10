@@ -4,12 +4,13 @@ This module contains the MainBridge and TopbarBridge classes that handle the
 main window and top bar functionality.
 """
 
+import json
 import logging
 from pathlib import Path
 
 from PySide6.QtCore import Property, QObject, QUrl, Signal, Slot
 
-from .. import file, resource, translate, util
+from .. import file, report, resource, translate, util
 from ..config import Config
 from ..patient import Patient
 from ..patient.parameters import Parameters
@@ -119,6 +120,39 @@ class MainBridge(Bridge, QObject):
 
             logging.info("Successfully saved as new file and switched context: %s", filename)
 
+        return True
+
+    @Slot(str, QUrl, result=bool)  # type: ignore
+    def export_report_to_html(self, report_json: str, destination: QUrl) -> bool:
+        """Export a report to an HTML file."""
+        filename = destination.toLocalFile()
+        if not filename:
+            logging.warning("No destination selected for report export.")
+            return False
+
+        try:
+            report_data: dict = json.loads(report_json) if report_json else {}
+        except json.JSONDecodeError as exc:
+            logging.error("Failed to parse report JSON: %s", exc)
+            return False
+
+        if not isinstance(report_data, dict):
+            logging.error("Report payload is not a JSON object.")
+            return False
+
+        destination_path = Path(filename)
+
+        try:
+            export_result = report.export_report_to_html(report_data, destination_path)
+        except Exception as exc:  # pragma: no cover - defensive logging
+            logging.error("Report export failed: %s", exc, exc_info=True)
+            return False
+
+        if export_result.warnings:
+            for warning in export_result.warnings:
+                logging.warning("Report export warning: %s", warning)
+
+        logging.info("Report exported to HTML: %s", destination_path)
         return True
 
     @Slot()
