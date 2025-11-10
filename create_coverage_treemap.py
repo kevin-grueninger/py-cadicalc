@@ -425,7 +425,7 @@ def greedy_treemap(
     2. Try vertical split
     3. Recursively process each resulting region
     4. Pick the orientation with better overall quality
-    
+
     Performance optimizations:
     - Reduces split ratios with depth to limit exponential growth
     - Falls back to squarify after depth 5 for speed
@@ -448,7 +448,7 @@ def greedy_treemap(
         v_score = evaluate_layout_quality(vertical)
 
         return horizontal if h_score <= v_score else vertical
-    
+
     # Performance optimization: fall back to squarify at deeper levels
     if depth > 5:
         return squarify(sizes, x, y, width, height, True)

@@ -8,7 +8,7 @@ Usage:
 
 Levels:
     1: Coarse module overview (top-level modules only)
-    2: Detailed module structure (all submodules)  
+    2: Detailed module structure (all submodules)
     3: Class and interface level (classes, inheritance, methods)
     4: Full detail (all elements, detailed relationships)
 
@@ -36,6 +36,7 @@ sys.path.insert(0, str(PROJECT_ROOT))
 try:
     # Test if we can import the package - this validates the path setup
     import importlib.util
+
     cadicalc_spec = importlib.util.find_spec("cadicalc")
     if cadicalc_spec is None:
         raise ImportError("cadicalc package not found")
@@ -48,6 +49,7 @@ except ImportError as e:
 
 class DetailLevel(Enum):
     """Visualization detail levels."""
+
     COARSE = 1
     DETAILED = 2
     CLASSES = 3
@@ -57,6 +59,7 @@ class DetailLevel(Enum):
 @dataclass
 class ModuleInfo:
     """Information about a Python module."""
+
     name: str
     path: Optional[Path] = None
     imports: Set[str] = field(default_factory=set)
@@ -70,6 +73,7 @@ class ModuleInfo:
 @dataclass
 class ClassInfo:
     """Information about a Python class."""
+
     name: str
     module: str
     bases: List[str] = field(default_factory=list)
@@ -96,8 +100,9 @@ class ProjectAnalyzer:
         self._analyze_imports()
         self._analyze_classes()
         self._build_import_graph()
-        logging.info("Analysis complete: %d modules, %d classes",
-                    len(self.modules), len(self.classes))
+        logging.info(
+            "Analysis complete: %d modules, %d classes", len(self.modules), len(self.classes)
+        )
 
     def _discover_modules(self) -> None:
         """Discover all Python modules in the package."""
@@ -117,7 +122,7 @@ class ProjectAnalyzer:
                 name=module_name,
                 path=py_file,
                 is_package=py_file.name == "__init__.py",
-                parent=parent
+                parent=parent,
             )
 
             if parent and parent in self.modules:
@@ -162,13 +167,14 @@ class ProjectAnalyzer:
     def _parse_file(self, file_path: Path) -> Optional[ast.AST]:
         """Parse Python file to AST."""
         try:
-            with open(file_path, 'r', encoding='utf-8') as f:
+            with open(file_path, "r", encoding="utf-8") as f:
                 return ast.parse(f.read())
         except Exception:
             return None
 
-    def _extract_imports_from_ast(self, tree: ast.AST, module_info: ModuleInfo,
-                                module_name: str) -> None:
+    def _extract_imports_from_ast(
+        self, tree: ast.AST, module_info: ModuleInfo, module_name: str
+    ) -> None:
         """Extract import information from AST."""
         for node in ast.walk(tree):
             if isinstance(node, ast.Import):
@@ -182,8 +188,9 @@ class ProjectAnalyzer:
             if alias.name.startswith(self.package_name):
                 module_info.imports.add(alias.name)
 
-    def _handle_import_from(self, node: ast.ImportFrom, module_info: ModuleInfo,
-                          module_name: str) -> None:
+    def _handle_import_from(
+        self, node: ast.ImportFrom, module_info: ModuleInfo, module_name: str
+    ) -> None:
         """Handle from-import statements."""
         if node.module and node.module.startswith(self.package_name):
             module_info.imports.add(node.module)
@@ -216,8 +223,9 @@ class ProjectAnalyzer:
             except Exception as e:
                 logging.warning("Failed to analyze classes for %s: %s", module_name, e)
 
-    def _extract_classes_from_ast(self, tree: ast.AST, module_info: ModuleInfo,
-                                module_name: str) -> None:
+    def _extract_classes_from_ast(
+        self, tree: ast.AST, module_info: ModuleInfo, module_name: str
+    ) -> None:
         """Extract class information from AST."""
         for node in ast.walk(tree):
             if isinstance(node, ast.ClassDef):
@@ -225,8 +233,9 @@ class ProjectAnalyzer:
             elif isinstance(node, ast.FunctionDef):
                 module_info.functions.append(node.name)
 
-    def _process_class_def(self, node: ast.ClassDef, module_info: ModuleInfo,
-                          module_name: str) -> None:
+    def _process_class_def(
+        self, node: ast.ClassDef, module_info: ModuleInfo, module_name: str
+    ) -> None:
         """Process a class definition node."""
         class_name = f"{module_name}.{node.name}"
 
@@ -240,7 +249,7 @@ class ProjectAnalyzer:
             bases=bases,
             methods=methods,
             attributes=attributes,
-            docstring=docstring
+            docstring=docstring,
         )
 
         module_info.classes.append(node.name)
@@ -283,9 +292,9 @@ class ProjectAnalyzer:
         """Build networkx graph of import relationships."""
         for module_name, module_info in self.modules.items():
             node_attrs = {
-                'type': 'package' if module_info.is_package else 'module',
-                'classes': len(module_info.classes),
-                'functions': len(module_info.functions)
+                "type": "package" if module_info.is_package else "module",
+                "classes": len(module_info.classes),
+                "functions": len(module_info.functions),
             }
             self.import_graph.add_node(module_name, **node_attrs)
 
@@ -300,14 +309,15 @@ class ProjectVisualizer:
     def __init__(self, analyzer: ProjectAnalyzer):
         self.analyzer = analyzer
         self.colors = {
-            'package': '#E8F4F8',
-            'module': '#B8E6B8',
-            'class': '#FFE6CC',
-            'function': '#F0E68C'
+            "package": "#E8F4F8",
+            "module": "#B8E6B8",
+            "class": "#FFE6CC",
+            "function": "#F0E68C",
         }
 
-    def create_visualization(self, level: DetailLevel, output_path: Path,
-                           format_type: str = 'svg') -> None:
+    def create_visualization(
+        self, level: DetailLevel, output_path: Path, format_type: str = "svg"
+    ) -> None:
         """Create visualization at specified detail level."""
         logging.info("Creating %s level visualization...", level.name)
 
@@ -315,7 +325,7 @@ class ProjectVisualizer:
             DetailLevel.COARSE: self._create_coarse_overview,
             DetailLevel.DETAILED: self._create_detailed_modules,
             DetailLevel.CLASSES: self._create_class_diagram,
-            DetailLevel.FULL: self._create_full_diagram
+            DetailLevel.FULL: self._create_full_diagram,
         }
 
         visualizer = visualizers.get(level)
@@ -324,7 +334,7 @@ class ProjectVisualizer:
 
     def _create_coarse_overview(self, output_path: Path, format_type: str) -> None:
         """Create coarse module overview showing only top-level modules."""
-        dot = graphviz.Digraph(comment='Project Module Overview - Coarse')
+        dot = graphviz.Digraph(comment="Project Module Overview - Coarse")
         self._setup_graph_style(dot)
 
         top_level_modules = self._get_top_level_modules()
@@ -337,15 +347,15 @@ class ProjectVisualizer:
 
     def _setup_graph_style(self, dot: graphviz.Digraph) -> None:
         """Setup common graph styling."""
-        dot.attr(rankdir='TB', bgcolor='white', fontname='Arial')
-        dot.attr('node', shape='box', style='rounded,filled', fontname='Arial')
-        dot.attr('edge', fontname='Arial')
+        dot.attr(rankdir="TB", bgcolor="white", fontname="Arial")
+        dot.attr("node", shape="box", style="rounded,filled", fontname="Arial")
+        dot.attr("edge", fontname="Arial")
 
     def _get_top_level_modules(self) -> Set[str]:
         """Get top-level modules (direct children of main package)."""
         top_level = set()
         for module_name in self.analyzer.modules:
-            parts = module_name.split('.')
+            parts = module_name.split(".")
             if len(parts) == 2 and parts[0] == self.analyzer.package_name:
                 top_level.add(module_name)
         return top_level
@@ -353,16 +363,12 @@ class ProjectVisualizer:
     def _add_top_level_module_node(self, dot: graphviz.Digraph, module_name: str) -> None:
         """Add node for top-level module."""
         module_info = self.analyzer.modules[module_name]
-        label = module_name.split('.')[-1]
+        label = module_name.split(".")[-1]
 
         class_count = self._count_module_classes(module_info)
         fillcolor = self._get_complexity_color(class_count)
 
-        dot.node(
-            module_name,
-            label=f"{label}\\n({class_count} classes)",
-            fillcolor=fillcolor
-        )
+        dot.node(module_name, label=f"{label}\\n({class_count} classes)", fillcolor=fillcolor)
 
     def _count_module_classes(self, module_info: ModuleInfo) -> int:
         """Count classes in module including submodules."""
@@ -375,14 +381,15 @@ class ProjectVisualizer:
     def _get_complexity_color(self, class_count: int) -> str:
         """Get color based on complexity."""
         if class_count > 10:
-            return '#FF6B6B'  # High complexity
+            return "#FF6B6B"  # High complexity
         elif class_count > 5:
-            return '#FFD93D'  # Medium complexity
+            return "#FFD93D"  # Medium complexity
         else:
-            return '#6BCF7F'  # Low complexity
+            return "#6BCF7F"  # Low complexity
 
-    def _add_top_level_dependencies(self, dot: graphviz.Digraph,
-                                  top_level_modules: Set[str]) -> None:
+    def _add_top_level_dependencies(
+        self, dot: graphviz.Digraph, top_level_modules: Set[str]
+    ) -> None:
         """Add dependency edges between top-level modules."""
         for module_name in top_level_modules:
             module_info = self.analyzer.modules[module_name]
@@ -393,18 +400,18 @@ class ProjectVisualizer:
 
     def _get_top_level_module(self, module_name: str) -> str:
         """Get the top-level module name from a full module path."""
-        parts = module_name.split('.')
+        parts = module_name.split(".")
         if len(parts) >= 2 and parts[0] == self.analyzer.package_name:
-            return '.'.join(parts[:2])
+            return ".".join(parts[:2])
         return module_name
 
     def _create_detailed_modules(self, output_path: Path, format_type: str) -> None:
         """Create detailed module structure showing all modules and submodules."""
-        dot = graphviz.Digraph(comment='Project Module Structure - Detailed')
+        dot = graphviz.Digraph(comment="Project Module Structure - Detailed")
         self._setup_graph_style(dot)
-        dot.attr(size='20,30')
-        dot.attr('node', fontsize='10')
-        dot.attr('edge', fontsize='8')
+        dot.attr(size="20,30")
+        dot.attr("node", fontsize="10")
+        dot.attr("edge", fontsize="8")
 
         self._add_module_subgraphs(dot)
         self._add_module_dependencies(dot)
@@ -424,19 +431,20 @@ class ProjectVisualizer:
         """Group modules by top-level package."""
         module_groups = defaultdict(list)
         for module_name in self.analyzer.modules:
-            parts = module_name.split('.')
+            parts = module_name.split(".")
             if len(parts) >= 2:
-                top_level = '.'.join(parts[:2])
+                top_level = ".".join(parts[:2])
                 module_groups[top_level].append(module_name)
         return module_groups
 
-    def _create_module_subgraph(self, dot: graphviz.Digraph, group_name: str,
-                              modules: List[str]) -> None:
+    def _create_module_subgraph(
+        self, dot: graphviz.Digraph, group_name: str, modules: List[str]
+    ) -> None:
         """Create subgraph for a module group."""
         cluster_name = f'cluster_{group_name.replace(".", "_")}'
-        
+
         # Create cluster manually since graphviz context manager has issues
-        dot.attr('graph', cluster='true')
+        dot.attr("graph", cluster="true")
         for module_name in sorted(modules):
             self._add_detailed_module_node(dot, module_name)
             # Add cluster assignment by prefixing node names
@@ -445,13 +453,12 @@ class ProjectVisualizer:
     def _add_detailed_module_node(self, subgraph, module_name: str) -> None:
         """Add detailed node for a module."""
         module_info = self.analyzer.modules[module_name]
-        label = module_name.split('.')[-1]
+        label = module_name.split(".")[-1]
 
         if module_info.classes or module_info.functions:
             label += f"\\n({len(module_info.classes)}c, {len(module_info.functions)}f)"
 
-        fillcolor = (self.colors['package'] if module_info.is_package
-                    else self.colors['module'])
+        fillcolor = self.colors["package"] if module_info.is_package else self.colors["module"]
         subgraph.node(module_name, label=label, fillcolor=fillcolor)
 
     def _add_module_dependencies(self, dot: graphviz.Digraph) -> None:
@@ -459,15 +466,15 @@ class ProjectVisualizer:
         for module_name, module_info in self.analyzer.modules.items():
             for imported in module_info.imports:
                 if imported in self.analyzer.modules:
-                    dot.edge(module_name, imported, color='#666666')
+                    dot.edge(module_name, imported, color="#666666")
 
     def _create_class_diagram(self, output_path: Path, format_type: str) -> None:
         """Create class-level diagram showing classes and their relationships."""
-        dot = graphviz.Digraph(comment='Project Class Diagram')
+        dot = graphviz.Digraph(comment="Project Class Diagram")
         self._setup_graph_style(dot)
-        dot.attr(size='30,40')
-        dot.attr('node', shape='record', fontsize='10')
-        dot.attr('edge', fontsize='8')
+        dot.attr(size="30,40")
+        dot.attr("node", shape="record", fontsize="10")
+        dot.attr("edge", fontsize="8")
 
         self._add_class_subgraphs(dot)
         self._add_inheritance_relationships(dot)
@@ -489,8 +496,7 @@ class ProjectVisualizer:
             class_groups[class_info.module].append((class_name, class_info))
         return class_groups
 
-    def _create_class_subgraph(self, dot: graphviz.Digraph,
-                             classes: List[tuple]) -> None:
+    def _create_class_subgraph(self, dot: graphviz.Digraph, classes: List[tuple]) -> None:
         """Create subgraph for classes in a module."""
         # Simplified approach without context manager
         for class_name, class_info in classes:
@@ -503,7 +509,7 @@ class ProjectVisualizer:
             methods_str += "\\l..."
 
         label = f"{class_info.name}|{methods_str}\\l"
-        subgraph.node(class_name, label=label, fillcolor=self.colors['class'])
+        subgraph.node(class_name, label=label, fillcolor=self.colors["class"])
 
     def _add_inheritance_relationships(self, dot: graphviz.Digraph) -> None:
         """Add inheritance relationships between classes."""
@@ -514,9 +520,9 @@ class ProjectVisualizer:
                     dot.edge(
                         base_full_name,
                         class_name,
-                        arrowhead='empty',
-                        color='#0066CC',
-                        style='solid'
+                        arrowhead="empty",
+                        color="#0066CC",
+                        style="solid",
                     )
 
     def _resolve_class_name(self, class_name: str, current_module: str) -> Optional[str]:
@@ -535,12 +541,10 @@ class ProjectVisualizer:
         """Create comprehensive diagram with all details."""
         # Create multiple diagrams for full overview
         self._create_detailed_modules(
-            output_path.with_name(output_path.stem + '_modules' + output_path.suffix),
-            format_type
+            output_path.with_name(output_path.stem + "_modules" + output_path.suffix), format_type
         )
         self._create_class_diagram(
-            output_path.with_name(output_path.stem + '_classes' + output_path.suffix),
-            format_type
+            output_path.with_name(output_path.stem + "_classes" + output_path.suffix), format_type
         )
 
         # Create summary overview
@@ -548,9 +552,9 @@ class ProjectVisualizer:
 
     def _create_summary_overview(self, output_path: Path, format_type: str) -> None:
         """Create summary overview diagram."""
-        dot = graphviz.Digraph(comment='Project Full Overview')
+        dot = graphviz.Digraph(comment="Project Full Overview")
         self._setup_graph_style(dot)
-        dot.attr(rankdir='LR')
+        dot.attr(rankdir="LR")
 
         self._add_statistics_node(dot)
         self._add_architecture_overview(dot)
@@ -565,15 +569,15 @@ class ProjectVisualizer:
             f"Classes: {len(self.analyzer.classes)}\\n"
             f"Dependencies: {self.analyzer.import_graph.number_of_edges()}"
         )
-        dot.node('stats', label=stats_label, fillcolor='#E6E6FA', shape='note')
+        dot.node("stats", label=stats_label, fillcolor="#E6E6FA", shape="note")
 
     def _add_architecture_overview(self, dot: graphviz.Digraph) -> None:
         """Add high-level architecture overview."""
         layers = {
-            'GUI': ['gui'],
-            'Logic': ['logic', 'score'],
-            'Data': ['patient', 'file'],
-            'Utils': ['util', 'validators', 'translate', 'resource']
+            "GUI": ["gui"],
+            "Logic": ["logic", "score"],
+            "Data": ["patient", "file"],
+            "Utils": ["util", "validators", "translate", "resource"],
         }
 
         for layer_name, module_prefixes in layers.items():
@@ -583,7 +587,7 @@ class ProjectVisualizer:
                     layer_name.lower(),
                     label=f"{layer_name}\\n({len(modules_in_layer)} modules)",
                     fillcolor=self._get_layer_color(layer_name),
-                    shape='component'
+                    shape="component",
                 )
 
         # Add layer dependencies
@@ -592,51 +596,43 @@ class ProjectVisualizer:
     def _find_modules_for_layer(self, module_prefixes: List[str]) -> List[str]:
         """Find modules that belong to an architectural layer."""
         return [
-            name for name in self.analyzer.modules.keys()
-            if any(f'.{prefix}' in name or name.endswith(f'.{prefix}')
-                  for prefix in module_prefixes)
+            name
+            for name in self.analyzer.modules.keys()
+            if any(
+                f".{prefix}" in name or name.endswith(f".{prefix}") for prefix in module_prefixes
+            )
         ]
 
     def _get_layer_color(self, layer: str) -> str:
         """Get color for architectural layer."""
-        colors = {
-            'GUI': '#FFB6C1',
-            'Logic': '#98FB98',
-            'Data': '#87CEEB',
-            'Utils': '#DDA0DD'
-        }
-        return colors.get(layer, '#F0F0F0')
+        colors = {"GUI": "#FFB6C1", "Logic": "#98FB98", "Data": "#87CEEB", "Utils": "#DDA0DD"}
+        return colors.get(layer, "#F0F0F0")
 
     def _add_layer_dependencies(self, dot: graphviz.Digraph) -> None:
         """Add dependencies between architectural layers."""
-        dot.edge('gui', 'logic', label='uses')
-        dot.edge('logic', 'data', label='processes')
-        dot.edge('gui', 'utils', label='utilizes')
-        dot.edge('logic', 'utils', label='utilizes')
-        dot.edge('data', 'utils', label='depends on')
+        dot.edge("gui", "logic", label="uses")
+        dot.edge("logic", "data", label="processes")
+        dot.edge("gui", "utils", label="utilizes")
+        dot.edge("logic", "utils", label="utilizes")
+        dot.edge("data", "utils", label="depends on")
 
-    def _render_graph(self, dot: graphviz.Digraph, output_path: Path,
-                     format_type: str) -> None:
+    def _render_graph(self, dot: graphviz.Digraph, output_path: Path, format_type: str) -> None:
         """Render graphviz graph to file."""
         try:
-            if format_type == 'dot':
+            if format_type == "dot":
                 # Just save the DOT source without rendering
-                with open(output_path, 'w', encoding='utf-8') as f:
+                with open(output_path, "w", encoding="utf-8") as f:
                     f.write(dot.source)
                 logging.info("Created DOT file: %s", output_path)
             else:
-                dot.render(
-                    str(output_path.with_suffix('')),
-                    format=format_type,
-                    cleanup=True
-                )
+                dot.render(str(output_path.with_suffix("")), format=format_type, cleanup=True)
                 logging.info("Created visualization: %s", output_path)
         except Exception as e:
             logging.error("Failed to render graph: %s", e)
             # Fallback: save DOT source
-            dot_path = output_path.with_suffix('.dot')
+            dot_path = output_path.with_suffix(".dot")
             try:
-                with open(dot_path, 'w', encoding='utf-8') as f:
+                with open(dot_path, "w", encoding="utf-8") as f:
                     f.write(dot.source)
                 logging.info("Saved DOT source as fallback: %s", dot_path)
             except Exception as fallback_error:
@@ -646,47 +642,26 @@ class ProjectVisualizer:
 
 def main() -> None:
     """Main entry point."""
-    parser = argparse.ArgumentParser(
-        description='Create project structure visualizations'
-    )
+    parser = argparse.ArgumentParser(description="Create project structure visualizations")
     parser.add_argument(
-        '--level',
+        "--level",
         type=int,
         choices=[1, 2, 3, 4],
         default=2,
-        help='Detail level (1=coarse, 2=detailed, 3=classes, 4=full)'
+        help="Detail level (1=coarse, 2=detailed, 3=classes, 4=full)",
     )
     parser.add_argument(
-        '--format',
-        choices=['svg', 'png', 'pdf', 'dot'],
-        default='svg',
-        help='Output format'
+        "--format", choices=["svg", "png", "pdf", "dot"], default="svg", help="Output format"
     )
-    parser.add_argument(
-        '--output-dir',
-        type=Path,
-        default=Path('docs'),
-        help='Output directory'
-    )
-    parser.add_argument(
-        '--all',
-        action='store_true',
-        help='Generate all detail levels'
-    )
-    parser.add_argument(
-        '--verbose',
-        action='store_true',
-        help='Enable verbose logging'
-    )
+    parser.add_argument("--output-dir", type=Path, default=Path("docs"), help="Output directory")
+    parser.add_argument("--all", action="store_true", help="Generate all detail levels")
+    parser.add_argument("--verbose", action="store_true", help="Enable verbose logging")
 
     args = parser.parse_args()
 
     # Setup logging first
     log_level = logging.DEBUG if args.verbose else logging.INFO
-    logging.basicConfig(
-        level=log_level,
-        format='%(asctime)s - %(levelname)s - %(message)s'
-    )
+    logging.basicConfig(level=log_level, format="%(asctime)s - %(levelname)s - %(message)s")
 
     logging.info("Project Visualizer starting...")
     logging.info("Arguments: %s", args)
@@ -696,7 +671,7 @@ def main() -> None:
     logging.info("Output directory: %s", args.output_dir.absolute())
 
     # Initialize analyzer
-    analyzer = ProjectAnalyzer('cadicalc', PROJECT_ROOT)
+    analyzer = ProjectAnalyzer("cadicalc", PROJECT_ROOT)
 
     try:
         analyzer.analyze()
@@ -704,16 +679,13 @@ def main() -> None:
 
         if args.all:
             levels = [
-                (DetailLevel.COARSE, 'module_overview_coarse'),
-                (DetailLevel.DETAILED, 'module_structure_detailed'),
-                (DetailLevel.CLASSES, 'class_interfaces_detailed'),
-                (DetailLevel.FULL, 'full_project_overview')
+                (DetailLevel.COARSE, "module_overview_coarse"),
+                (DetailLevel.DETAILED, "module_structure_detailed"),
+                (DetailLevel.CLASSES, "class_interfaces_detailed"),
+                (DetailLevel.FULL, "full_project_overview"),
             ]
         else:
-            levels = [(
-                DetailLevel(args.level),
-                f'project_visualization_level_{args.level}'
-            )]
+            levels = [(DetailLevel(args.level), f"project_visualization_level_{args.level}")]
 
         logging.info("Will generate %d visualization(s)", len(levels))
 
@@ -727,9 +699,10 @@ def main() -> None:
     except Exception as e:
         logging.error("Error during analysis/visualization: %s", e)
         import traceback
+
         logging.debug("Full traceback: %s", traceback.format_exc())
         raise
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     main()

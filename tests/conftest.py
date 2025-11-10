@@ -53,7 +53,7 @@ try:
     @pytest.fixture(scope="session")
     def manage_gc_for_windows():
         """Manage garbage collection for Windows to prevent Qt access violations.
-        
+
         NOTE: Not autouse - only activated for tests that explicitly need it.
         """
         if platform.system() == "Windows":
@@ -126,26 +126,31 @@ except ImportError:
 # NOTE: VGT fixtures are NOT imported here to avoid Qt crashes during pytest collection
 # They are loaded directly by VGT tests from tests/vgt/fixtures/shared_fixtures.py
 
+
 # Define dummy fixtures to prevent test errors when VGT is ignored
 @pytest.fixture
 def vgt_app():
     """Dummy VGT app fixture - skips if VGT tests are not being run."""
     pytest.skip("VGT fixtures only available when running VGT tests")
 
+
 @pytest.fixture
 def vgt_config():
     """Dummy VGT config fixture - skips if VGT tests are not being run."""
     pytest.skip("VGT fixtures only available when running VGT tests")
+
 
 @pytest.fixture
 def vgt_capture_logs():
     """Dummy VGT capture logs fixture - skips if VGT tests are not being run."""
     pytest.skip("VGT fixtures only available when running VGT tests")
 
+
 @pytest.fixture
 def load_patient():
     """Dummy load patient fixture - skips if VGT tests are not being run."""
     pytest.skip("VGT fixtures only available when running VGT tests")
+
 
 @pytest.fixture
 def loaded_table_model():

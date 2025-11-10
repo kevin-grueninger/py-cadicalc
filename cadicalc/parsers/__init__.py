@@ -1,7 +1,6 @@
 """Module for text parsers and utilities."""
 
-from . import parser_definitions
-from . import rules_pyparsing as rules
+from . import parser_definitions, rules
 
 RuleFunction = parser_definitions.RuleFunction
 PackedRuleFunction = parser_definitions.PackedRuleFunction
@@ -43,6 +42,7 @@ def get_required_parameters(expr: Expression) -> set[str]:
 
 parse_rules = rules.parse_rules
 parse_rules_string = rules.parse_rules_string
+Rule = rules.Rule
 
 __all__ = [
     "Boolean",
@@ -51,12 +51,12 @@ __all__ = [
     "Identifier",
     "Number",
     "PackedRuleFunction",
+    "Rule",
     "RuleFunction",
     "UnaryExpression",
     "collect_identifiers",
     "get_required_parameters",
     "parse_rules",
     "parse_rules_string",
-    "rules",
     "rules",
 ]

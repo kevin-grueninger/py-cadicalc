@@ -31,14 +31,14 @@ def vgt_config() -> Generator[Config, Any, None]:
 @pytest.fixture(scope="session")
 def vgt_app(vgt_config: Config, qt_session_app) -> Generator[App, Any, None]:
     """Shared app fixture for VGT tests with enhanced QML loading.
-    
+
     NOTE: Changed to session scope to prevent Qt cleanup crashes on Windows.
     Multiple app creations/destructions cause access violations in Qt on Windows.
     """
     # Reset the App singleton to allow creation of session-scoped instance
     # This is necessary if a previous test session left the instance set
     App._instance = None
-    
+
     # Create a single app instance for the entire test session
     app = App(bridges=create_gui_bridges())
     assert app is not None
@@ -120,7 +120,7 @@ def _is_qml_ready(app: App) -> bool:
 
 def _cleanup_vgt_app_session(app: App) -> None:
     """Minimal cleanup for session-scoped VGT app to avoid Windows Qt crashes.
-    
+
     For session-scoped fixtures, we want minimal cleanup to avoid Qt access violations.
     The QApplication will be cleaned up by the qt_session_app fixture.
     """
@@ -246,7 +246,7 @@ def load_patient(app: App) -> PatientDataModel:
 @pytest.fixture(scope="function")
 def vgt_test_isolation(vgt_app: App) -> Generator[None, Any, None]:
     """Reset VGT app state between tests to ensure isolation.
-    
+
     Since vgt_app is session-scoped, we need to manually reset state between tests
     to prevent test interference. This fixture must be explicitly requested by tests
     that need it (not autouse to avoid affecting non-VGT tests).

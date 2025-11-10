@@ -61,7 +61,8 @@ class TestFileFormat:
         format_list = list(formats)
         assert FileFormat.TOML in format_list
         assert FileFormat.XLSX in format_list
-        assert len(format_list) == 2
+        assert FileFormat.CSV in format_list
+        assert len(format_list) == 3
 
 
 class TestTomlConversion:

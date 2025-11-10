@@ -190,7 +190,7 @@ def _bcn_beta() -> dict:
 
 def _preprocess_bcn_parameters(params: dict) -> dict:
     """Preprocess BCN Bio parameters according to V2 requirements.
-    
+
     Applies transformations and renames keys to match CSV column names:
     - NYHA: converts I/II -> 0, III/IV -> 1
     - LVEF: converts to binary (>=45% -> 1, <45% -> 0)
@@ -202,46 +202,46 @@ def _preprocess_bcn_parameters(params: dict) -> dict:
     - Diabetes: rename to match CSV
     """
     processed = params.copy()
-    
+
     # NYHA binary conversion (I/II = 0, III/IV = 1)
     if "nyha" in processed and processed["nyha"] is not None:
         processed["nyha"] = 1 if processed["nyha"] >= 3 else 0
-    
+
     # LVEF binary conversion (>=45% = 1, <45% = 0)
     if "lvef" in processed and processed["lvef"] is not None:
         processed["ejection fraction"] = 1 if processed["lvef"] >= 45 else 0
-    
+
     # Furosemide dose categories (need to handle in preprocessing)
     # This is handled by the CSV having separate columns for dose_1, dose_2, dose_3
-    
+
     # NT-proBNP log transformation
     if "ntprobnp" in processed and processed["ntprobnp"] is not None and processed["ntprobnp"] > 0:
         processed["log ntprobnp"] = math.log(processed["ntprobnp"])
-    
+
     # hs-cTnT log transformation and squared
     if "hs-ctnt" in processed and processed["hs-ctnt"] is not None and processed["hs-ctnt"] > 0:
         log_hstnt = math.log(processed["hs-ctnt"])
         processed["log hsctnt"] = log_hstnt
-        processed["sqr log hsctnt"] = log_hstnt ** 2
-    
+        processed["sqr log hsctnt"] = log_hstnt**2
+
     # ST2 divided by 10 and squared
     if "st2" in processed and processed["st2"] is not None and processed["st2"] > 0:
         st2_div_10 = processed["st2"] / 10
         processed["st2 div 10"] = st2_div_10
-        processed["sqr st2 div 10"] = st2_div_10 ** 2
-    
+        processed["sqr st2 div 10"] = st2_div_10**2
+
     # HF duration: rename to match CSV (already log-transformed in _bcn_bio_params)
     if "hf duration" in processed:
         processed["log hf duration"] = processed["hf duration"]
-    
+
     # Diabetes: rename to match CSV
     if "diabetes" in processed:
         processed["diabetes mellitus"] = processed["diabetes"]
-    
+
     # sglt2i: add default value if missing (not in original R code, but in CSV)
     if "sglt2i" not in processed:
         processed["sglt2i"] = 0  # Default to not on SGLT2 inhibitor
-    
+
     return processed
 
 
@@ -271,15 +271,12 @@ def _rename_keys(bcn_beta: dict) -> dict:
 
 def _select_bio_parameters(beta_coeffs: dict, model: Literal[1, 2, 3, 4, 5, 6, 7, 8]) -> dict:
     """Select the coefficients required for the specific model.
-    
+
     Returns only the coefficients that are non-zero for the given model,
     effectively filtering out parameters not used in that model.
     """
     # Filter out special keys that aren't parameters
-    return {
-        k: v for k, v in beta_coeffs.items()
-        if k not in ["intercept", "gamma"] and v != 0
-    }
+    return {k: v for k, v in beta_coeffs.items() if k not in ["intercept", "gamma"] and v != 0}
 
 
 def _bcn_median(key: str) -> float | int:
@@ -337,9 +334,7 @@ def _bcn_bio_params(params: dict) -> Optional[dict]:
 
 
 def bcn_bio(
-    parameters: dict, 
-    model: Literal[1, 2, 3, 4, 5, 6, 7, 8],
-    target_year: Literal[1, 2, 3] = 1
+    parameters: dict, model: Literal[1, 2, 3, 4, 5, 6, 7, 8], target_year: Literal[1, 2, 3] = 1
 ) -> Score:
     """Calculate the BCN-BIO score Version 2 (2018).
 
@@ -354,7 +349,7 @@ def bcn_bio(
     Where:
         surv_estimate = baseline survival probability for target year
             - 1-year: 0.94255165
-            - 2-year: 0.873441862  
+            - 2-year: 0.873441862
             - 3-year: 0.797519459
         sum_product = intercept from coefficients (model-specific)
         vector_multiplications = sum of (parameter * coefficient) for all parameters
@@ -385,7 +380,7 @@ def bcn_bio(
     # Get model-specific beta coefficients
     beta_coeffs = _bcn_beta()[model - 1]
     sum_product = beta_coeffs["intercept"]  # This is the intercept/sum_product from R code
-    
+
     # Set surv_estimate based on target year (from R implementation)
     # These are time-specific, not model-specific
     if target_year == 1:
@@ -407,15 +402,13 @@ def bcn_bio(
     # This matches the R code's vector_product() approach
     # Only multiply for keys that exist in both dicts
     vector_multiplications = sum(
-        beta_coeffs[k] * params[k]
-        for k in beta_coeffs
-        if k in params and params[k] is not None
+        beta_coeffs[k] * params[k] for k in beta_coeffs if k in params and params[k] is not None
     )
 
     # Calculate mortality risk using exact formula from R implementation
     # Formula: mortality_score = 1 - surv_estimate^exp(vector_multiplications - sum_product)
     exponent = math.exp(vector_multiplications - sum_product)
-    mortality_risk = 1 - (surv_estimate ** exponent)
+    mortality_risk = 1 - (surv_estimate**exponent)
 
     # Convert to percentage and grade
     mortality_percent = mortality_risk * 100

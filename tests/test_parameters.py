@@ -105,7 +105,7 @@ BASE_TOML_DATA = {
     "smoking_status": "Never",
     "arterial_hypertension": None,
     "blood_pressure": {"systolic": 120, "diastolic": 80},
-    "diabetis_mellitus": None,
+    "diabetes_mellitus": None,
     "alcohol_consumption": None,
     "time_since_first_event": 12,
     "coronary_heart_disease": None,
@@ -181,7 +181,7 @@ def _build_default_parameters(**overrides) -> Parameters:
         smoking_status=SmokingStatus.Never,
         arterial_hypertension=None,
         blood_pressure=BloodPressure(120, 80),
-        diabetis_mellitus=None,
+        diabetes_mellitus=None,
         alcohol_consumption=None,
         time_since_first_event=12,
         coronary_heart_disease=None,
@@ -320,7 +320,7 @@ def test_parameters_from_toml_tristate_tokens():
     toml_data["coronary_heart_disease"] = "nein"
     toml_data["stroke"] = "unbekannt"
     toml_data["pavk"] = "Ja"
-    toml_data["diabetis_mellitus"] = "Nein"
+    toml_data["diabetes_mellitus"] = "Nein"
 
     parameters = Parameters.from_toml(toml_data)
 
@@ -328,7 +328,7 @@ def test_parameters_from_toml_tristate_tokens():
     assert parameters.coronary_heart_disease is False
     assert parameters.stroke is None
     assert parameters.pavk is True
-    assert parameters.diabetis_mellitus is False
+    assert parameters.diabetes_mellitus is False
 
 
 def test_parameters_from_toml_invalid():
@@ -410,7 +410,7 @@ def test_parameters_as_toml():
     assert toml_data["smoking_status"] == "Never"
     assert toml_data["arterial_hypertension"] == "unknown"
     assert toml_data["blood_pressure"] == {"systolic": 120, "diastolic": 80}
-    assert toml_data["diabetis_mellitus"] == "unknown"
+    assert toml_data["diabetes_mellitus"] == "unknown"
     assert toml_data["alcohol_consumption"] == "unknown"
     assert toml_data["time_since_first_event"] == 12
     assert toml_data["coronary_heart_disease"] == "unknown"

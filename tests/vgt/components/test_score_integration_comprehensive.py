@@ -340,9 +340,7 @@ class TestScoreIntegrationWithRealData:
             QObject, "mainLoader", Qt.FindChildOption.FindChildrenRecursively
         )
         if main_loader:
-            qtbot.waitUntil(
-                lambda: "Report.qml" in str(main_loader.property("source")), timeout=10
-            )
+            qtbot.waitUntil(lambda: "Report.qml" in str(main_loader.property("source")), timeout=10)
 
     def test_score_manager_integration(
         self, vgt_app: App, vgt_capture_logs: list[Any], qtbot: QtBot
@@ -733,9 +731,7 @@ class TestScoreIntegrationEndToEnd:
             QObject, "mainLoader", Qt.FindChildOption.FindChildrenRecursively
         )
         if main_loader:
-            qtbot.waitUntil(
-                lambda: "Report.qml" in str(main_loader.property("source")), timeout=10
-            )
+            qtbot.waitUntil(lambda: "Report.qml" in str(main_loader.property("source")), timeout=10)
 
         # 4. Test score manager integration
         score_manager = vgt_app.bridge("scoreManagerBridge")

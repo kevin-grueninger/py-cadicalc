@@ -50,9 +50,7 @@ class HeartInsufficiency(util.AsDict):
         """Convert a dict of toml data to HeartInsufficiency."""
         raw_treatment = table.get("treatment_in_hospital")
         treatment_in_hospital_value = (
-            None
-            if util.is_none_token(raw_treatment)
-            else util.coerce_tri_state_bool(raw_treatment)
+            None if util.is_none_token(raw_treatment) else util.coerce_tri_state_bool(raw_treatment)
         )
         _date = (
             date.fromisoformat(table["first_diagnosis"])

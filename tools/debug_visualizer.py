@@ -11,6 +11,7 @@ sys.path.insert(0, str(PROJECT_ROOT))
 print(f"sys.path[0]: {sys.path[0]}")
 
 import importlib.util
+
 cadicalc_spec = importlib.util.find_spec("cadicalc")
 if cadicalc_spec:
     print(f"Found cadicalc at: {cadicalc_spec.origin}")
@@ -26,19 +27,19 @@ try:
     from dataclasses import dataclass, field
     from enum import Enum
     from typing import Dict, List, Optional, Set
-    
+
     import graphviz
     import networkx as nx
-    
+
     print("All imports successful!")
-    
+
     # Test basic functionality
     class DetailLevel(Enum):
         COARSE = 1
         DETAILED = 2
         CLASSES = 3
         FULL = 4
-    
+
     @dataclass
     class ModuleInfo:
         name: str
@@ -47,15 +48,15 @@ try:
         classes: List[str] = field(default_factory=list)
         functions: List[str] = field(default_factory=list)
         is_package: bool = False
-        
+
     print("Classes defined successfully!")
-    
+
     # Test analyzer initialization
-    package_name = 'cadicalc'
+    package_name = "cadicalc"
     package_root = PROJECT_ROOT / package_name
     print(f"Package root: {package_root}")
     print(f"Package exists: {package_root.exists()}")
-    
+
     if package_root.exists():
         py_files = list(package_root.rglob("*.py"))
         print(f"Found {len(py_files)} Python files")
@@ -63,8 +64,9 @@ try:
             print(f"  {i+1}: {f}")
         if len(py_files) > 5:
             print(f"  ... and {len(py_files)-5} more")
-    
+
 except Exception as e:
     print(f"Error: {e}")
     import traceback
+
     traceback.print_exc()

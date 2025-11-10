@@ -29,10 +29,9 @@ from typing import (
 import tomlkit
 import tomlkit.items
 import ujson as json
-from rs_parser import Rule
 
 from . import config, patient, resource, util
-from .parsers import Boolean, Number, collect_identifiers, rules
+from .parsers import Boolean, Number, collect_identifiers, rules, Rule
 from .score.core import score_from_text
 from .score.importer import ScoreImporter
 from .translate import translate_by_key
@@ -388,55 +387,201 @@ CSV_FIELD_DEFINITIONS: tuple[CsvFieldDefinition, ...] = (
     CsvFieldDefinition(("name", "patient_name"), "name", _parse_required_str, True, "patient"),
     CsvFieldDefinition(("date_of_birth", "dob", "birth_date"), "dob", _parse_date, True),
     CsvFieldDefinition(("sex", "biological_sex", "gender"), "sex", _parse_sex, True),
-    CsvFieldDefinition(("region", "region_of_residence", "residence_region", "geographic_region"), "region", _parse_region, True),
+    CsvFieldDefinition(
+        ("region", "region_of_residence", "residence_region", "geographic_region"),
+        "region",
+        _parse_region,
+        True,
+    ),
     CsvFieldDefinition(("height_cm", "height"), "height", _parse_int_like, True),
     CsvFieldDefinition(("weight_kg", "weight"), "weight", _parse_int_like, True),
     CsvFieldDefinition(("bmi", "body_mass_index"), "bmi", _parse_int_like, True),
     CsvFieldDefinition(("ethnicity", "ethnic_group"), "ethnicity", _parse_optional_str),
-    CsvFieldDefinition(("smoking_status", "smoking"), "smoking_status", _parse_smoking_status, True),
-    CsvFieldDefinition(("arterial_hypertension", "treated_hypertension"), "arterial_hypertension", _parse_optional_bool),
-    CsvFieldDefinition(("systolic_blood_pressure", "blood_pressure_systolic"), "blood_pressure.systolic", _parse_int_like, True),
-    CsvFieldDefinition(("diastolic_blood_pressure", "blood_pressure_diastolic"), "blood_pressure.diastolic", _parse_int_like, True),
-    CsvFieldDefinition(("diabetes_mellitus", "diabetes"), "diabetes_mellitus", _parse_optional_bool),
-    CsvFieldDefinition(("alcohol_consumption", "alcohol_use"), "alcohol_consumption", _parse_optional_bool),
-    CsvFieldDefinition(("months_since_first_event", "time_since_first_event", "time_since_first_cardiovascular_event", "hf_duration"), "time_since_first_event", _parse_months_since_event),
-    CsvFieldDefinition(("coronary_heart_disease", "coronary_disease", "khk"), "coronary_heart_disease", _parse_optional_bool),
-    CsvFieldDefinition(("myocardial_infarction", "myokardial_infarction", "mi", "heart_attack"), "myokardial_infarction", _parse_optional_bool),
-    CsvFieldDefinition(("heart_failure", "heart_insufficiency", "hf_presence"), "heart_insufficiency_present", _parse_optional_bool, target="meta"),
-    CsvFieldDefinition(("heart_failure_first_diagnosis", "heart_insufficiency_first_diagnosis", "hf_first_diagnosis_date"), "heart_insufficiency.first_diagnosis", _parse_optional_date),
-    CsvFieldDefinition(("heart_failure_hospital_admission_last_12_months", "heart_insufficiency_hospitalization", "hf_recent_hospitalization"), "heart_insufficiency.treatment_in_hospital", _parse_optional_bool),
-    CsvFieldDefinition(("heart_failure_nyha_stage", "nyha_stage", "hf_nyha_stage"), "heart_insufficiency.nyha_stage", _parse_optional_nyha),
-    CsvFieldDefinition(("lvef_percent", "lvef", "left_ventricular_ejection_fraction"), "lvef", _parse_int_like, True),
-    CsvFieldDefinition(("atrial_fibrillation", "afib"), "atrial_fibrillation", _parse_optional_bool),
+    CsvFieldDefinition(
+        ("smoking_status", "smoking"), "smoking_status", _parse_smoking_status, True
+    ),
+    CsvFieldDefinition(
+        ("arterial_hypertension", "treated_hypertension"),
+        "arterial_hypertension",
+        _parse_optional_bool,
+    ),
+    CsvFieldDefinition(
+        ("systolic_blood_pressure", "blood_pressure_systolic"),
+        "blood_pressure.systolic",
+        _parse_int_like,
+        True,
+    ),
+    CsvFieldDefinition(
+        ("diastolic_blood_pressure", "blood_pressure_diastolic"),
+        "blood_pressure.diastolic",
+        _parse_int_like,
+        True,
+    ),
+    CsvFieldDefinition(
+        ("diabetes_mellitus", "diabetes"), "diabetes_mellitus", _parse_optional_bool
+    ),
+    CsvFieldDefinition(
+        ("alcohol_consumption", "alcohol_use"), "alcohol_consumption", _parse_optional_bool
+    ),
+    CsvFieldDefinition(
+        (
+            "months_since_first_event",
+            "time_since_first_event",
+            "time_since_first_cardiovascular_event",
+            "hf_duration",
+        ),
+        "time_since_first_event",
+        _parse_months_since_event,
+    ),
+    CsvFieldDefinition(
+        ("coronary_heart_disease", "coronary_disease", "khk"),
+        "coronary_heart_disease",
+        _parse_optional_bool,
+    ),
+    CsvFieldDefinition(
+        ("myocardial_infarction", "myokardial_infarction", "mi", "heart_attack"),
+        "myokardial_infarction",
+        _parse_optional_bool,
+    ),
+    CsvFieldDefinition(
+        ("heart_failure", "heart_insufficiency", "hf_presence"),
+        "heart_insufficiency_present",
+        _parse_optional_bool,
+        target="meta",
+    ),
+    CsvFieldDefinition(
+        (
+            "heart_failure_first_diagnosis",
+            "heart_insufficiency_first_diagnosis",
+            "hf_first_diagnosis_date",
+        ),
+        "heart_insufficiency.first_diagnosis",
+        _parse_optional_date,
+    ),
+    CsvFieldDefinition(
+        (
+            "heart_failure_hospital_admission_last_12_months",
+            "heart_insufficiency_hospitalization",
+            "hf_recent_hospitalization",
+        ),
+        "heart_insufficiency.treatment_in_hospital",
+        _parse_optional_bool,
+    ),
+    CsvFieldDefinition(
+        ("heart_failure_nyha_stage", "nyha_stage", "hf_nyha_stage"),
+        "heart_insufficiency.nyha_stage",
+        _parse_optional_nyha,
+    ),
+    CsvFieldDefinition(
+        ("lvef_percent", "lvef", "left_ventricular_ejection_fraction"),
+        "lvef",
+        _parse_int_like,
+        True,
+    ),
+    CsvFieldDefinition(
+        ("atrial_fibrillation", "afib"), "atrial_fibrillation", _parse_optional_bool
+    ),
     CsvFieldDefinition(("peripheral_arterial_disease", "pavk"), "pavk", _parse_optional_bool),
-    CsvFieldDefinition(("peripheral_embolic_occlusion", "embolic_occlusion_peripheral"), "embolic_vascular_occlusion.peripheral", _parse_optional_bool),
-    CsvFieldDefinition(("cerebrovascular_embolic_occlusion", "embolic_occlusion_cerebrovascular"), "embolic_vascular_occlusion.cerebro_vascular", _parse_optional_bool),
+    CsvFieldDefinition(
+        ("peripheral_embolic_occlusion", "embolic_occlusion_peripheral"),
+        "embolic_vascular_occlusion.peripheral",
+        _parse_optional_bool,
+    ),
+    CsvFieldDefinition(
+        ("cerebrovascular_embolic_occlusion", "embolic_occlusion_cerebrovascular"),
+        "embolic_vascular_occlusion.cerebro_vascular",
+        _parse_optional_bool,
+    ),
     CsvFieldDefinition(("stroke", "ischemic_stroke"), "stroke", _parse_optional_bool),
     CsvFieldDefinition(("tia", "transient_ischemic_attack"), "tia", _parse_optional_bool),
-    CsvFieldDefinition(("cerebral_hemorrhage", "intracranial_hemorrhage"), "cerebral_hemorrhage", _parse_optional_bool),
+    CsvFieldDefinition(
+        ("cerebral_hemorrhage", "intracranial_hemorrhage"),
+        "cerebral_hemorrhage",
+        _parse_optional_bool,
+    ),
     CsvFieldDefinition(("aortic_plaques", "aortic_plaque"), "aortic_plaques", _parse_optional_bool),
-    CsvFieldDefinition(("abdominal_aortic_aneurysm", "aaa"), "abdominal_aortic_aneurysm", _parse_optional_bool),
-    CsvFieldDefinition(("pulmonary_embolism", "lung_embolism"), "pulmonary_embolism", _parse_optional_bool),
-    CsvFieldDefinition(("previous_bleeding", "bleeding_history"), "previous_bleeding", _parse_optional_bool),
-    CsvFieldDefinition(("chronic_kidney_insufficiency", "chronic_kidney_disease"), "chronic_kidney_insufficiency", _parse_optional_bool),
-    CsvFieldDefinition(("chronic_lung_disease", "copd"), "chronic_lung_disease", _parse_optional_bool),
-    CsvFieldDefinition(("chronic_liver_disease", "chronic_liver_insufficiency"), "chronic_liver_disease", _parse_optional_bool),
-    CsvFieldDefinition(("cardiac_device_implantation", "device_implantation"), "cardiac_device_implantation", _parse_optional_bool),
-    CsvFieldDefinition(("aspirin_plus_dual_antiplatelet", "dual_antiplatelet"), "antiplatelet_therapy.aspirin_plus_dual_antiplatelet", _parse_optional_str),
-    CsvFieldDefinition(("aspirin_plus_low_dose_doac", "aspirin_low_dose_doac"), "antiplatelet_therapy.aspirin_plus_low_dose_doac", _parse_optional_str),
-    CsvFieldDefinition(("aspirin", "aspirin_or_equivalent"), "antiplatelet_therapy.aspirin", _parse_optional_str),
-    CsvFieldDefinition(("marcumar_falithrom", "vitamin_k_antagonist"), "antiplatelet_therapy.marcumar_falithrom", _parse_optional_str),
+    CsvFieldDefinition(
+        ("abdominal_aortic_aneurysm", "aaa"), "abdominal_aortic_aneurysm", _parse_optional_bool
+    ),
+    CsvFieldDefinition(
+        ("pulmonary_embolism", "lung_embolism"), "pulmonary_embolism", _parse_optional_bool
+    ),
+    CsvFieldDefinition(
+        ("previous_bleeding", "bleeding_history"), "previous_bleeding", _parse_optional_bool
+    ),
+    CsvFieldDefinition(
+        ("chronic_kidney_insufficiency", "chronic_kidney_disease"),
+        "chronic_kidney_insufficiency",
+        _parse_optional_bool,
+    ),
+    CsvFieldDefinition(
+        ("chronic_lung_disease", "copd"), "chronic_lung_disease", _parse_optional_bool
+    ),
+    CsvFieldDefinition(
+        ("chronic_liver_disease", "chronic_liver_insufficiency"),
+        "chronic_liver_disease",
+        _parse_optional_bool,
+    ),
+    CsvFieldDefinition(
+        ("cardiac_device_implantation", "device_implantation"),
+        "cardiac_device_implantation",
+        _parse_optional_bool,
+    ),
+    CsvFieldDefinition(
+        ("aspirin_plus_dual_antiplatelet", "dual_antiplatelet"),
+        "antiplatelet_therapy.aspirin_plus_dual_antiplatelet",
+        _parse_optional_str,
+    ),
+    CsvFieldDefinition(
+        ("aspirin_plus_low_dose_doac", "aspirin_low_dose_doac"),
+        "antiplatelet_therapy.aspirin_plus_low_dose_doac",
+        _parse_optional_str,
+    ),
+    CsvFieldDefinition(
+        ("aspirin", "aspirin_or_equivalent"), "antiplatelet_therapy.aspirin", _parse_optional_str
+    ),
+    CsvFieldDefinition(
+        ("marcumar_falithrom", "vitamin_k_antagonist"),
+        "antiplatelet_therapy.marcumar_falithrom",
+        _parse_optional_str,
+    ),
     CsvFieldDefinition(("ace_inhibitor", "acei"), "ace_inhibitor", _parse_optional_drug_name),
-    CsvFieldDefinition(("angiotensin_receptor_blocker", "arb"), "angiotensin_receptor_blocker", _parse_optional_drug_name),
-    CsvFieldDefinition(("mineralocorticoid_receptor_antagonist", "mra"), "mineralocorticoid_receptor_antagonist", _parse_optional_drug_name),
-    CsvFieldDefinition(("sacubitril_valsartan", "arni"), "sacubitril_valsartan", _parse_optional_drug_name),
-    CsvFieldDefinition(("sglt2_inhibitor", "sglt_inhibitor"), "sglt_inhibitor", _parse_optional_drug_name),
+    CsvFieldDefinition(
+        ("angiotensin_receptor_blocker", "arb"),
+        "angiotensin_receptor_blocker",
+        _parse_optional_drug_name,
+    ),
+    CsvFieldDefinition(
+        ("mineralocorticoid_receptor_antagonist", "mra"),
+        "mineralocorticoid_receptor_antagonist",
+        _parse_optional_drug_name,
+    ),
+    CsvFieldDefinition(
+        ("sacubitril_valsartan", "arni"), "sacubitril_valsartan", _parse_optional_drug_name
+    ),
+    CsvFieldDefinition(
+        ("sglt2_inhibitor", "sglt_inhibitor"), "sglt_inhibitor", _parse_optional_drug_name
+    ),
     CsvFieldDefinition(("beta_blocker", "betablocker"), "beta_blocker", _parse_optional_drug_name),
-    CsvFieldDefinition(("loop_diuretics", "diuretics_loop"), "diuretics.loop_diuretics", _parse_bool_default_false),
-    CsvFieldDefinition(("torasemide_mg_per_day", "torasemide"), "diuretics.torasemide", _parse_optional_daily_dose),
-    CsvFieldDefinition(("furosemide_mg_per_day", "furosemide"), "diuretics.furosemide", _parse_optional_daily_dose),
-    CsvFieldDefinition(("thiazide_diuretics", "thiazide"), "diuretics.thiazide_diuretics", _parse_optional_drug_name),
-    CsvFieldDefinition(("calcium_channel_blocker", "calcium_canal_blocker"), "calcium_channel_blocker", _parse_optional_drug_name),
+    CsvFieldDefinition(
+        ("loop_diuretics", "diuretics_loop"), "diuretics.loop_diuretics", _parse_bool_default_false
+    ),
+    CsvFieldDefinition(
+        ("torasemide_mg_per_day", "torasemide"), "diuretics.torasemide", _parse_optional_daily_dose
+    ),
+    CsvFieldDefinition(
+        ("furosemide_mg_per_day", "furosemide"), "diuretics.furosemide", _parse_optional_daily_dose
+    ),
+    CsvFieldDefinition(
+        ("thiazide_diuretics", "thiazide"),
+        "diuretics.thiazide_diuretics",
+        _parse_optional_drug_name,
+    ),
+    CsvFieldDefinition(
+        ("calcium_channel_blocker", "calcium_canal_blocker"),
+        "calcium_channel_blocker",
+        _parse_optional_drug_name,
+    ),
     CsvFieldDefinition(("fluvastatin",), "statins.fluvastatin", _parse_bool_default_false),
     CsvFieldDefinition(("pravastatin",), "statins.pravastatin", _parse_bool_default_false),
     CsvFieldDefinition(("simvastatin",), "statins.simvastatin", _parse_bool_default_false),
@@ -446,20 +591,36 @@ CSV_FIELD_DEFINITIONS: tuple[CsvFieldDefinition, ...] = (
     CsvFieldDefinition(("ezetimibe_mg_per_day", "ezetimibe"), "ezetimibe", _parse_optional_int),
     CsvFieldDefinition(("pcsk9_inhibitor", "pcsk9"), "pcsk9_inhibitor", _parse_optional_drug_name),
     CsvFieldDefinition(("sodium_mmol_per_l", "sodium"), "sodium", _parse_int_like, True),
-    CsvFieldDefinition(("creatinine_umol_per_l", "creatinine"), "creatinine", _parse_int_like, True),
+    CsvFieldDefinition(
+        ("creatinine_umol_per_l", "creatinine"), "creatinine", _parse_int_like, True
+    ),
     CsvFieldDefinition(("egfr_ml_per_min_per_1_73m2", "egfr"), "egfr", _parse_int_like, True),
     CsvFieldDefinition(("cystatin_c_mg_per_l", "cystatin_c"), "cystatin_c", _parse_optional_int),
     CsvFieldDefinition(("gdf_15_ng_per_l", "gdf_15"), "gdf_15", _parse_optional_int),
-    CsvFieldDefinition(("total_bilirubin_mg_per_dl", "total_bilirubin"), "total_bilirubin", _parse_optional_int),
+    CsvFieldDefinition(
+        ("total_bilirubin_mg_per_dl", "total_bilirubin"), "total_bilirubin", _parse_optional_int
+    ),
     CsvFieldDefinition(("alt_u_per_l", "alt"), "alt", _parse_optional_int),
     CsvFieldDefinition(("ast_u_per_l", "ast"), "ast", _parse_optional_int),
-    CsvFieldDefinition(("troponin_t_ng_per_l", "hs_ctnt", "troponin_t_hs_ctnt"), "troponin_t_hs_ctnt", _parse_optional_int),
+    CsvFieldDefinition(
+        ("troponin_t_ng_per_l", "hs_ctnt", "troponin_t_hs_ctnt"),
+        "troponin_t_hs_ctnt",
+        _parse_optional_int,
+    ),
     CsvFieldDefinition(("nt_probnp_ng_per_l", "nt_probnp"), "nt_probnp", _parse_optional_int),
     CsvFieldDefinition(("st2_ng_per_ml", "st2"), "st2", _parse_optional_int),
     CsvFieldDefinition(("hs_crp_mg_per_dl", "hs_crp"), "hs_crp", _parse_optional_int),
-    CsvFieldDefinition(("total_cholesterol_mg_per_ml", "total_cholesterol"), "cholesterol.total", _parse_optional_int),
-    CsvFieldDefinition(("hdl_cholesterol_mg_per_ml", "hdl_cholesterol"), "cholesterol.hdl", _parse_optional_int),
-    CsvFieldDefinition(("ldl_cholesterol_mg_per_ml", "ldl_cholesterol"), "cholesterol.ldl", _parse_optional_int),
+    CsvFieldDefinition(
+        ("total_cholesterol_mg_per_ml", "total_cholesterol"),
+        "cholesterol.total",
+        _parse_optional_int,
+    ),
+    CsvFieldDefinition(
+        ("hdl_cholesterol_mg_per_ml", "hdl_cholesterol"), "cholesterol.hdl", _parse_optional_int
+    ),
+    CsvFieldDefinition(
+        ("ldl_cholesterol_mg_per_ml", "ldl_cholesterol"), "cholesterol.ldl", _parse_optional_int
+    ),
     CsvFieldDefinition(("hemoglobin_g_per_dl", "hemoglobin"), "hemoglobin", _parse_int_like, True),
 )
 
@@ -551,9 +712,7 @@ def _ensure_required_core_fields(parameters_data: dict[str, object], row_number:
 
     pressure = parameters_data.get("blood_pressure")
     if not isinstance(pressure, dict):
-        raise ValueError(
-            f"Row {row_number}: missing blood pressure data (systolic/diastolic)"
-        )
+        raise ValueError(f"Row {row_number}: missing blood pressure data (systolic/diastolic)")
 
     for key in ("systolic", "diastolic"):
         if key not in pressure:
@@ -644,9 +803,7 @@ def _normalize_heart_insufficiency(
     if cleaned["nyha_stage"] is not None:
         cleaned["nyha_stage"] = _safe_int(cleaned["nyha_stage"])
         if cleaned["nyha_stage"] not in (1, 2, 3, 4):
-            raise ValueError(
-                f"Row {row_number}: NYHA stage must be between I and IV"
-            )
+            raise ValueError(f"Row {row_number}: NYHA stage must be between I and IV")
 
     missing_all = _dict_all_missing(cleaned)
     if presence and missing_all:
@@ -813,6 +970,7 @@ def import_patients_from_csv(filename: PathLike[str]) -> list[patient.Patient] |
     except OSError as exc:
         logging.error("Failed to read CSV file '%s': %s", filename, exc)
         return exc
+
 
 def save_patient_data(
     patient: patient.Patient,
@@ -1499,30 +1657,32 @@ def load_rules():
     """Load the rule file and register rule-based validators."""
     with open("resources/data/validators.rule", "r") as file:
         content = file.read()
-        _rules_raw = rules.parse_rules_string(content)
-        _rules = rules.parse_rules_string(content)
+        _rules_text = rules.parse_rules_string(content)
+        _rules = rules.parse_rules(content)
 
         logging.info("Loaded %d rules.", len(_rules))
         with resource.ResourceManager.instance() as rm:
-            rm.add_resource("data/rules", resource.Resource(_rules_raw))
+            rm.add_resource("data/rules", resource.Resource(_rules_text))
             rm.add_resource("data/rules/validators", resource.Resource(_rules))
 
         # Register each rule as a validator
         # _rules is a dict: field_name -> {function, parameters}
-        for rule in _rules:
-            field = Rule.ident
-            expr = Rule.expr
-            
-            param_names = rule_dict.parameters["parameters"]
+        for parameter_name, rule_dict in _rules.items():
+            param_names = rule_dict["parameters"]
 
-            def make_validator(func, param_names):
-                def validator(value):
+            def make_validator(
+                func: Callable[..., Any], param_names: list[str]
+            ) -> Callable[[object], bool]:
+                def validator(value) -> bool:
                     v = value
+                    # speculatively convert to Number not already a Number or Boolean
                     if not isinstance(v, (Number, Boolean)):
-                        try:
-                            v = Number(number=v, unit=None)
-                        except Exception:
-                            return False
+                        if isinstance(v, (int, float)):
+                            v = Number(number=float(v), unit=None)
+                        elif isinstance(v, bool):
+                            v = Boolean(val=v)
+                        else:
+                            return False  # Cannot convert, fail validation
                     # Use the correct parameter name expected by the rule
                     if len(param_names) == 1:
                         kwargs = {param_names[0]: v}
@@ -1536,7 +1696,7 @@ def load_rules():
 
                 return validator
 
-            register_validator(field, make_validator(rule_dict["function"], param_names))
+            register_validator(parameter_name, make_validator(rule_dict["function"], param_names))
 
 
 def load_rule_text():

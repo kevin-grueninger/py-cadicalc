@@ -52,7 +52,8 @@ class TestUtilityFunctions:
 
         assert "toml" in format_values
         assert "xlsx" in format_values
-        assert len(format_values) == 2
+        assert "csv" in format_values
+        assert len(format_values) == 3
 
     def test_toml_to_builtin_plain_dict(self) -> None:
         """Test toml_to_builtin with plain dictionary."""

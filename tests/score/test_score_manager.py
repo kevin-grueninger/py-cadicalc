@@ -89,8 +89,10 @@ class TestScoreManagerBridge:
 
         # Mock both QThread and ScoreLoadingWorker to prevent actual thread creation
         # This avoids Qt thread cleanup issues that crash pytest on Windows
-        with patch("cadicalc.gui.score_manager.QThread") as mock_qthread, \
-             patch("cadicalc.gui.score_manager.ScoreLoadingWorker") as mock_worker_class:
+        with (
+            patch("cadicalc.gui.score_manager.QThread") as mock_qthread,
+            patch("cadicalc.gui.score_manager.ScoreLoadingWorker") as mock_worker_class,
+        ):
             mock_thread = MagicMock()
             mock_worker = MagicMock()
             mock_qthread.return_value = mock_thread

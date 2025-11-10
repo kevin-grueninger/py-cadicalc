@@ -824,12 +824,12 @@ def evaluate_expression(
     **kwargs: Number | Boolean | Identifier | Expression,
 ) -> Number | Boolean | Identifier | Expression | FunctionCall | list[Number] | list[Boolean]:
     """Recursively evaluate an expression, resolving identifiers and performing operations.
-    
+
     Args:
         expr: The expression to evaluate
         registry: Optional function registry for executing function calls
         **kwargs: Variable bindings for identifier resolution
-    
+
     Returns:
         The evaluated result
     """
@@ -856,22 +856,17 @@ def evaluate_expression(
     # Handle function calls - execute through registry if available
     if isinstance(expr, FunctionCall):
         # Evaluate all arguments first
-        evaluated_args = [evaluate_expression(arg, registry=registry, **kwargs) for arg in expr.args]
+        evaluated_args = [
+            evaluate_expression(arg, registry=registry, **kwargs) for arg in expr.args
+        ]
         func_call_with_evaluated_args = FunctionCall(name=expr.name, args=evaluated_args)
-        
+
         # If registry is available, execute the function
         if registry is not None:
-            try:
-                result = registry.execute(func_call_with_evaluated_args, **kwargs)
-                return result
-            except Exception as e:
-                logging.warning(
-                    "Failed to execute function %s: %s. Returning unevaluated.",
-                    expr.name,
-                    e
-                )
-                return func_call_with_evaluated_args
-        
+            # Execute the function - let ValueError propagate for unknown functions
+            result = registry.execute(func_call_with_evaluated_args, **kwargs)
+            return result
+
         # No registry available, return the function call with evaluated arguments
         return func_call_with_evaluated_args
 

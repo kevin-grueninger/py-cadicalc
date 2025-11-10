@@ -189,16 +189,13 @@ class TestFunctionCallEvaluation:
 
     def test_function_call_evaluation_preserves_structure(self):
         """Test that evaluating a function call preserves its structure."""
-        func = FunctionCall(
-            name="test_func",
-            args=[Identifier("x"), Number(5, None)]
-        )
+        func = FunctionCall(name="test_func", args=[Identifier("x"), Number(5, None)])
         # Wrap in expression
         expr = Expression(a=func, op=None, b=None)
-        
+
         # Evaluate with parameters
         result = evaluate_expression(expr, x=Number(10, None))
-        
+
         # Should return a function call with evaluated arguments
         assert isinstance(result, FunctionCall)
         assert result.name == "test_func"
@@ -211,15 +208,12 @@ class TestFunctionCallEvaluation:
 
     def test_function_call_with_unresolved_identifiers(self):
         """Test function call with identifiers that can't be resolved."""
-        func = FunctionCall(
-            name="test_func",
-            args=[Identifier("x"), Identifier("y")]
-        )
+        func = FunctionCall(name="test_func", args=[Identifier("x"), Identifier("y")])
         expr = Expression(a=func, op=None, b=None)
-        
+
         # Evaluate without providing y
         result = evaluate_expression(expr, x=Number(10, None))
-        
+
         # Should still return the function call with partially resolved args
         assert isinstance(result, FunctionCall)
         # x should be resolved, y should remain as Identifier

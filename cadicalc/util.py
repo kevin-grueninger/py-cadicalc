@@ -232,9 +232,7 @@ def coerce_tri_state_bool(value: object) -> Optional[bool]:
             return True
         if candidate == 0:
             return False
-        raise ValueError(
-            f"Cannot interpret numeric value {candidate!r} as tri-state boolean."
-        )
+        raise ValueError(f"Cannot interpret numeric value {candidate!r} as tri-state boolean.")
     if isinstance(candidate, str):
         token = _normalize_bool_token(candidate)
         if token in _BOOL_TRUE_KEYWORDS:
@@ -243,9 +241,7 @@ def coerce_tri_state_bool(value: object) -> Optional[bool]:
             return False
         if token in _BOOL_NONE_KEYWORDS:
             return None
-        raise ValueError(
-            f"Cannot interpret string value {candidate!r} as tri-state boolean."
-        )
+        raise ValueError(f"Cannot interpret string value {candidate!r} as tri-state boolean.")
 
     raise ValueError(
         f"Cannot interpret value of type {type(candidate).__name__} as tri-state boolean."
@@ -277,6 +273,7 @@ class Validator(Generic[T]):
 
 class RangeValidator(Generic[B], Validator[B]):
     """Validate numeric data within an inclusive range."""
+
     def __init__(
         self,
         min_value: B | None,
@@ -315,6 +312,7 @@ def range_validated_field(
 def dataclass_field_name(obj, _field: str) -> str:  # noqa: ANN001
     """Return the name of the field in the dataclass."""
     return repr(obj.__dataclass_fields__[_field].type)
+
 
 def dataclass_field_type_generic(obj, _field: str):  # noqa: ANN001, ANN201
     """Return the type of the field in the dataclass generics."""
@@ -374,6 +372,7 @@ class TimeInterval(Enum):
                 return 1 / 4
         return 1
 
+
 # TODO: Migrate to other module, not really util
 @dataclass
 class Concentration(AsDict):
@@ -405,6 +404,7 @@ class Concentration(AsDict):
             raise ValueError(f"Invalid concentration format: {value}")
         unit, time = parts
         return Concentration(DosageUnitName(unit), TimeInterval(time))
+
 
 # TODO: Migrate to other module, not really util
 @dataclass
@@ -1196,8 +1196,6 @@ def get_system_locale() -> str:
         return get_default_locale_txt()
 
 
-
-
 class AsHtml:
     """An object that can be converted to HTML."""
 
@@ -1205,10 +1203,13 @@ class AsHtml:
         """Return the object as HTML."""
         raise NotImplementedError("as_html method not implemented")
 
+
 class Section:
     """A section in the report."""
+
     title: str
     content: str
+
 
 @dataclass
 class MarkdownSection(Section, AsHtml):
@@ -1217,12 +1218,10 @@ class MarkdownSection(Section, AsHtml):
     title: str
     content: str
 
-
     def as_html(self) -> str:
         """Convert the markdown content to HTML."""
         html_content = f"<h2>{self.title}</h2>\n{self.content}\n"
         return html_content
-
 
 
 @dataclass
@@ -1241,8 +1240,6 @@ class GraphSection(Section, AsHtml):
         return html_content
 
 
-
-
 def create_report_html(sections: list[Any], patient: Any) -> str:
-    """Create an HTML report from the given sections and patient data."""#
+    """Create an HTML report from the given sections and patient data."""  #
     pass

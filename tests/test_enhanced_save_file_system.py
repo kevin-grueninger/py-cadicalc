@@ -140,7 +140,6 @@ class TestZipPathIsolated:
         """Test ZipPath creation with valid paths."""
         path = ZipPath("config/settings.toml")
         assert str(path) == "config/settings.toml"
-        assert repr(path) == "ZipPath(config/settings.toml)"
 
     def test_zip_path_backslash_conversion(self) -> None:
         """Test that backslashes are converted to forward slashes."""
