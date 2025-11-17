@@ -1,0 +1,280 @@
+# ABC-AF Death Score Calculation Rules
+# Age, Biomarkers, Clinical History - Atrial Fibrillation Mortality Risk Score
+# Reference: https://doi.org/10.1093/eurheartj/ehx584
+# Supplement: https://academic.oup.com/eurheartj/article/39/6/477/4554831#supplementary-data
+
+# SCORE_METADATA:
+# SCORE_NAME: ABC-AF Death
+# RANGE: 0-100
+# TYPE: continuous
+# UNIT: percentage
+# PERFORMANCE: lower_better
+# DESCRIPTION: 1-year mortality risk prediction in atrial fibrillation using biomarkers
+# OUTPUT_DESCRIPTION: Model A: All-cause mortality risk; Model B: Cardiovascular mortality risk (both as percentages)
+
+# PARAMETERS USED IN THIS SCORE:
+# age: int                         # Patient age in years
+# heart_failure: bool              # Heart failure history (0 = No, 1 = Yes)
+# ln_troponin_t: float             # Natural logarithm of Troponin T (ng/L)
+# ln_nt_probnp: float              # Natural logarithm of NT-proBNP (ng/L)
+# ln_gdf_15: float                 # Natural logarithm of GDF-15 (ng/L)
+
+# Parameter validation
+age_valid: age >= 0 and age <= 120
+heart_failure_valid: heart_failure == 0 or heart_failure == 1
+
+# ============================================================================
+# MODEL A: ALL-CAUSE MORTALITY MODEL
+# ============================================================================
+
+# Age restrictions for Model A (minimum 65 years)
+age_a: max(65, age)
+
+# Ensure minimum NT-proBNP value (200 ng/L -> ln(200) ≈ 5.298)
+ln_nt_probnp_a: max(5.298, ln_nt_probnp)
+
+# Model A Weights
+# Heart Failure: 0.3416
+# Age: -0.01305
+# Spline terms for Age (knots: 66, 74, 82)
+# Spline terms for NT-proBNP (knots: 5.303, 6.708, 7.705)
+# Spline terms for GDF-15 (knots: 6.608, 7.231, 8.037)
+# Spline terms for Troponin T (knots: 1.705, 2.389, 3.211)
+
+# Age components for Model A
+age_component_a: age_a * (-0.01305)
+
+# Age spline terms (knots: 66, 74, 82)
+age_66_diff_a: age_a - 66
+age_74_diff_a: age_a - 74
+age_82_diff_a: age_a - 82
+
+# Only use positive differences for splines (max with 0)
+age_66_pos_a: max(0, age_66_diff_a)
+age_74_pos_a: max(0, age_74_diff_a)
+age_82_pos_a: max(0, age_82_diff_a)
+
+# Cubic terms
+age_66_cubic_a: age_66_pos_a * age_66_pos_a * age_66_pos_a
+age_74_cubic_a: age_74_pos_a * age_74_pos_a * age_74_pos_a
+age_82_cubic_a: age_82_pos_a * age_82_pos_a * age_82_pos_a
+
+# Weighted spline terms
+age_spline_a: (age_66_cubic_a * 0.0001723) + (age_74_cubic_a * (-0.0003446)) + (age_82_cubic_a * 0.0001723)
+
+# NT-proBNP components for Model A
+ntprobnp_component_a: ln_nt_probnp_a * 0.04248
+
+# NT-proBNP spline terms (knots: 5.303, 6.708, 7.705)
+ntprobnp_5303_diff_a: ln_nt_probnp_a - 5.303
+ntprobnp_6708_diff_a: ln_nt_probnp_a - 6.708
+ntprobnp_7705_diff_a: ln_nt_probnp_a - 7.705
+
+ntprobnp_5303_pos_a: max(0, ntprobnp_5303_diff_a)
+ntprobnp_6708_pos_a: max(0, ntprobnp_6708_diff_a)
+ntprobnp_7705_pos_a: max(0, ntprobnp_7705_diff_a)
+
+ntprobnp_5303_cubic_a: ntprobnp_5303_pos_a * ntprobnp_5303_pos_a * ntprobnp_5303_pos_a
+ntprobnp_6708_cubic_a: ntprobnp_6708_pos_a * ntprobnp_6708_pos_a * ntprobnp_6708_pos_a
+ntprobnp_7705_cubic_a: ntprobnp_7705_pos_a * ntprobnp_7705_pos_a * ntprobnp_7705_pos_a
+
+ntprobnp_spline_a: (ntprobnp_5303_cubic_a * 0.04728) + (ntprobnp_6708_cubic_a * (-0.1139)) + (ntprobnp_7705_cubic_a * 0.0666)
+
+# GDF-15 components for Model A
+gdf15_component_a: ln_gdf_15 * 0.7963
+
+# GDF-15 spline terms (knots: 6.608, 7.231, 8.037)
+gdf15_6608_diff_a: ln_gdf_15 - 6.608
+gdf15_7231_diff_a: ln_gdf_15 - 7.231
+gdf15_8037_diff_a: ln_gdf_15 - 8.037
+
+gdf15_6608_pos_a: max(0, gdf15_6608_diff_a)
+gdf15_7231_pos_a: max(0, gdf15_7231_diff_a)
+gdf15_8037_pos_a: max(0, gdf15_8037_diff_a)
+
+gdf15_6608_cubic_a: gdf15_6608_pos_a * gdf15_6608_pos_a * gdf15_6608_pos_a
+gdf15_7231_cubic_a: gdf15_7231_pos_a * gdf15_7231_pos_a * gdf15_7231_pos_a
+gdf15_8037_cubic_a: gdf15_8037_pos_a * gdf15_8037_pos_a * gdf15_8037_pos_a
+
+gdf15_spline_a: (gdf15_6608_cubic_a * (-0.1923)) + (gdf15_7231_cubic_a * 0.341) + (gdf15_8037_cubic_a * (-0.1487))
+
+# Troponin T components for Model A
+troponin_component_a: ln_troponin_t * 0.6875
+
+# Troponin T spline terms (knots: 1.705, 2.389, 3.211)
+troponin_1705_diff_a: ln_troponin_t - 1.705
+troponin_2389_diff_a: ln_troponin_t - 2.389
+troponin_3211_diff_a: ln_troponin_t - 3.211
+
+troponin_1705_pos_a: max(0, troponin_1705_diff_a)
+troponin_2389_pos_a: max(0, troponin_2389_diff_a)
+troponin_3211_pos_a: max(0, troponin_3211_diff_a)
+
+troponin_1705_cubic_a: troponin_1705_pos_a * troponin_1705_pos_a * troponin_1705_pos_a
+troponin_2389_cubic_a: troponin_2389_pos_a * troponin_2389_pos_a * troponin_2389_pos_a
+troponin_3211_cubic_a: troponin_3211_pos_a * troponin_3211_pos_a * troponin_3211_pos_a
+
+troponin_spline_a: (troponin_1705_cubic_a * (-0.07336)) + (troponin_2389_cubic_a * 0.1344) + (troponin_3211_cubic_a * (-0.06104))
+
+# Heart failure component
+heart_failure_component_a: heart_failure * 0.3416
+
+# Linear predictor for Model A
+linear_predictor_a: heart_failure_component_a + age_component_a + age_spline_a + ntprobnp_component_a + ntprobnp_spline_a + gdf15_component_a + gdf15_spline_a + troponin_component_a + troponin_spline_a
+
+# Calculate risk for Model A
+# Risk = (1 - S0^exp(LP - exponent)) * 100
+# S0 = 0.9763, exponent = 7.218
+lp_centered_a: linear_predictor_a - 7.218
+exp_lp_a: exp(lp_centered_a)
+
+# Calculate S0^exp(LP) using power function
+# S0^exp(LP) = exp(exp(LP) * ln(S0))
+# ln(0.9763) ≈ -0.024024
+ln_s0_a: -0.024024
+power_exponent_a: exp_lp_a * ln_s0_a
+survival_a: exp(power_exponent_a)
+
+# Final risk calculation
+risk_decimal_a: 1 - survival_a
+model_a_risk: max(0, risk_decimal_a * 100)
+
+# ============================================================================
+# MODEL B: CARDIOVASCULAR MORTALITY MODEL
+# ============================================================================
+
+# Age restrictions for Model B (minimum 70 years)
+age_b: max(70, age)
+
+# Ensure minimum NT-proBNP value (200 ng/L -> ln(200) ≈ 5.298)
+ln_nt_probnp_b: max(5.298, ln_nt_probnp)
+
+# Model B Weights
+# Heart Failure: 0.4635
+# Age: -0.01244
+# Spline terms for Age (knots: 71, 77, 84)
+# Spline terms for NT-proBNP (knots: 5.303, 6.708, 7.705)
+# Spline terms for GDF-15 (knots: 6.608, 7.231, 8.037)
+# Spline terms for Troponin T (knots: 1.705, 2.389, 3.211)
+
+# Age components for Model B
+age_component_b: age_b * (-0.01244)
+
+# Age spline terms (knots: 71, 77, 84)
+age_71_diff_b: age_b - 71
+age_77_diff_b: age_b - 77
+age_84_diff_b: age_b - 84
+
+age_71_pos_b: max(0, age_71_diff_b)
+age_77_pos_b: max(0, age_77_diff_b)
+age_84_pos_b: max(0, age_84_diff_b)
+
+age_71_cubic_b: age_71_pos_b * age_71_pos_b * age_71_pos_b
+age_77_cubic_b: age_77_pos_b * age_77_pos_b * age_77_pos_b
+age_84_cubic_b: age_84_pos_b * age_84_pos_b * age_84_pos_b
+
+age_spline_b: (age_71_cubic_b * 0.0003442) + (age_77_cubic_b * (-0.0006393)) + (age_84_cubic_b * 0.0002951)
+
+# NT-proBNP components for Model B
+ntprobnp_component_b: ln_nt_probnp_b * 0.05166
+
+# NT-proBNP spline terms (knots: 5.303, 6.708, 7.705)
+ntprobnp_5303_diff_b: ln_nt_probnp_b - 5.303
+ntprobnp_6708_diff_b: ln_nt_probnp_b - 6.708
+ntprobnp_7705_diff_b: ln_nt_probnp_b - 7.705
+
+ntprobnp_5303_pos_b: max(0, ntprobnp_5303_diff_b)
+ntprobnp_6708_pos_b: max(0, ntprobnp_6708_diff_b)
+ntprobnp_7705_pos_b: max(0, ntprobnp_7705_diff_b)
+
+ntprobnp_5303_cubic_b: ntprobnp_5303_pos_b * ntprobnp_5303_pos_b * ntprobnp_5303_pos_b
+ntprobnp_6708_cubic_b: ntprobnp_6708_pos_b * ntprobnp_6708_pos_b * ntprobnp_6708_pos_b
+ntprobnp_7705_cubic_b: ntprobnp_7705_pos_b * ntprobnp_7705_pos_b * ntprobnp_7705_pos_b
+
+ntprobnp_spline_b: (ntprobnp_5303_cubic_b * 0.05677) + (ntprobnp_6708_cubic_b * (-0.1367)) + (ntprobnp_7705_cubic_b * 0.07998)
+
+# GDF-15 components for Model B
+gdf15_component_b: ln_gdf_15 * 0.4796
+
+# GDF-15 spline terms (knots: 6.608, 7.231, 8.037)
+gdf15_6608_diff_b: ln_gdf_15 - 6.608
+gdf15_7231_diff_b: ln_gdf_15 - 7.231
+gdf15_8037_diff_b: ln_gdf_15 - 8.037
+
+gdf15_6608_pos_b: max(0, gdf15_6608_diff_b)
+gdf15_7231_pos_b: max(0, gdf15_7231_diff_b)
+gdf15_8037_pos_b: max(0, gdf15_8037_diff_b)
+
+gdf15_6608_cubic_b: gdf15_6608_pos_b * gdf15_6608_pos_b * gdf15_6608_pos_b
+gdf15_7231_cubic_b: gdf15_7231_pos_b * gdf15_7231_pos_b * gdf15_7231_pos_b
+gdf15_8037_cubic_b: gdf15_8037_pos_b * gdf15_8037_pos_b * gdf15_8037_pos_b
+
+gdf15_spline_b: (gdf15_6608_cubic_b * (-0.1769)) + (gdf15_7231_cubic_b * 0.3137) + (gdf15_8037_cubic_b * (-0.1368))
+
+# Troponin T components for Model B
+troponin_component_b: ln_troponin_t * 1.026
+
+# Troponin T spline terms (knots: 1.705, 2.389, 3.211)
+troponin_1705_diff_b: ln_troponin_t - 1.705
+troponin_2389_diff_b: ln_troponin_t - 2.389
+troponin_3211_diff_b: ln_troponin_t - 3.211
+
+troponin_1705_pos_b: max(0, troponin_1705_diff_b)
+troponin_2389_pos_b: max(0, troponin_2389_diff_b)
+troponin_3211_pos_b: max(0, troponin_3211_diff_b)
+
+troponin_1705_cubic_b: troponin_1705_pos_b * troponin_1705_pos_b * troponin_1705_pos_b
+troponin_2389_cubic_b: troponin_2389_pos_b * troponin_2389_pos_b * troponin_2389_pos_b
+troponin_3211_cubic_b: troponin_3211_pos_b * troponin_3211_pos_b * troponin_3211_pos_b
+
+troponin_spline_b: (troponin_1705_cubic_b * (-0.1508)) + (troponin_2389_cubic_b * 0.2763) + (troponin_3211_cubic_b * (-0.1255))
+
+# Heart failure component
+heart_failure_component_b: heart_failure * 0.4635
+
+# Linear predictor for Model B
+linear_predictor_b: heart_failure_component_b + age_component_b + age_spline_b + ntprobnp_component_b + ntprobnp_spline_b + gdf15_component_b + gdf15_spline_b + troponin_component_b + troponin_spline_b
+
+# Calculate risk for Model B
+# Risk = (1 - S0^exp(LP - exponent)) * 100
+# S0 = 0.9876, exponent = 5.952
+lp_centered_b: linear_predictor_b - 5.952
+exp_lp_b: exp(lp_centered_b)
+
+# Calculate S0^exp(LP) using power function
+# S0^exp(LP) = exp(exp(LP) * ln(S0))
+# ln(0.9876) ≈ -0.012484
+ln_s0_b: -0.012484
+power_exponent_b: exp_lp_b * ln_s0_b
+survival_b: exp(power_exponent_b)
+
+# Final risk calculation
+risk_decimal_b: 1 - survival_b
+model_b_risk: max(0, risk_decimal_b * 100)
+
+# ============================================================================
+# RISK STRATIFICATION AND CLINICAL DECISION SUPPORT
+# ============================================================================
+
+# Risk categories based on Model A (all-cause mortality)
+low_mortality_risk: model_a_risk < 5.0
+moderate_mortality_risk: model_a_risk >= 5.0 and model_a_risk < 10.0
+high_mortality_risk: model_a_risk >= 10.0
+very_high_mortality_risk: model_a_risk >= 15.0
+
+# Cardiovascular vs non-cardiovascular mortality
+cv_predominant: model_b_risk > (model_a_risk * 0.6)
+non_cv_predominant: model_b_risk < (model_a_risk * 0.4)
+
+# Clinical considerations
+elderly_high_risk: age >= 75 and model_a_risk >= 10.0
+heart_failure_high_risk: heart_failure == 1 and model_a_risk >= 8.0
+biomarker_elevated_risk: (ln_troponin_t > 2.5) or (ln_nt_probnp > 7.0) or (ln_gdf_15 > 7.5)
+
+# Model applicability
+biomarkers_available: ln_troponin_t > 0 and ln_nt_probnp > 0 and ln_gdf_15 > 0
+model_applicable: biomarkers_available == 1 and age >= 20
+
+# Validation rules
+model_a_valid: model_a_risk >= 0 and model_a_risk <= 100
+model_b_valid: model_b_risk >= 0 and model_b_risk <= 100

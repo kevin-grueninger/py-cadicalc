@@ -84,33 +84,22 @@ s0_aspirin: 0.9914
 # Select appropriate S₀ based on treatment
 baseline_survival: (doac_vka_treatment * s0_doac_vka) + (aspirin_based_treatment * s0_aspirin)
 
-# Risk calculation approximation
+# Risk calculation using proper exp() and pow() functions
 # Original: 1-year Risk = (1 - S₀(365)^exp(LP)) * 100
-# Since we can't use exp() or power functions, we'll use polynomial approximations
 
-# Polynomial approximation for exp(LP) when LP is small
-# exp(x) ≈ 1 + x + x²/2 + x³/6 for small x
-exp_lp_approx: 1 + final_lp + (final_lp * final_lp) * 0.5 + (final_lp * final_lp * final_lp) * 0.1667
+# Calculate exp(LP)
+exp_lp: exp(final_lp)
 
-# Approximation for S₀^exp(LP) ≈ S₀ * exp(LP * ln(S₀))
-# Since ln(0.9766) ≈ -0.0237 and ln(0.9914) ≈ -0.0086
-ln_s0_doac_vka: -0.0237
-ln_s0_aspirin: -0.0086
-
-# Select appropriate ln(S₀)
-ln_baseline_survival: (doac_vka_treatment * ln_s0_doac_vka) + (aspirin_based_treatment * ln_s0_aspirin)
-
-# Calculate power approximation: S₀^exp(LP) ≈ exp(exp(LP) * ln(S₀))
-power_exponent: exp_lp_approx * ln_baseline_survival
-survival_power_approx: 1 + power_exponent + (power_exponent * power_exponent) * 0.5
+# Calculate S₀^exp(LP) = pow(S₀, exp(LP))
+survival_power: pow(baseline_survival, exp_lp)
 
 # Final 1-year bleeding risk percentage
-# Risk = (1 - survival_power_approx) * 100
-bleeding_risk_decimal: 1 - survival_power_approx
+# Risk = (1 - S₀^exp(LP)) * 100
+bleeding_risk_decimal: 1 - survival_power
 bleeding_risk_percentage: bleeding_risk_decimal * 100
 
-# Ensure risk is positive (approximation might give negative values)
-final_bleeding_risk: (bleeding_risk_percentage > 0) * bleeding_risk_percentage
+# Ensure risk is non-negative
+final_bleeding_risk: max(0, bleeding_risk_percentage)
 
 # Risk stratification based on bleeding risk percentage
 low_bleeding_risk: final_bleeding_risk < 2.0
