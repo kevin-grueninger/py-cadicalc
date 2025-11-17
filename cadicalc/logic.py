@@ -256,9 +256,12 @@ def _normalise_furosemide(processed: dict) -> None:
     except (TypeError, ValueError) as exc:
         raise ValueError("Furosemide dose must be numeric when provided") from exc
 
+    # R implementation uses binary split at 40mg:
+    # furosemide1 = 1 if 0 < dose <= 40
+    # furosemide2 = 1 if dose > 40
     processed["furosemide dose 1"] = int(0 < dose_value <= 40)
-    processed["furosemide dose 2"] = int(40 < dose_value <= 80)
-    processed["furosemide dose 3"] = int(dose_value > 80)
+    processed["furosemide dose 2"] = int(dose_value > 40)
+    processed["furosemide dose 3"] = 0
 
 
 def _normalise_boolean_fields(processed: dict, keys: list[str]) -> None:
@@ -284,7 +287,7 @@ def _apply_biomarker_transforms(processed: dict) -> None:
 
 def _add_secondary_transforms(processed: dict) -> None:
     if "hf duration" in processed and processed["hf duration"] is not None:
-        processed["log hf duration"] = processed["hf duration"]
+        processed["log hf duration"] = math.log(processed["hf duration"])
 
     if "sglt2i" not in processed:
         processed["sglt2i"] = 0

@@ -21,14 +21,13 @@
 
 # Parameters used in this score:
 # age: int                         # Patient age in years
-# gender_f: int                    # Female gender (1) or male (0)
+# female: int                      # Female gender (1) or male (0)
 # nyha: int                        # NYHA class (1-4)
 # lvef: int                        # Left ventricular ejection fraction (%)
 # sodium: int                      # Serum sodium (mmol/L)
 # egfr: float                      # Estimated glomerular filtration rate (mL/min/1.73m²)
 # hemoglobin: float                # Hemoglobin (g/dL)
-# furosemide_dose_1: bool          # Furosemide dose category 1 (0-40 mg/day) (0 = No, 1 = Yes)
-# furosemide_dose_2: bool          # Furosemide dose category 2 (41-80 mg/day) (0 = No, 1 = Yes)
+# furosemide_dose_2: bool          # Furosemide dose category 2 (>40 mg/day) (0 = No, 1 = Yes)
 # statin: bool                     # Statin treatment (0 = No, 1 = Yes)
 # acei_arb: bool                   # ACE inhibitor or ARB treatment (0 = No, 1 = Yes)
 # beta_blocker: bool               # Beta-blocker treatment (0 = No, 1 = Yes)
@@ -157,49 +156,62 @@ lvef_binary: lvef >= 45
 # Full BCN Bio calculation using vector operations
 # Formula: mortality_score = 1 - surv_estimate^exp(vector_sum - sum_product)
 
-
 # Preprocessing - NYHA binary (III/IV = 1, I/II = 0)
 nyha_processed: nyha >= 3
 
 # Preprocessing - LVEF binary (>=45% = 1, <45% = 0)
 lvef_processed: lvef >= 45
 
+# Log-transformed HF duration
+# DSL supports log() function, use max() to avoid log(0)
+log_hf_duration: log(max(hf_duration, 1))
 
-# Model constants
+# ============================================================================
+# BETA COEFFICIENTS - Model 1 (Clinical Only)
+# ============================================================================
+# Source: https://onlinelibrary.wiley.com/doi/full/10.1002/ejhf.949
+# R Package: https://github.com/dieterich-lab/HiGHmedUCCScores
+
+beta_age: 0.0216806
+beta_female: 0.3217541
+beta_nyha: 0.5515222
+beta_lvef: -0.6057101
+beta_sodium: -0.0328032
+beta_egfr: -0.0094880
+beta_hemoglobin: -0.1290773
+beta_furosemide_1: 0.0
+beta_furosemide_dose_2: 0.3640228
+beta_statin: -0.2639846
+beta_acei_arb: -0.2748860
+beta_beta_blocker: -0.4458443
+beta_log_hf_duration: 0.1549270
+beta_diabetes: 0.2199726
+beta_prev_admission: 0.5367517
+beta_mra: -0.0971658
+beta_icd: -0.3214700
+beta_crt: -0.2779412
+beta_arni: -0.5395324
+
+# Model constants (Model 1)
 sum_product: -2.06210515390792
-surv_estimate_1yr: 0.94255165
+surv_estimate: 0.94255165
 
-# Log-transformed HF duration (only if > 0)
-# Note: Conditional logic (if hf_duration > 0) not supported in parser yet
-# Using 0 as fallback for now - proper implementation needs conditional functions
-log_hf_duration: 0
-
-
-surv_estimate_1_yr: 0.94255165
-surv_estimate_2_yr: 0.873441862
-surv_estimate_3_yr: 0.797519459
-
-
-beta_column: sum(model_1_applicable, model_2_applicable, model_3_applicable, model_4_applicable, model_5_applicable, model_6_applicable, model_7_applicable, model_8_applicable) - 1
-beta: column(supp_data("bcn_bio_v2_coefficients.csv"), )
-
-
-# Vector multiplication: sum of (parameter * coefficient)
-# Using our new sum() function with all parameters
+# ============================================================================
+# VECTOR SUM CALCULATION
+# ============================================================================
+# Sum of (parameter * coefficient) for all parameters
 vector_sum: sum(
     age * beta_age,
     female * beta_female,
     nyha_processed * beta_nyha,
     lvef_processed * beta_lvef,
-    furosemide_dose_1 * beta_furosemide_1,
-    furosemide_dose_2 * beta_furosemide_2,
-    furosemide_dose_3 * beta_furosemide_3,
-    statin * beta_statin,
     sodium * beta_sodium,
     egfr * beta_egfr,
     hemoglobin * beta_hemoglobin,
+    furosemide_dose_2 * beta_furosemide_dose_2,
+    statin * beta_statin,
     acei_arb * beta_acei_arb,
-    beta_blocker * beta_blocker,
+    beta_blocker * beta_beta_blocker,
     log_hf_duration * beta_log_hf_duration,
     diabetes * beta_diabetes,
     prev_admission * beta_prev_admission,
@@ -209,18 +221,20 @@ vector_sum: sum(
     arni * beta_arni
 )
 
-# Note: sglt2i omitted (coefficient * 0 anyway)
-
+# ============================================================================
+# MORTALITY CALCULATION
+# ============================================================================
 # BCN Bio mortality formula: mortality_score = 1 - surv_estimate^exp(vector_sum - sum_product)
+
 # Step 1: Calculate the exponent
 exponent_value: exp(vector_sum - sum_product)
 
 # Step 2: Calculate surv_estimate raised to exponent (using pow function)
-survival_probability: pow(surv_estimate_1yr, exponent_value)
+survival_probability: pow(surv_estimate, exponent_value)
 
 # Step 3: Calculate mortality risk (1 - survival)
-mortality_score: 1 - survival_probability
+mortality_risk: 1 - survival_probability
 
 # Step 4: Convert to percentage (0-100 scale)
-score: mortality_score * 100
+score: mortality_risk * 100
 
