@@ -14,6 +14,7 @@ class ScoreMetadata:
 
     name: str
     description: Optional[str] = None
+    output_description: Optional[str] = None
     version: Optional[str] = None
     author: Optional[str] = None
     reference: Optional[str] = None
@@ -21,11 +22,12 @@ class ScoreMetadata:
     parameters: Optional[List[str]] = None
     file_path: Optional[str] = None
 
-    def to_dict(self) -> Dict[str, Optional[str]]:
+    def to_dict(self) -> Dict[str, str | List[str] | None]:
         """Convert metadata to dictionary for JSON serialization."""
         return {
             "name": self.name,
             "description": self.description,
+            "output_description": self.output_description,
             "version": self.version,
             "author": self.author,
             "reference": self.reference,
@@ -133,7 +135,12 @@ class ScoreImporter:
             "Author:",
             "Reference:",
             "Online calculator:",
+            "Output:",
+            "Output description:",
             "PARAMETERS USED IN THIS SCORE:",
+            "SCORE_OUTPUT:",
+            "SCORE_OUTPUT_DESCRIPTION:",
+            "OUTPUT_DESCRIPTION:",
         ]
 
         for line in lines:
@@ -179,7 +186,12 @@ class ScoreImporter:
             "Author:",
             "Reference:",
             "Online calculator:",
+            "Output:",
+            "Output description:",
             "PARAMETERS USED IN THIS SCORE:",
+            "SCORE_OUTPUT:",
+            "SCORE_OUTPUT_DESCRIPTION:",
+            "OUTPUT_DESCRIPTION:",
         ]
 
         found_title = False
@@ -219,17 +231,33 @@ class ScoreImporter:
 
     def _parse_metadata_pattern(self, comment: str, metadata: Dict[str, str]) -> None:
         """Parse a single metadata pattern from comment."""
-        if comment.startswith("Score:") or comment.startswith("Name:"):
+        upper_comment = comment.upper()
+
+        if (
+            comment.startswith("Score:")
+            or comment.startswith("Name:")
+            or upper_comment.startswith("SCORE_NAME:")
+        ):
             metadata["name"] = comment.split(":", 1)[1].strip()
-        elif comment.startswith("Description:"):
+        elif comment.startswith("Description:") or upper_comment.startswith(
+            "SCORE_DESCRIPTION:"
+        ):
             metadata["description"] = comment.split(":", 1)[1].strip()
-        elif comment.startswith("Version:"):
+        elif comment.startswith("Output:") or comment.startswith(
+            "Output description:"
+        ) or upper_comment.startswith("SCORE_OUTPUT_DESCRIPTION:") or upper_comment.startswith(
+            "OUTPUT_DESCRIPTION:"
+        ) or upper_comment.startswith("SCORE_OUTPUT:"):
+            metadata["output_description"] = comment.split(":", 1)[1].strip()
+        elif comment.startswith("Version:") or upper_comment.startswith("SCORE_VERSION:"):
             metadata["version"] = comment.split(":", 1)[1].strip()
-        elif comment.startswith("Author:"):
+        elif comment.startswith("Author:") or upper_comment.startswith("SCORE_AUTHOR:"):
             metadata["author"] = comment.split(":", 1)[1].strip()
-        elif comment.startswith("Reference:"):
+        elif comment.startswith("Reference:") or upper_comment.startswith("SCORE_REFERENCE:"):
             metadata["reference"] = comment.split(":", 1)[1].strip()
-        elif comment.startswith("Online calculator:"):
+        elif comment.startswith("Online calculator:") or upper_comment.startswith(
+            "SCORE_ONLINE_CALCULATOR:"
+        ):
             metadata["online_calculator"] = comment.split(":", 1)[1].strip()
 
     def _extract_parameters_from_comments(self, content: str) -> List[str]:
@@ -292,7 +320,12 @@ class ScoreImporter:
             "Author:",
             "Reference:",
             "Online calculator:",
+            "Output:",
+            "Output description:",
             "PARAMETERS USED IN THIS SCORE:",
+            "SCORE_OUTPUT:",
+            "SCORE_OUTPUT_DESCRIPTION:",
+            "OUTPUT_DESCRIPTION:",
         ]
 
         for line in lines:
@@ -313,81 +346,108 @@ class ScoreImporter:
         return "\n".join(cleaned_lines)
 
     def _validate_score(self, score: Score, metadata: ScoreMetadata) -> None:
-        """Validate a parsed score object.
-
-        Args:
-            score: The parsed score object
-            metadata: The score metadata
-
-        Raises:
-            ScoreValidationError: If validation fails
-        """
+        """Validate a parsed score object."""
         try:
-            # Check that score has required components
-            if not score.functions:
-                raise ScoreValidationError(f"Score '{metadata.name}' has no functions")
-
-            if not score.required_parameters:
-                raise ScoreValidationError(f"Score '{metadata.name}' has no required parameters")
-
-            # Try to evaluate with dummy data to check for syntax errors
-            dummy_context = {}
-            for param_name, param_type in score.required_parameters:
-                if param_type is bool:
-                    dummy_context[param_name] = True
-                elif param_type is int:
-                    # Use realistic values for common parameters
-                    if param_name == "age":
-                        dummy_context[param_name] = 50  # Use a realistic age
-                    elif param_name == "systolic_bp":
-                        dummy_context[param_name] = 120  # Use realistic blood pressure
-                    elif param_name == "creatinine":
-                        dummy_context[param_name] = 80  # Use realistic creatinine
-                    elif param_name == "egfr":
-                        dummy_context[param_name] = 90  # Use realistic eGFR
-                    elif param_name == "sodium":
-                        dummy_context[param_name] = 140  # Use realistic sodium
-                    elif param_name == "hemoglobin":
-                        dummy_context[param_name] = 140  # Use realistic hemoglobin
-                    elif param_name in ["hdl_cholesterol", "total_cholesterol"]:
-                        dummy_context[param_name] = 100  # Use realistic cholesterol
-                    elif param_name == "hs_crp":
-                        dummy_context[param_name] = 2.0  # Use realistic hs-CRP
-                    else:
-                        dummy_context[param_name] = 1
-                elif param_type is float:
-                    # Use realistic values for common parameters
-                    if param_name == "age":
-                        dummy_context[param_name] = 50.0  # Use a realistic age
-                    elif param_name == "systolic_bp":
-                        dummy_context[param_name] = 120.0  # Use realistic blood pressure
-                    elif param_name == "creatinine":
-                        dummy_context[param_name] = 80.0  # Use realistic creatinine
-                    elif param_name == "egfr":
-                        dummy_context[param_name] = 90.0  # Use realistic eGFR
-                    elif param_name == "sodium":
-                        dummy_context[param_name] = 140.0  # Use realistic sodium
-                    elif param_name == "hemoglobin":
-                        dummy_context[param_name] = 140.0  # Use realistic hemoglobin
-                    elif param_name in ["hdl_cholesterol", "total_cholesterol"]:
-                        dummy_context[param_name] = 100.0  # Use realistic cholesterol
-                    elif param_name == "hs_crp":
-                        dummy_context[param_name] = 2.0  # Use realistic hs-CRP
-                    else:
-                        dummy_context[param_name] = 1.0
-                else:
-                    dummy_context[param_name] = 1.0
-
-            # This will raise an exception if there are syntax errors
+            self._ensure_score_structure(score, metadata)
+            dummy_context = self._build_dummy_context(score)
             try:
                 score.evaluate(dummy_context)
-                logging.debug(f"Score '{metadata.name}' validation passed")
-            except Exception as e:
-                logging.warning(f"Score '{metadata.name}' evaluation test failed: {e}")
-                # Don't fail validation for evaluation errors, just log them
+                logging.debug("Score '%s' validation passed", metadata.name)
+            except Exception as exc:
+                logging.warning("Score '%s' evaluation test failed: %s", metadata.name, exc)
+        except Exception as exc:
+            raise ScoreValidationError(
+                f"Score validation failed for '{metadata.name}': {exc}"
+            ) from exc
 
-        except Exception as e:
-            raise ScoreValidationError(f"Score validation failed for '{metadata.name}': {e}") from e
+    @staticmethod
+    def _ensure_score_structure(score: Score, metadata: ScoreMetadata) -> None:
+        if not score.functions:
+            raise ScoreValidationError(f"Score '{metadata.name}' has no functions")
+
+        if not score.required_parameters:
+            raise ScoreValidationError(f"Score '{metadata.name}' has no required parameters")
+
+        if not score.get_input_parameters():
+            logging.debug(
+                "Score '%s' exposes no unresolved input parameters; using rule identifiers instead",
+                metadata.name,
+            )
+
+    def _build_dummy_context(self, score: Score) -> Dict[str, float]:
+        input_params = score.get_input_parameters()
+        if not input_params:
+            input_params = [name for name, _ in score.required_parameters]
+
+        return {param: self._dummy_value_for_parameter(param) for param in input_params}
+
+    @staticmethod
+    def _dummy_value_for_parameter(param_name: str) -> float:
+        name = param_name.lower()
+
+        numeric_defaults = {
+            "age": 55.0,
+            "systolic_bp": 125.0,
+            "diastolic_bp": 80.0,
+            "sodium": 140.0,
+            "creatinine": 85.0,
+            "egfr": 90.0,
+            "hemoglobin": 13.5,
+            "hdl_cholesterol": 55.0,
+            "total_cholesterol": 200.0,
+            "cholesterol_total": 200.0,
+            "hs_crp": 2.0,
+            "ntprobnp": 500.0,
+            "nt_probnp": 500.0,
+            "st2": 35.0,
+            "troponin_t": 0.05,
+            "ln_troponin_t": 0.5,
+            "ln_gdf_15": 1.5,
+            "ln_nt_probnp": 1.5,
+            "ln_ntprobnp": 1.5,
+            "hf_duration": 12.0,
+            "weight": 75.0,
+            "height": 175.0,
+            "bmi": 26.0,
+            "geographic_region": 0.0,
+        }
+
+        boolean_defaults = (
+            "female",
+            "male",
+            "smoking",
+            "diabetes",
+            "diabetes_mellitus",
+            "previous_bleeding",
+            "congestive",
+            "stroke",
+            "tia",
+            "vascular",
+            "atrial",
+            "nyha",
+            "antithrombotic",
+            "doac",
+            "vitamin_k",
+            "aspirin",
+            "clopidogrel",
+            "statin",
+            "betablocker",
+            "arni",
+            "icd",
+            "crt",
+            "hospitalization",
+        )
+
+        if any(token in name for token in boolean_defaults):
+            return 1.0
+
+        if name in numeric_defaults:
+            return numeric_defaults[name]
+
+        if name.startswith("ln_"):
+            return 1.0
+
+        return 1.0
 
     def _generate_dummy_context(self, parameter_names: List[str]) -> Dict[str, object]:
         """Generate a dummy context with realistic medical values for testing.

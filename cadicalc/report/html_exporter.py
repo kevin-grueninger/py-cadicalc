@@ -85,6 +85,8 @@ def _render_section(section: Mapping[str, Any] | object, warnings: list[str], in
 
     if section_type == "image":
         body_markup = _render_image_section(section, warnings, index)
+    elif section_type == "score":
+        body_markup = _render_score_section(section, warnings, index)
     else:
         body_markup = _render_text_section(section, warnings, index)
 
@@ -152,6 +154,142 @@ def _render_image_section(section: Mapping[str, Any], warnings: list[str], index
             html_escape(file_name or "Report image"),
         )
     )
+
+
+def _render_score_section(section: Mapping[str, Any], warnings: list[str], index: int) -> str:
+    """Render a score section with customization data."""
+    content = section.get("content", {})
+    if not isinstance(content, Mapping):
+        warnings.append(f"Score section #{index} has invalid content type.")
+        return "<p class=\"empty-section\">Score data unavailable.</p>"
+    
+    score_name = html_escape(str(content.get("scoreName", "Score")))
+    custom_label = str(content.get("customLabel", "")).strip()
+    custom_description = str(content.get("customDescription", "")).strip()
+    custom_severity = str(content.get("customSeverity", "")).strip()
+    selected_output_var = str(content.get("selectedOutputVariable", "")).strip()
+    
+    # Use custom label if provided, otherwise use score name
+    display_label = html_escape(custom_label if custom_label else score_name)
+    
+    # Determine color based on custom severity or results
+    score_color = _get_score_color(custom_severity, content.get("scoreResults"))
+    
+    # Extract the main score value
+    score_value = _extract_score_value(content, selected_output_var)
+    
+    # Build the score display
+    parts = []
+    
+    # Score card with color
+    parts.append(f"""
+    <div class="score-card" style="background-color: {score_color}; color: white; padding: 20px; border-radius: 8px; margin-bottom: 15px;">
+        <h3 style="margin: 0 0 10px 0; font-size: 18px;">{display_label}</h3>
+        <div style="font-size: 32px; font-weight: bold;">{html_escape(score_value)}</div>
+        <div style="font-size: 14px; margin-top: 5px; opacity: 0.9;">{_get_risk_label(custom_severity)}</div>
+    </div>
+    """)
+    
+    # Description
+    if custom_description:
+        parts.append(f"<p><strong>Description:</strong> {html_escape(custom_description)}</p>")
+    elif content.get("scoreResults") and content["scoreResults"].get("description"):
+        default_desc = str(content["scoreResults"]["description"])
+        parts.append(f"<p><strong>Description:</strong> {html_escape(default_desc)}</p>")
+    
+    # Output description
+    if content.get("scoreResults") and content["scoreResults"].get("output_description"):
+        output_desc = str(content["scoreResults"]["output_description"])
+        parts.append(f"<p><strong>Output:</strong> {html_escape(output_desc)}</p>")
+    
+    # Show selected output variable if customized
+    if selected_output_var:
+        parts.append(f"<p><em>Displaying: {html_escape(selected_output_var)}</em></p>")
+    
+    return "\n".join(parts)
+
+
+def _get_score_color(custom_severity: str, score_results: Any) -> str:
+    """Determine the color for the score display."""
+    if custom_severity:
+        severity_colors = {
+            "neutral": "#757575",  # Gray
+            "low": "#4caf50",      # Green
+            "moderate": "#ff9800", # Orange
+            "high": "#f44336"      # Red
+        }
+        return severity_colors.get(custom_severity.lower(), "#2196f3")
+    
+    # Fallback to automatic determination from results
+    if isinstance(score_results, dict):
+        category = str(score_results.get("risk_category", "")).lower()
+        if "low" in category:
+            return "#4caf50"
+        elif "moderate" in category:
+            return "#ff9800"
+        elif "high" in category:
+            return "#f44336"
+    
+    return "#2196f3"  # Default blue
+
+
+def _get_risk_label(custom_severity: str) -> str:
+    """Get the risk label text."""
+    if not custom_severity:
+        return "Risk Assessment"
+    
+    labels = {
+        "neutral": "Neutral",
+        "low": "Low Risk",
+        "moderate": "Moderate Risk",
+        "high": "High Risk"
+    }
+    return labels.get(custom_severity.lower(), "Risk Assessment")
+
+
+def _extract_score_value(content: Mapping[str, Any], selected_var: str) -> str:
+    """Extract the score value to display."""
+    score_results = content.get("scoreResults")
+    if not isinstance(score_results, dict):
+        return "N/A"
+    
+    # Try selected output variable first
+    if selected_var:
+        # Check top-level
+        if selected_var in score_results:
+            value = score_results[selected_var]
+            return _format_score_value(value)
+        
+        # Check in results sub-object
+        if "results" in score_results and isinstance(score_results["results"], dict):
+            if selected_var in score_results["results"]:
+                value = score_results["results"][selected_var]
+                return _format_score_value(value)
+    
+    # Fallback to automatic detection
+    if "score" in score_results:
+        return _format_score_value(score_results["score"])
+    
+    if "results" in score_results and isinstance(score_results["results"], dict):
+        results = score_results["results"]
+        # Try common output variables
+        for key in ["final_risk_score", "total_score", "mortality_1yr", "final_stroke_risk"]:
+            if key in results:
+                return _format_score_value(results[key])
+    
+    return "N/A"
+
+
+def _format_score_value(value: Any) -> str:
+    """Format a score value for display."""
+    if value is None:
+        return "N/A"
+    
+    if isinstance(value, (int, float)):
+        # Format with 1 decimal place for percentages/scores
+        return f"{value:.1f}"
+    
+    return str(value)
 
 
 def _try_embed_image(source: str, warnings: list[str]) -> str | None:

@@ -41,10 +41,18 @@ Rectangle {
     }
 
     function draw_error_bars(ctx, x, y, width, height, errorLow, errorHigh, color = "red", lineWidth = 200) {
-        var errorLow = map_range(errorLow, barGraph.minValue, barGraph.maxValue, 0, width);
-        var errorHigh = map_range(errorHigh, barGraph.minValue, barGraph.maxValue, 0, width);
+        var effectiveMin = (barGraph.minValue === undefined || barGraph.minValue === null) ? 0 : barGraph.minValue;
+        var effectiveMax = (barGraph.maxValue === undefined || barGraph.maxValue === null || barGraph.maxValue === effectiveMin)
+                ? effectiveMin + 1
+                : barGraph.maxValue;
+
+        var clampedLow = (errorLow === undefined || errorLow === null) ? effectiveMin : Math.max(effectiveMin, Math.min(effectiveMax, errorLow));
+        var clampedHigh = (errorHigh === undefined || errorHigh === null) ? effectiveMax : Math.max(effectiveMin, Math.min(effectiveMax, errorHigh));
+
+        var errorLowPosition = map_range(clampedLow, effectiveMin, effectiveMax, 0, width);
+        var errorHighPosition = map_range(clampedHigh, effectiveMin, effectiveMax, 0, width);
         var radius = 5;
-        if (errorHigh - errorLow <= radius * 2)
+        if (errorHighPosition - errorLowPosition <= radius * 2)
             return ;
 
         //Draw the error bars, errorLow and errorHigh are offstes from x
@@ -52,23 +60,28 @@ Rectangle {
         ctx.strokeStyle = color;
         ctx.fillStyle = color;
         ctx.beginPath();
-        ctx.arc(x + errorLow, y + height / 2, radius, 0, Math.PI * 2, false);
+        ctx.arc(x + errorLowPosition, y + height / 2, radius, 0, Math.PI * 2, false);
         ctx.stroke();
         ctx.beginPath();
-        ctx.moveTo(x + errorLow, y + height / 2);
-        ctx.arc(x + errorHigh, y + height / 2, radius, 0, Math.PI * 2, false);
+        ctx.moveTo(x + errorLowPosition, y + height / 2);
+        ctx.arc(x + errorHighPosition, y + height / 2, radius, 0, Math.PI * 2, false);
         ctx.fill();
         ctx.stroke();
     }
 
     function draw_median(ctx, x, y, width, height, median, color = "blue") {
-        var median = map_range(median, barGraph.minValue, barGraph.maxValue, 0, width);
+        var effectiveMin = (barGraph.minValue === undefined || barGraph.minValue === null) ? 0 : barGraph.minValue;
+        var effectiveMax = (barGraph.maxValue === undefined || barGraph.maxValue === null || barGraph.maxValue === effectiveMin)
+                ? effectiveMin + 1
+                : barGraph.maxValue;
+        var clampedMedian = (median === undefined || median === null) ? effectiveMin : Math.max(effectiveMin, Math.min(effectiveMax, median));
+        var medianPosition = map_range(clampedMedian, effectiveMin, effectiveMax, 0, width);
         ctx.fillStyle = color;
         ctx.strokeStyle = color;
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.moveTo(x + median, y + height / 2 - 5);
-        ctx.arc(x + median, y + height / 2, 5, 0, Math.PI * 2, false);
+        ctx.moveTo(x + medianPosition, y + height / 2 - 5);
+        ctx.arc(x + medianPosition, y + height / 2, 5, 0, Math.PI * 2, false);
         ctx.fill();
         ctx.stroke();
     }
@@ -81,6 +94,7 @@ Rectangle {
     height: parent.height
 
     Canvas {
+        id: canvas
         width: parent.width
         height: parent.height
         onPaint: {
@@ -95,10 +109,18 @@ Rectangle {
             // blank bar first
             barGraph.draw_bar(ctx, horizontalMargin, topMargin, graphWidth, graphHeight, barGraph.background);
             // draw the value bar
-            var value_width = map_range(barGraph.value, barGraph.minValue, barGraph.maxValue, 0, graphWidth);
+            var safeValue = (barGraph.value === undefined || barGraph.value === null) ? 0 : barGraph.value;
+            var safeMin = (barGraph.minValue === undefined || barGraph.minValue === null) ? 0 : barGraph.minValue;
+            var safeMax = (barGraph.maxValue === undefined || barGraph.maxValue === null || barGraph.maxValue === safeMin)
+                ? safeMin + 1
+                : barGraph.maxValue;
+
+            safeValue = Math.max(safeMin, Math.min(safeMax, safeValue));
+
+            var value_width = map_range(safeValue, safeMin, safeMax, 0, graphWidth);
             barGraph.draw_bar(ctx, horizontalMargin, topMargin, value_width, graphHeight, barGraph.color);
             // then the tick marks
-            barGraph.draw_ticks(ctx, horizontalMargin, topMargin, graphWidth, graphHeight, 10, "black", true, barGraph.minValue, barGraph.maxValue);
+            barGraph.draw_ticks(ctx, horizontalMargin, topMargin, graphWidth, graphHeight, 10, "black", true, safeMin, safeMax);
             if (barGraph.is_error_enabled())
                 barGraph.draw_error_bars(ctx, horizontalMargin, topMargin, graphWidth, graphHeight, barGraph.errorLow, barGraph.errorHigh, "red", 2);
 
@@ -107,5 +129,17 @@ Rectangle {
 
         }
     }
+
+    onValueChanged: canvas.requestPaint()
+    onMinValueChanged: canvas.requestPaint()
+    onMaxValueChanged: canvas.requestPaint()
+    onMedianChanged: canvas.requestPaint()
+    onErrorLowChanged: canvas.requestPaint()
+    onErrorHighChanged: canvas.requestPaint()
+    onTitleChanged: canvas.requestPaint()
+    onColorChanged: canvas.requestPaint()
+    onBackgroundChanged: canvas.requestPaint()
+    onWidthChanged: canvas.requestPaint()
+    onHeightChanged: canvas.requestPaint()
 
 }

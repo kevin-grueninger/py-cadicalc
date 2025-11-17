@@ -4,7 +4,7 @@ import logging
 import math
 from dataclasses import dataclass
 from enum import Enum
-from typing import Literal, NamedTuple, Optional
+from typing import Literal, NamedTuple, Optional, cast
 
 from . import patient, resource
 from .country import Region
@@ -151,7 +151,7 @@ _bcn_bio_parameter_limits = {
     "egfr": (6.4, 109.7, 51.2),
     "hemoglobin": (8.8, 17.1, 12.9),
     "ntprobnp": (21.8017, 34800.59, 1361.5),
-    "hs-ctnt": (3, 265.45, 22.6),
+    "hs_ctnt": (3, 265.45, 22.6),
     "st2": (18.089, 157.074, 38.1),
     "hf duration": (0.5, 246.948, 27),
     "no. hospitalizations": (0, 8, 0),
@@ -188,84 +188,141 @@ def _bcn_beta() -> dict:
     return coeff_by_model_index  # type: ignore
 
 
-def _preprocess_bcn_parameters(params: dict) -> dict:
-    """Preprocess BCN Bio parameters according to V2 requirements.
+def _normalise_bcn_synonyms(processed: dict) -> None:
+    synonyms = {
+        "gender_f": "female",
+        "nyha_stage": "nyha",
+        "lv_ef": "lvef",
+        "hb": "hemoglobin",
+        "statin treatment": "statins",
+        "statin": "statins",
+        "beta blocker treatment": "betablocker",
+        "beta_blocker": "betablocker",
+        "betablock": "betablocker",
+        "acei_arb": "acei/arb",
+        "diabetes": "diabetes mellitus",
+        "hs-ctnt": "hs_ctnt",
+        "hf_duration": "hf duration",
+        "hospitalization_last_year": "hospitalization prev year",
+        "furosemide1": "furosemide dose 1",
+        "furosemide2": "furosemide dose 2",
+        "furosemide3": "furosemide dose 3",
+        "prev_admission": "hospitalization prev year",
+        "furosemide_dose_1": "furosemide dose 1",
+        "furosemide_dose_2": "furosemide dose 2",
+        "furosemide_dose_3": "furosemide dose 3",
+    }
+    for old, new in synonyms.items():
+        if old in processed:
+            value = processed.pop(old)
+            if new not in processed or processed[new] is None:
+                processed[new] = value
 
-    Applies transformations and renames keys to match CSV column names:
-    - NYHA: converts I/II -> 0, III/IV -> 1
-    - LVEF: converts to binary (>=45% -> 1, <45% -> 0)
-    - Furosemide: converts dose to 3 binary categories
-    - NT-proBNP: log transformation
-    - hs-cTnT: log transformation and squared log
-    - ST2: divide by 10 and squared
-    - HF duration: already log-transformed, rename to match CSV
-    - Diabetes: rename to match CSV
-    """
-    processed = params.copy()
 
-    # NYHA binary conversion (I/II = 0, III/IV = 1)
-    if "nyha" in processed and processed["nyha"] is not None:
-        processed["nyha"] = 1 if processed["nyha"] >= 3 else 0
+def _normalise_nyha(processed: dict) -> None:
+    nyha_value = processed.get("nyha")
+    if nyha_value is None:
+        return
+    if isinstance(nyha_value, str):
+        mapping = {"I": 1, "II": 2, "III": 3, "IV": 4}
+        nyha_value = mapping.get(nyha_value.upper(), nyha_value)
+    processed["nyha"] = 1 if int(nyha_value) >= 3 else 0
 
-    # LVEF binary conversion (>=45% = 1, <45% = 0)
-    if "lvef" in processed and processed["lvef"] is not None:
-        processed["ejection fraction"] = 1 if processed["lvef"] >= 45 else 0
 
-    # Furosemide dose categories (need to handle in preprocessing)
-    # This is handled by the CSV having separate columns for dose_1, dose_2, dose_3
+def _normalise_lvef(processed: dict) -> None:
+    if "lvef" not in processed or processed["lvef"] is None:
+        return
+    processed["ejection fraction"] = 1 if float(processed["lvef"]) >= 45 else 0
 
-    # NT-proBNP log transformation
+
+def _normalise_furosemide(processed: dict) -> None:
+    dose_keys = ["furosemide dose 1", "furosemide dose 2", "furosemide dose 3"]
+    if any(k in processed for k in dose_keys):
+        for key in dose_keys:
+            processed[key] = int(bool(processed.get(key)))
+        return
+
+    raw_dose = processed.pop("furosemide/torasemide", None)
+    if isinstance(raw_dose, bool):
+        raw_dose = 40 if raw_dose else 0
+    if raw_dose in (0, None):
+        processed["furosemide dose 1"] = 0
+        processed["furosemide dose 2"] = 0
+        processed["furosemide dose 3"] = 0
+        return
+
+    try:
+        dose_value = float(raw_dose)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("Furosemide dose must be numeric when provided") from exc
+
+    processed["furosemide dose 1"] = int(0 < dose_value <= 40)
+    processed["furosemide dose 2"] = int(40 < dose_value <= 80)
+    processed["furosemide dose 3"] = int(dose_value > 80)
+
+
+def _normalise_boolean_fields(processed: dict, keys: list[str]) -> None:
+    for key in keys:
+        if key in processed and processed[key] is not None:
+            processed[key] = int(bool(processed[key]))
+
+
+def _apply_biomarker_transforms(processed: dict) -> None:
     if "ntprobnp" in processed and processed["ntprobnp"] is not None and processed["ntprobnp"] > 0:
         processed["log ntprobnp"] = math.log(processed["ntprobnp"])
 
-    # hs-cTnT log transformation and squared
-    if "hs-ctnt" in processed and processed["hs-ctnt"] is not None and processed["hs-ctnt"] > 0:
-        log_hstnt = math.log(processed["hs-ctnt"])
+    if "hs_ctnt" in processed and processed["hs_ctnt"] is not None and processed["hs_ctnt"] > 0:
+        log_hstnt = math.log(processed["hs_ctnt"])
         processed["log hsctnt"] = log_hstnt
         processed["sqr log hsctnt"] = log_hstnt**2
 
-    # ST2 divided by 10 and squared
     if "st2" in processed and processed["st2"] is not None and processed["st2"] > 0:
         st2_div_10 = processed["st2"] / 10
         processed["st2 div 10"] = st2_div_10
         processed["sqr st2 div 10"] = st2_div_10**2
 
-    # HF duration: rename to match CSV (already log-transformed in _bcn_bio_params)
-    if "hf duration" in processed:
+
+def _add_secondary_transforms(processed: dict) -> None:
+    if "hf duration" in processed and processed["hf duration"] is not None:
         processed["log hf duration"] = processed["hf duration"]
 
-    # Diabetes: rename to match CSV
-    if "diabetes" in processed:
-        processed["diabetes mellitus"] = processed["diabetes"]
-
-    # sglt2i: add default value if missing (not in original R code, but in CSV)
     if "sglt2i" not in processed:
-        processed["sglt2i"] = 0  # Default to not on SGLT2 inhibitor
+        processed["sglt2i"] = 0
+
+
+def _preprocess_bcn_parameters(params: dict) -> dict:
+    """Preprocess BCN Bio parameters according to V2 requirements."""
+    processed = params.copy()
+    processed.pop("model", None)
+
+    _normalise_bcn_synonyms(processed)
+    _normalise_nyha(processed)
+    _normalise_lvef(processed)
+    _normalise_furosemide(processed)
+    _normalise_boolean_fields(
+        processed,
+        [
+            "female",
+            "acei/arb",
+            "betablocker",
+            "statins",
+            "diabetes mellitus",
+            "hospitalization prev year",
+            "mra",
+            "icd",
+            "crt",
+            "arni",
+            "sglt2i",
+        ],
+    )
+    _apply_biomarker_transforms(processed)
+    _add_secondary_transforms(processed)
 
     return processed
 
 
 def _rename_keys(bcn_beta: dict) -> dict:
-    """Map CSV column names to parameter names used in calculations."""
-    mapping = [
-        ("ejection fraction", "lvef"),
-        ("statins", "statin treatment"),
-        ("furosemide dose 1", "furosemide/torasemide"),
-        ("furosemide dose 2", "furosemide_dose_2"),
-        ("furosemide dose 3", "furosemide_dose_3"),
-        ("betablocker", "beta blocker treatment"),
-        ("hospitalization prev year", "no. hospitalizations"),
-        ("acei/arb", "acei_arb"),
-        # These are not renamed - they're kept as-is to match preprocessed param names
-        # ("log hf duration", "hf duration"),  # Already transformed, keep original name
-        # ("diabetes mellitus", "diabetes"),  # Keep simple name
-        # sglt2i stays as-is
-    ]
-    for old, new in mapping:
-        if old in bcn_beta and new is not None:
-            bcn_beta[new] = bcn_beta.pop(old)
-        elif old in bcn_beta:
-            bcn_beta.pop(old)
+    """Return coefficients unchanged; kept for backward compatibility."""
     return bcn_beta
 
 
@@ -276,7 +333,11 @@ def _select_bio_parameters(beta_coeffs: dict, model: Literal[1, 2, 3, 4, 5, 6, 7
     effectively filtering out parameters not used in that model.
     """
     # Filter out special keys that aren't parameters
-    return {k: v for k, v in beta_coeffs.items() if k not in ["intercept", "gamma"] and v != 0}
+    return {
+        k: v
+        for k, v in beta_coeffs.items()
+        if k not in {"sum_product", "intercept", "gamma"} and v != 0
+    }
 
 
 def _bcn_median(key: str) -> float | int:
@@ -294,6 +355,8 @@ def _bcn_clamp_range(val: float | int, key: str) -> float | int:
 
 def _bcn_bio_params(params: dict) -> Optional[dict]:
     """Check and set the required fields to calculate the parameters for the bcn bio score."""
+    params = params.copy()
+    _normalise_bcn_synonyms(params)
     # if any of the mandatory fields are missing return None
     for k in [
         "age",
@@ -330,11 +393,28 @@ def _bcn_bio_params(params: dict) -> Optional[dict]:
     if "hf duration" in params and params["hf duration"] is not None:
         params["hf duration"] = math.log(params["hf duration"])
 
+    # Ensure optional binary flags default to zero when missing
+    params.setdefault("hospitalization prev year", 0)
+
     return params
 
 
+def select_bcn_model(parameters: dict) -> Literal[1, 2, 3, 4, 5, 6, 7, 8]:
+    """Placeholder for automatic BCN Bio model selection."""
+    raise NotImplementedError("Automatic BCN Bio model selection is not implemented yet.")
+
+
+def select_bcn_beta(model: Literal[1, 2, 3, 4, 5, 6, 7, 8]) -> dict:
+    """Return the coefficient vector for the requested BCN Bio model."""
+    return _bcn_beta()[model - 1]
+
+
 def bcn_bio(
-    parameters: dict, model: Literal[1, 2, 3, 4, 5, 6, 7, 8], target_year: Literal[1, 2, 3] = 1
+    parameters: dict,
+    model: Literal[1, 2, 3, 4, 5, 6, 7, 8] | None = None,
+    target_year: Literal[1, 2, 3] = 1,
+    *,
+    model_selection: Literal["manual", "auto"] = "manual",
 ) -> Score:
     """Calculate the BCN-BIO score Version 2 (2018).
 
@@ -351,7 +431,7 @@ def bcn_bio(
             - 1-year: 0.94255165
             - 2-year: 0.873441862
             - 3-year: 0.797519459
-        sum_product = intercept from coefficients (model-specific)
+        sum_product = model-specific constant from coefficients table (alias intercept)
         vector_multiplications = sum of (parameter * coefficient) for all parameters
 
     Args:
@@ -366,37 +446,66 @@ def bcn_bio(
             - Model 7: Clinical + hs-cTnT + ST2
             - Model 8: Clinical + all biomarkers
         target_year: Target timeframe for mortality prediction (1, 2, or 3 years)
+        model_selection: Selection strategy ('manual' requires the caller to provide a model,
+            'auto' will pick a model once automatic selection is implemented)
 
     Returns:
         Score with mortality risk as percentage
     """
-    params = _bcn_bio_params(parameters)
+    working_params = parameters.copy()
+    model_from_input = working_params.pop("model", None)
+
+    params = _bcn_bio_params(working_params)
     if not params:
         raise ValueError("BCN Bio parameters validation failed")
+
+    resolved_model = model if model is not None else model_from_input
+    if resolved_model is None and model_selection == "auto":
+        resolved_model = select_bcn_model(params)
+    if resolved_model is None:
+        raise ValueError("BCN Bio model must be provided when model_selection='manual'.")
+
+    if not isinstance(resolved_model, int) or resolved_model not in range(1, 9):
+        raise ValueError("Model must be an integer between 1 and 8")
+
+    resolved_model_literal = cast(Literal[1, 2, 3, 4, 5, 6, 7, 8], resolved_model)
 
     # Preprocess parameters (NYHA conversion, LVEF binary, log transforms, etc.)
     params = _preprocess_bcn_parameters(params)
 
     # Get model-specific beta coefficients
-    beta_coeffs = _bcn_beta()[model - 1]
-    sum_product = beta_coeffs["intercept"]  # This is the intercept/sum_product from R code
+    beta_coeffs = select_bcn_beta(resolved_model_literal)
+    sum_product = beta_coeffs.get("sum_product")
+    if sum_product is None and "intercept" in beta_coeffs:
+        sum_product = beta_coeffs["intercept"]
+    if sum_product is None:
+        raise KeyError("BCN beta coefficients missing 'sum_product' entry")
 
     # Set surv_estimate based on target year (from R implementation)
     # These are time-specific, not model-specific
-    if target_year == 1:
-        surv_estimate = 0.94255165
-    elif target_year == 2:
-        surv_estimate = 0.873441862
-    elif target_year == 3:
-        surv_estimate = 0.797519459
-    else:
-        raise ValueError(f"Invalid target_year: {target_year}. Must be 1, 2, or 3.")
+    survival_lookup = {
+        1: 0.94255165,
+        2: 0.873441862,
+        3: 0.797519459,
+    }
+    try:
+        surv_estimate = survival_lookup[target_year]
+    except KeyError as exc:
+        raise ValueError(f"Invalid target_year: {target_year}. Must be 1, 2, or 3.") from exc
 
-    # Rename keys to match parameter names
     beta_coeffs = _rename_keys(beta_coeffs)
 
     # Select only the coefficients used in this model (non-zero coefficients)
-    beta_coeffs = _select_bio_parameters(beta_coeffs, model)
+    beta_coeffs = _select_bio_parameters(beta_coeffs, resolved_model_literal)
+
+    missing_parameters = [
+        key for key in beta_coeffs if key not in params or params[key] is None
+    ]
+    if missing_parameters:
+        missing_list = ", ".join(sorted(missing_parameters))
+        raise ValueError(
+            f"Missing BCN Bio parameter(s) for model {resolved_model_literal}: {missing_list}"
+        )
 
     # Calculate vector_multiplications: sum(parameter * coefficient)
     # This matches the R code's vector_product() approach
@@ -445,7 +554,6 @@ def cardiovascular_model(
         + systolic_bp**2 * 0.0001
         - cholesterol_total * 0.3671
         + cholesterol_total**2 * 0.0356
-        + creatinine * 0.0061
         + (nyha_stage == 2) * 0.3176
         + (nyha_stage == 3) * 0.2896
         + atrial_fibrillation * 0.2143

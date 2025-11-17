@@ -148,7 +148,6 @@
         "k_egfr_ml_min": "EGFR (ml/min)",
         "k_nyha_functional_class": "NYHA Functional Class",
         "k_hypertension": "Hypertension",
-        "k_diabetes_mellitus": "Diabetes Mellitus",
         "k_cold": "Cold",
         "k_sahs": "SAHS",
         "k_treatments": "Treatments",

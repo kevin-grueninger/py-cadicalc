@@ -1,6 +1,15 @@
 # SMART-REACH Score Calculation Rules
 # Estimated Life Expectancy Without Recurrent Cardiovascular Events in Patients With Vascular Disease
 # Reference: https://doi.org/10.1161/JAHA.118.009217
+#
+# SCORE_METADATA:
+# SCORE_NAME: SMART-REACH
+# RANGE: 0-10
+# TYPE: continuous
+# UNIT: risk score
+# PERFORMANCE: lower_better
+# DESCRIPTION: Combined cardiovascular and non-cardiovascular risk prediction for patients with vascular disease
+# OUTPUT_DESCRIPTION: Total risk score combining cardiovascular and non-cardiovascular mortality risk
 
 # Parameter validation rules
 age_valid: age >= 18 and age <= 100

@@ -1,6 +1,7 @@
 """Tests for the GUI ScoreManagerBridge."""
 
 from pathlib import Path
+from typing import Any, Iterator
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -20,14 +21,17 @@ class TestScoreManagerBridge:
         mock = MagicMock(spec=ScoreImporter)
         mock.get_available_scores.return_value = ["Test Score 1", "Test Score 2"]
         mock.get_score_metadata.return_value = ScoreMetadata(
-            name="Test Score", description="Test description", version="1.0"
+            name="Test Score",
+            description="Test description",
+            output_description=None,
+            version="1.0",
         )
         mock.get_score.return_value = MagicMock(spec=Score)
         mock.import_all_scores.return_value = {}
         return mock
 
     @pytest.fixture
-    def bridge(self, mock_importer: MagicMock):
+    def bridge(self, mock_importer: MagicMock) -> Iterator[Any]:
         """Create a ScoreManagerBridge instance for testing."""
         with patch("cadicalc.gui.score_manager.ScoreImporter", return_value=mock_importer):
             bridge_instance = ScoreManagerBridge()
@@ -167,6 +171,7 @@ class TestScoreManagerBridge:
         metadata = ScoreMetadata(
             name="Test Score",
             description="Test description",
+            output_description=None,
             version="1.0",
             author="Test Author",
             reference="https://example.com",
@@ -182,6 +187,7 @@ class TestScoreManagerBridge:
         expected = {
             "name": "Test Score",
             "description": "Test description",
+            "output_description": None,
             "version": "1.0",
             "author": "Test Author",
             "reference": "https://example.com",

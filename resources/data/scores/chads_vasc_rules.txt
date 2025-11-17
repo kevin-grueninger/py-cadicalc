@@ -9,6 +9,7 @@
 # UNIT: points
 # PERFORMANCE: lower_better
 # DESCRIPTION: Stroke risk assessment in atrial fibrillation
+# OUTPUT_DESCRIPTION: Total risk score from 0 to 9 points, with higher scores indicating higher stroke risk
 
 # Parameter validation rules
 age_valid: age >= 0 and age <= 120

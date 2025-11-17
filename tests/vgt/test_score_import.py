@@ -141,6 +141,7 @@ invalid_rule: age >> 100 and weight <<< 50
         assert metadata.author == "VGT Test Team"
         assert metadata.reference == "https://example.com/vgt-test"
         assert metadata.online_calculator == "https://example.com/calculator"
+        assert metadata.parameters is not None
         assert "age" in metadata.parameters
         assert "sex" in metadata.parameters
         assert "diabetes_mellitus" in metadata.parameters
@@ -290,6 +291,7 @@ invalid_rule: age >> 100 and weight <<< 50
         # Test comprehensive score parameters
         metadata = score_importer.get_score_metadata("Comprehensive VGT Test Score")
         assert metadata is not None
+        assert metadata.parameters is not None
         expected_params = ["age", "sex", "diabetes_mellitus", "hypertension", "smoking"]
         for param in expected_params:
             assert param in metadata.parameters
@@ -297,6 +299,7 @@ invalid_rule: age >> 100 and weight <<< 50
         # Test simple score parameters
         metadata = score_importer.get_score_metadata("Simple VGT Test Score")
         assert metadata is not None
+        assert metadata.parameters is not None
         assert "bmi" in metadata.parameters
 
     def test_metadata_to_dict_vgt(self, score_importer: ScoreImporter) -> None:
@@ -317,6 +320,7 @@ invalid_rule: age >> 100 and weight <<< 50
         assert metadata_dict["online_calculator"] == "https://example.com/calculator"
         assert isinstance(metadata_dict["parameters"], list)
         assert "age" in metadata_dict["parameters"]
+        assert "output_description" in metadata_dict
 
     def test_cache_behavior_vgt(self, score_importer: ScoreImporter) -> None:
         """Test caching behavior in VGT context."""

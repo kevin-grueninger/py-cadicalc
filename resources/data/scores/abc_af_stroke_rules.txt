@@ -11,6 +11,7 @@
 # UNIT: percentage
 # PERFORMANCE: lower_better
 # DESCRIPTION: 1-year stroke risk prediction in atrial fibrillation using biomarkers
+# OUTPUT_DESCRIPTION: One-year stroke risk probability expressed as a percentage
 
 # PARAMETERS USED IN THIS SCORE:
 # age: int                         # Patient age in years

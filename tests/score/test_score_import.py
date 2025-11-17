@@ -338,6 +338,7 @@ class TestScoreMetadata:
         metadata = ScoreMetadata(
             name="Test Score",
             description="Test description",
+            output_description="Test output details",
             version="1.0",
             author="Test Author",
             reference="https://example.com",
@@ -350,6 +351,7 @@ class TestScoreMetadata:
 
         assert result["name"] == "Test Score"
         assert result["description"] == "Test description"
+        assert result["output_description"] == "Test output details"
         assert result["version"] == "1.0"
         assert result["author"] == "Test Author"
         assert result["reference"] == "https://example.com"
@@ -364,6 +366,7 @@ class TestScoreMetadata:
 
         assert result["name"] == "Test Score"
         assert result["description"] is None
+        assert result["output_description"] is None
         assert result["version"] is None
 
 
@@ -390,41 +393,40 @@ class TestScoreIntegration:
 
     def test_full_workflow_with_real_score(self, tmp_path: Path) -> None:
         """Test the full workflow with a realistic score."""
-        chads_vasc_content = """# CHA₂DS₂-VASc Score Calculation Rules
-# Refining Clinical Risk Stratification for Predicting Stroke and Thromboembolism in Atrial Fibrillation
-# Reference: https://doi.org/10.1378/chest.09-1584
-
-# PARAMETERS USED IN THIS SCORE:
-# age: int                         # Patient age in years
-# sex: int                         # Sex (0 = Male, 1 = Female)
-# congestive_heart_failure: bool   # Congestive heart failure
-# arterial_hypertension: bool      # Hypertension
-# diabetes_mellitus: bool          # Diabetes mellitus
-# stroke: bool                     # Stroke/TIA/Thromboembolism history
-# vascular_disease: bool           # Vascular disease
-
-# Parameter validation rules
-age_valid: age >= 0 and age <= 120
-sex_valid: sex == 0 or sex == 1
-
-# Individual risk factor scoring rules
-chf_score: congestive_heart_failure
-hypertension_score: arterial_hypertension
-age_75_plus_score: age >= 75
-diabetes_score: diabetes_mellitus
-stroke_score: stroke * 2
-vascular_disease_score: vascular_disease
-age_65_to_74_score: age >= 65 and age < 75
-female_score: sex == 1
-
-# Total CHA₂DS₂-VASc score calculation
-total_score: chf_score + hypertension_score + age_75_plus_score + diabetes_score + stroke_score + vascular_disease_score + age_65_to_74_score + female_score
-
-# Risk stratification rules
-low_risk: total_score == 0
-intermediate_risk: total_score == 1
-high_risk: total_score >= 2
-"""
+        chads_vasc_content = (
+            "# CHA₂DS₂-VASc Score Calculation Rules\n"
+            "# Refining Clinical Risk Stratification for Predicting Stroke\n"
+            "# and Thromboembolism in Atrial Fibrillation\n"
+            "# Reference: https://doi.org/10.1378/chest.09-1584\n\n"
+            "# PARAMETERS USED IN THIS SCORE:\n"
+            "# age: int                         # Patient age in years\n"
+            "# sex: int                         # Sex (0 = Male, 1 = Female)\n"
+            "# congestive_heart_failure: bool   # Congestive heart failure\n"
+            "# arterial_hypertension: bool      # Hypertension\n"
+            "# diabetes_mellitus: bool          # Diabetes mellitus\n"
+            "# stroke: bool                     # Stroke/TIA/Thromboembolism history\n"
+            "# vascular_disease: bool           # Vascular disease\n\n"
+            "# Parameter validation rules\n"
+            "age_valid: age >= 0 and age <= 120\n"
+            "sex_valid: sex == 0 or sex == 1\n\n"
+            "# Individual risk factor scoring rules\n"
+            "chf_score: congestive_heart_failure\n"
+            "hypertension_score: arterial_hypertension\n"
+            "age_75_plus_score: age >= 75\n"
+            "diabetes_score: diabetes_mellitus\n"
+            "stroke_score: stroke * 2\n"
+            "vascular_disease_score: vascular_disease\n"
+            "age_65_to_74_score: age >= 65 and age < 75\n"
+            "female_score: sex == 1\n\n"
+            "# Total CHA₂DS₂-VASc score calculation\n"
+            "total_score: chf_score + hypertension_score + age_75_plus_score +\n"
+            "    diabetes_score + stroke_score + vascular_disease_score +\n"
+            "    age_65_to_74_score + female_score\n\n"
+            "# Risk stratification rules\n"
+            "low_risk: total_score == 0\n"
+            "intermediate_risk: total_score == 1\n"
+            "high_risk: total_score >= 2\n"
+        )
 
         score_file = tmp_path / "chads_vasc_rules.txt"
         score_file.write_text(chads_vasc_content, encoding="utf-8")
@@ -436,9 +438,12 @@ high_risk: total_score >= 2
 
         # Test metadata
         assert metadata.name == "CHA₂DS₂-VASc Score Calculation Rules"
-        assert "Refining Clinical Risk Stratification" in metadata.description
+        assert (
+            metadata.description is not None
+            and "Refining Clinical Risk Stratification" in metadata.description
+        )
         assert metadata.reference == "https://doi.org/10.1378/chest.09-1584"
-        assert len(metadata.parameters) >= 7
+        assert metadata.parameters is not None and len(metadata.parameters) >= 7
 
         # Test score functionality
         assert len(score.functions) > 0

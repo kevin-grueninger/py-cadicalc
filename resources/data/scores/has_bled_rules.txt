@@ -10,6 +10,7 @@
 # UNIT: points
 # PERFORMANCE: lower_better
 # DESCRIPTION: Bleeding risk assessment in atrial fibrillation
+# OUTPUT_DESCRIPTION: Total bleeding risk score from 0 to 8 points, with scores ≥3 indicating high bleeding risk
 
 # PARAMETERS USED IN THIS SCORE:
 # age: int                         # Patient age in years

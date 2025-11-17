@@ -9,6 +9,7 @@
 # UNIT: percentage
 # PERFORMANCE: lower_better
 # DESCRIPTION: 10-year cardiovascular risk prediction for patients with established vascular disease
+# OUTPUT_DESCRIPTION: 10-year cardiovascular event risk expressed as a percentage
 
 # Parameter validation rules
 age_valid: age >= 18 and age <= 100

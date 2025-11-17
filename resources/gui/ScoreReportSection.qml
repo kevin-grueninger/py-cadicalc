@@ -11,12 +11,112 @@ Rectangle {
     property string selectedScoreName: ""
     property var scoreResults: null
     property real responsiveScale: Math.min(1.0, Math.max(0.7, width / 400))
+    
+    // Customization properties
+    property string selectedOutputVariable: ""  // Which variable to display as main output
+    property var availableOutputVariables: []   // List of available output variables
+    property string customDescription: ""       // Custom description (empty = use default)
+    property string customLabel: ""             // Custom label (empty = use default)
+    property string customSeverity: ""          // Custom severity: "low", "moderate", "high" (empty = auto)
+    
+    // Export function to get all score data
+    function getScoreData() {
+        return {
+            scoreName: selectedScoreName || "",
+            scoreResults: scoreResults || null,
+            selectedOutputVariable: selectedOutputVariable || "",
+            customLabel: customLabel || "",
+            customDescription: customDescription || "",
+            customSeverity: customSeverity || "",
+            availableOutputVariables: availableOutputVariables || []
+        };
+    }
+    
+    // Callback for saving content (set by parent Report.qml)
+    property var onContentChanged: null
+    
+    // Helper to trigger save
+    function triggerContentSave() {
+        if (onContentChanged) {
+            onContentChanged(getScoreData());
+        }
+    }
 
     function loadScoreForReport(scoreName) {
         selectedScoreName = scoreName;
+        // Reset customization when loading new score
+        selectedOutputVariable = "";
+        customDescription = "";
+        customLabel = "";
+        customSeverity = "";
+        availableOutputVariables = [];
         if (patientDataModel.is_loaded)
             calculateScoreFromPatient();
 
+    }
+    
+    function updateAvailableOutputVariables() {
+        // Extract all numeric variables from results
+        var variables = [];
+        
+        if (scoreResults) {
+            // Check top-level fields
+            if (scoreResults.score !== undefined) variables.push("score");
+            if (scoreResults.total_score !== undefined) variables.push("total_score");
+            if (scoreResults.value !== undefined) variables.push("value");
+            
+            // Check results sub-object
+            if (scoreResults.results !== undefined) {
+                var results = scoreResults.results;
+                for (var key in results) {
+                    var value = results[key];
+                    // Only include numeric values
+                    if (typeof value === 'number' && !isNaN(value)) {
+                        variables.push(key);
+                    }
+                }
+            }
+        }
+        
+        availableOutputVariables = variables;
+        
+        // Auto-select default output variable if not set
+        if (selectedOutputVariable === "" && variables.length > 0) {
+            selectedOutputVariable = getDefaultOutputVariable();
+        }
+    }
+    
+    function getDefaultOutputVariable() {
+        // Returns the default output variable based on score type
+        if (scoreResults && scoreResults.results !== undefined) {
+            var results = scoreResults.results;
+            
+            // BCN Bio-HF: Check for mortality values based on target_year
+            if (scoreResults.target_year !== undefined) {
+                var targetYearKey = "mortality_" + scoreResults.target_year + "yr";
+                if (results[targetYearKey] !== undefined) return targetYearKey;
+                // Fallback to 1-year if target year not available
+                if (results.mortality_1yr !== undefined) return "mortality_1yr";
+            }
+            
+            // Other scores
+            if (results.final_risk_score !== undefined) return "final_risk_score";
+            if (results.final_stroke_risk !== undefined) return "final_stroke_risk";
+            if (results.final_bleeding_risk !== undefined) return "final_bleeding_risk";
+            if (results.total_score !== undefined) return "total_score";
+            if (results.total_risk_score !== undefined) return "total_risk_score";
+            if (results.total_has_bled_score !== undefined) return "total_has_bled_score";
+            if (results.score !== undefined) return "score";
+        }
+        
+        // Check top-level (backward compatibility for BCN Bio)
+        if (scoreResults) {
+            if (scoreResults.score !== undefined) return "score";
+            if (scoreResults.total_score !== undefined) return "total_score";
+            if (scoreResults.value !== undefined) return "value";
+        }
+        
+        return availableOutputVariables.length > 0 ? availableOutputVariables[0] : "";
     }
 
     function getScoreDisplayColor() {
@@ -26,7 +126,9 @@ Rectangle {
         
         // Use risk category to determine color
         var riskCategory = getRiskCategory().toLowerCase();
-        if (riskCategory.includes("low")) {
+        if (riskCategory.includes("neutral")) {
+            return "#757575"; // Gray for neutral
+        } else if (riskCategory.includes("low")) {
             return "#4caf50"; // Green
         } else if (riskCategory.includes("moderate")) {
             return "#ff9800"; // Orange
@@ -43,7 +145,20 @@ Rectangle {
             return translate.tr("k_na");
         }
         
-        // Try to extract main score value from results
+        // If user selected a specific output variable, use it
+        if (selectedOutputVariable !== "") {
+            // Check top-level first
+            if (scoreResults[selectedOutputVariable] !== undefined) {
+                return scoreResults[selectedOutputVariable].toString();
+            }
+            // Check in results sub-object
+            if (scoreResults.results && scoreResults.results[selectedOutputVariable] !== undefined) {
+                return scoreResults.results[selectedOutputVariable].toString();
+            }
+        }
+        
+        // Otherwise use default logic
+        // Try to extract main score value from top-level (BCN Bio-HF style)
         if (scoreResults.score !== undefined) {
             return scoreResults.score.toString();
         } else if (scoreResults.total_score !== undefined) {
@@ -52,12 +167,50 @@ Rectangle {
             return scoreResults.value.toString();
         }
         
+        // Try to extract from results sub-object (regular scores)
+        if (scoreResults.results !== undefined) {
+            var results = scoreResults.results;
+            
+            // Check for specific output variables by score type
+            if (results.final_risk_score !== undefined) {
+                // SMART score
+                return results.final_risk_score.toString();
+            } else if (results.final_stroke_risk !== undefined) {
+                // ABC-AF Stroke
+                return results.final_stroke_risk.toString();
+            } else if (results.final_bleeding_risk !== undefined) {
+                // ABC-AF Bleeding
+                return results.final_bleeding_risk.toString();
+            } else if (results.total_score !== undefined) {
+                // CHA₂DS₂-VASc
+                return results.total_score.toString();
+            } else if (results.total_risk_score !== undefined) {
+                // SMART-REACH
+                return results.total_risk_score.toString();
+            } else if (results.total_has_bled_score !== undefined) {
+                // HAS-BLED
+                return results.total_has_bled_score.toString();
+            } else if (results.score !== undefined) {
+                return results.score.toString();
+            } else if (results.value !== undefined) {
+                return results.value.toString();
+            }
+        }
+        
         return translate.tr("k_na");
     }
 
     function getRiskCategory() {
         if (!scoreResults || scoreResults.error) {
             return translate.tr("k_unknown");
+        }
+        
+        // Use custom severity if set
+        if (customSeverity !== "") {
+            if (customSeverity === "neutral") return "Neutral";
+            if (customSeverity === "low") return "Low Risk";
+            if (customSeverity === "moderate") return "Moderate Risk";
+            if (customSeverity === "high") return "High Risk";
         }
         
         // Try to extract risk category from results
@@ -87,20 +240,39 @@ Rectangle {
             return "No description available.";
         }
         
-        if (scoreResults.description !== undefined) {
-            return scoreResults.description;
+        // Use custom description if set
+        if (customDescription !== "") {
+            return customDescription;
         }
-        
-        // Provide default descriptions based on score name
-        if (selectedScoreName.toLowerCase().includes("chads")) {
-            return "CHA₂DS₂-VASc score predicts stroke risk in atrial fibrillation patients.";
-        } else if (selectedScoreName.toLowerCase().includes("bled")) {
-            return "HAS-BLED score estimates bleeding risk in anticoagulated patients.";
-        } else if (selectedScoreName.toLowerCase().includes("smart")) {
-            return "SMART score predicts cardiovascular risk in secondary prevention.";
+
+        var descriptionText = null;
+        if (scoreResults.description !== undefined && scoreResults.description !== null && scoreResults.description !== "") {
+            descriptionText = scoreResults.description;
+        } else {
+            // Provide default descriptions based on score name
+            var name = selectedScoreName ? selectedScoreName.toLowerCase() : "";
+            if (name.indexOf("chads") !== -1) {
+                descriptionText = "CHA₂DS₂-VASc score predicts stroke risk in atrial fibrillation patients.";
+            } else if (name.indexOf("bled") !== -1) {
+                descriptionText = "HAS-BLED score estimates bleeding risk in anticoagulated patients.";
+            } else if (name.indexOf("smart") !== -1) {
+                descriptionText = "SMART score predicts cardiovascular risk in secondary prevention.";
+            } else if (name.indexOf("bcn") !== -1) {
+                descriptionText = "BCN Bio-HF score estimates heart failure mortality based on clinical and biomarker data.";
+            } else {
+                descriptionText = "Medical risk assessment score.";
+            }
         }
-        
-        return "Medical risk assessment score.";
+
+        var parts = [];
+        if (descriptionText)
+            parts.push(descriptionText);
+
+        var outputDetail = scoreResults.output_description;
+        if (outputDetail !== undefined && outputDetail !== null && outputDetail !== "")
+            parts.push("Output: " + outputDetail);
+
+        return parts.join("\n\n");
     }
 
     function formatDetailedResults() {
@@ -116,7 +288,7 @@ Rectangle {
         
         // Format main results
         for (var key in scoreResults) {
-            if (key !== "error" && key !== "description" && key !== "interpretation" && key !== "recommendations") {
+            if (key !== "error" && key !== "description" && key !== "interpretation" && key !== "recommendations" && key !== "output_description") {
                 var value = scoreResults[key];
                 if (value !== undefined && value !== null) {
                     formatted += key.replace(/_/g, " ").toUpperCase() + ": " + value + "\n";
@@ -250,6 +422,12 @@ Rectangle {
             
             scoreResults = JSON.parse(resultJson);
             
+            // Update available output variables after calculation
+            updateAvailableOutputVariables();
+            
+            // Save content after calculation
+            triggerContentSave();
+
             // Log successful calculation
             if (scoreResults.error) {
                 console.error("Score calculation error:", scoreResults.error);
@@ -267,72 +445,33 @@ Rectangle {
     }
 
     function extractScoreParameters(patient) {
-        var parameters = {
-        };
-        // Extract common parameters from patient data
-        if (patient.age !== undefined)
+        var parameters = {};
+        if (typeof patientDataModel.get_score_parameters === "function") {
+            var derived = patientDataModel.get_score_parameters(selectedScoreName);
+            if (derived)
+                parameters = derived;
+        }
+
+        // Ensure common demographics are present
+        if (parameters.age === undefined && patient.age !== undefined)
             parameters.age = parseFloat(patient.age) || 0;
 
-        if (patient.sex !== undefined) {
-            // Convert sex to numeric: "male"/"m" = 1, "female"/"f" = 0
+        if (parameters.sex === undefined && patient.sex !== undefined) {
             var sexValue = patient.sex.toString().toLowerCase();
-            if (sexValue === "male" || sexValue === "m" || sexValue === "1") {
+            if (sexValue === "male" || sexValue === "m" || sexValue === "1")
                 parameters.sex = 1;
-            } else if (sexValue === "female" || sexValue === "f" || sexValue === "0") {
+            else if (sexValue === "female" || sexValue === "f" || sexValue === "0")
                 parameters.sex = 0;
-            } else {
+            else
                 parameters.sex = parseInt(patient.sex) || 0;
-            }
         }
 
-        if (patient.weight !== undefined)
+        if (parameters.weight === undefined && patient.weight !== undefined)
             parameters.weight = parseFloat(patient.weight) || 0;
 
-        if (patient.height !== undefined)
+        if (parameters.height === undefined && patient.height !== undefined)
             parameters.height = parseFloat(patient.height) || 0;
 
-        // Extract specific parameters based on score type
-        if (selectedScoreName.toLowerCase().includes("chads")) {
-            // CHA2DS2-VASc parameters - convert to numeric (0/1)
-            if (patient.congestive_heart_failure !== undefined)
-                parameters.congestive_heart_failure = parseInt(patient.congestive_heart_failure) || 0;
-
-            if (patient.arterial_hypertension !== undefined)
-                parameters.arterial_hypertension = parseInt(patient.arterial_hypertension) || 0;
-
-            if (patient.diabetes_mellitus !== undefined)
-                parameters.diabetes_mellitus = parseInt(patient.diabetes_mellitus) || 0;
-
-            if (patient.stroke !== undefined)
-                parameters.stroke = parseInt(patient.stroke) || 0;
-
-            if (patient.vascular_disease !== undefined)
-                parameters.vascular_disease = parseInt(patient.vascular_disease) || 0;
-
-        } else if (selectedScoreName.toLowerCase().includes("bled")) {
-            // HAS-BLED parameters - convert to numeric (0/1)
-            if (patient.arterial_hypertension !== undefined)
-                parameters.arterial_hypertension = parseInt(patient.arterial_hypertension) || 0;
-
-            if (patient.chronic_kidney_insufficiency !== undefined)
-                parameters.chronic_kidney_insufficiency = parseInt(patient.chronic_kidney_insufficiency) || 0;
-
-            if (patient.chronic_liver_disease !== undefined)
-                parameters.chronic_liver_disease = parseInt(patient.chronic_liver_disease) || 0;
-
-            if (patient.previous_bleeding !== undefined)
-                parameters.previous_bleeding = parseInt(patient.previous_bleeding) || 0;
-
-            if (patient.labile_inr !== undefined)
-                parameters.labile_inr = parseInt(patient.labile_inr) || 0;
-
-            if (patient.antiplatelet_therapy !== undefined)
-                parameters.antiplatelet_therapy = parseInt(patient.antiplatelet_therapy) || 0;
-
-            if (patient.alcohol_consumption !== undefined)
-                parameters.alcohol_consumption = parseInt(patient.alcohol_consumption) || 0;
-
-        }
         return validateAndCleanParameters(parameters);
     }
     
@@ -560,6 +699,8 @@ Rectangle {
                     else
                         description = "Clinical risk assessment score for medical decision-making.";
                 }
+                if (metadataObj.output_description)
+                    description += "\n\nOutput: " + metadataObj.output_description;
                 if (metadataObj.reference)
                     description += "\n\nReference: " + metadataObj.reference;
 
@@ -622,6 +763,8 @@ Rectangle {
                 var info = "Score: " + selectedScoreName + "\n";
                 if (metadataObj.description)
                     info += "Description: " + metadataObj.description + "\n";
+                if (metadataObj.output_description)
+                    info += "Output: " + metadataObj.output_description + "\n";
 
                 if (metadataObj.reference)
                     info += "Reference: " + metadataObj.reference + "\n";
@@ -822,6 +965,227 @@ Rectangle {
 
         }
 
+        // Customization panel (collapsible)
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.preferredHeight: customizationPanel.visible ? customizationPanel.implicitHeight + 20 : 30
+            color: Style.panel.backgroundColor
+            border.color: Style.panel.borderColor
+            border.width: 1
+            radius: 5
+            visible: scoreResults && !scoreResults.error && availableOutputVariables.length > 0
+            
+            Behavior on Layout.preferredHeight {
+                NumberAnimation { duration: 200 }
+            }
+            
+            ColumnLayout {
+                anchors.fill: parent
+                anchors.margins: 10
+                spacing: 10
+                
+                // Header with expand/collapse button
+                RowLayout {
+                    Layout.fillWidth: true
+                    
+                    TText {
+                        text: "Customize Report"
+                        font.bold: true
+                        font.pixelSize: 12
+                    }
+                    
+                    Item { Layout.fillWidth: true }
+                    
+                    Button {
+                        text: customizationPanel.visible ? "▲ Hide" : "▼ Show"
+                        font.pixelSize: 10
+                        Layout.preferredWidth: 60
+                        Layout.preferredHeight: 20
+                        onClicked: customizationPanel.visible = !customizationPanel.visible
+                    }
+                }
+                
+                // Customization controls
+                ColumnLayout {
+                    id: customizationPanel
+                    Layout.fillWidth: true
+                    spacing: 10
+                    visible: false
+                    
+                    // Output variable selector
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 10
+                        
+                        TText {
+                            text: "Output Variable:"
+                            Layout.preferredWidth: 120
+                            font.pixelSize: 11
+                        }
+                        
+                        ComboBox {
+                            id: outputVariableSelector
+                            Layout.fillWidth: true
+                            model: availableOutputVariables
+                            currentIndex: {
+                                var idx = availableOutputVariables.indexOf(selectedOutputVariable);
+                                return idx >= 0 ? idx : 0;
+                            }
+                            onCurrentTextChanged: {
+                                if (currentText !== "") {
+                                    selectedOutputVariable = currentText;
+                                    triggerContentSave();
+                                }
+                            }
+                            font.pixelSize: 10
+                        }
+                        
+                        Button {
+                            text: "Reset"
+                            font.pixelSize: 10
+                            Layout.preferredWidth: 50
+                            onClicked: {
+                                selectedOutputVariable = getDefaultOutputVariable();
+                                outputVariableSelector.currentIndex = availableOutputVariables.indexOf(selectedOutputVariable);
+                            }
+                        }
+                    }
+                    
+                    // Custom label
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 10
+                        
+                        TText {
+                            text: "Custom Label:"
+                            Layout.preferredWidth: 120
+                            font.pixelSize: 11
+                        }
+                        
+                        TextField {
+                            id: customLabelField
+                            Layout.fillWidth: true
+                            placeholderText: selectedScoreName
+                            text: customLabel
+                            onTextChanged: {
+                                customLabel = text;
+                                triggerContentSave();
+                            }
+                            font.pixelSize: 10
+                        }
+                        
+                        Button {
+                            text: "Reset"
+                            font.pixelSize: 10
+                            Layout.preferredWidth: 50
+                            onClicked: {
+                                customLabel = "";
+                                customLabelField.text = "";
+                            }
+                        }
+                    }
+                    
+                    // Custom severity
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 10
+                        
+                        TText {
+                            text: "Risk Level:"
+                            Layout.preferredWidth: 120
+                            font.pixelSize: 11
+                        }
+                        
+                        ComboBox {
+                            id: severitySelector
+                            Layout.fillWidth: true
+                            model: ["Auto (default)", "Neutral", "Low Risk", "Moderate Risk", "High Risk"]
+                            currentIndex: {
+                                if (customSeverity === "") return 0;
+                                if (customSeverity === "neutral") return 1;
+                                if (customSeverity === "low") return 2;
+                                if (customSeverity === "moderate") return 3;
+                                if (customSeverity === "high") return 4;
+                                return 0;
+                            }
+                            onCurrentIndexChanged: {
+                                if (currentIndex === 0) customSeverity = "";
+                                else if (currentIndex === 1) customSeverity = "neutral";
+                                else if (currentIndex === 2) customSeverity = "low";
+                                else if (currentIndex === 3) customSeverity = "moderate";
+                                else if (currentIndex === 4) customSeverity = "high";
+                                triggerContentSave();
+                            }
+                            font.pixelSize: 10
+                        }
+                    }
+                    
+                    // Custom description
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 10
+                        
+                        TText {
+                            text: "Description:"
+                            Layout.preferredWidth: 120
+                            Layout.alignment: Qt.AlignTop
+                            font.pixelSize: 11
+                        }
+                        
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 5
+                            
+                            ScrollView {
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 60
+                                
+                                TextArea {
+                                    id: customDescField
+                                    placeholderText: getScoreDescription()
+                                    text: customDescription
+                                    onTextChanged: {
+                                        customDescription = text;
+                                        triggerContentSave();
+                                    }
+                                    wrapMode: TextEdit.WordWrap
+                                    font.pixelSize: 10
+                                }
+                            }
+                            
+                            Button {
+                                text: "Reset to Default"
+                                font.pixelSize: 10
+                                Layout.preferredWidth: 120
+                                onClicked: {
+                                    customDescription = "";
+                                    customDescField.text = "";
+                                }
+                            }
+                        }
+                    }
+                    
+                    // Reset all button
+                    Button {
+                        text: "Reset All Customizations"
+                        font.pixelSize: 10
+                        Layout.alignment: Qt.AlignHCenter
+                        Layout.preferredWidth: 180
+                        onClicked: {
+                            selectedOutputVariable = getDefaultOutputVariable();
+                            customLabel = "";
+                            customDescription = "";
+                            customSeverity = "";
+                            customLabelField.text = "";
+                            customDescField.text = "";
+                            outputVariableSelector.currentIndex = availableOutputVariables.indexOf(selectedOutputVariable);
+                            severitySelector.currentIndex = 0;
+                        }
+                    }
+                }
+            }
+        }
+
         // Enhanced responsive main score display
         Rectangle {
             Layout.fillWidth: true
@@ -838,7 +1202,7 @@ Rectangle {
                 spacing: Math.max(3, 5 * scoreReportSection.responsiveScale)
 
                 TText {
-                    text: selectedScoreName
+                    text: customLabel !== "" ? customLabel : selectedScoreName
                     font.bold: true
                     font.pixelSize: Math.max(14, 18 * scoreReportSection.responsiveScale)
                     color: "white"

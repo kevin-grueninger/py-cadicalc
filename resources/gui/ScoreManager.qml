@@ -13,6 +13,7 @@ Rectangle {
     property string selectedScoreMetadata: ""
     property var selectedScoreParameters: []
     property var selectedScoreDefaults: ({})
+    property var patientScoreParameters: ({})
     
     signal scoreSelected(string scoreName)
     signal scoreCalculated(string scoreName, var results)
@@ -131,6 +132,7 @@ Rectangle {
             console.log("Refreshing parameter defaults for:", selectedScore.name)
             // Call the Python method to refresh defaults
             scoreManagerBridge.refreshParameterDefaults(selectedScore.name)
+            updatePatientParameters(selectedScore.name)
             // Also immediately update the UI fields
             refreshParameterFieldValues()
         }
@@ -143,10 +145,12 @@ Rectangle {
                 var item = parameterRepeater.itemAt(i)
                 if (item) {
                     var input = item.children[1] // TextField
+                    var patientValue = patientScoreParameters ? patientScoreParameters[input.parameterName] : undefined
                     var defaultValue = selectedScoreDefaults[input.parameterName]
-                    if (defaultValue !== undefined) {
-                        input.text = defaultValue.toString()
-                        console.log("Set parameter", input.parameterName, "to default value:", defaultValue)
+                    var chosenValue = patientValue !== undefined ? patientValue : defaultValue
+                    if (chosenValue !== undefined && chosenValue !== null) {
+                        input.text = chosenValue.toString()
+                        console.log("Set parameter", input.parameterName, "to value:", chosenValue)
                     }
                 }
             }
@@ -402,13 +406,17 @@ Rectangle {
                                         text: "Calculate Score"
                                         onClicked: {
                                             var parameters = {}
+                                            var patientParams = patientScoreParameters || {}
                                             for (var i = 0; i < parameterRepeater.count; i++) {
                                                 var item = parameterRepeater.itemAt(i)
                                                 if (item) {
                                                     var input = item.children[1] // TextField
                                                     var value = parseFloat(input.text)
-                                                    if (!isNaN(value)) {
-                                                        parameters[input.parameterName] = value
+                                                    if (isNaN(value)) {
+                                                        value = patientParams[input.parameterName]
+                                                    }
+                                                    if (value !== undefined && value !== null && !isNaN(parseFloat(value))) {
+                                                        parameters[input.parameterName] = Number(value)
                                                     }
                                                 }
                                             }
@@ -533,9 +541,18 @@ Rectangle {
     function loadScoreDetails(scoreName) {
         // Clear previous results
         scoreResults = null
+        updatePatientParameters(scoreName)
         
         // Use async loading to prevent UI freezing
         scoreManagerBridge.loadScoreDetailsAsync(scoreName)
+    }
+
+    function updatePatientParameters(scoreName) {
+        if (typeof patientDataModel !== "undefined" && patientDataModel.is_loaded) {
+            patientScoreParameters = patientDataModel.get_score_parameters(scoreName)
+        } else {
+            patientScoreParameters = ({})
+        }
     }
     
     // Error dialog
@@ -554,5 +571,23 @@ Rectangle {
         }
         
         standardButtons: Dialog.Ok
+    }
+
+    Connections {
+        target: typeof patientDataModel !== "undefined" ? patientDataModel : null
+
+        onDataChanged: {
+            if (selectedScore) {
+                updatePatientParameters(selectedScore.name)
+                refreshParameterFieldValues()
+            }
+        }
+
+        onPatientLoaded: {
+            if (selectedScore) {
+                updatePatientParameters(selectedScore.name)
+                refreshParameterFieldValues()
+            }
+        }
     }
 }

@@ -721,6 +721,7 @@ class MockScoreManagerBridge(QObject):
         metadata = {
             "name": score_name,
             "description": f"Mock description for {score_name}",
+            "output_description": f"Mock output meaning for {score_name}",
             "version": "1.0",
             "author": "Test Author",
             "reference": "Test Reference",

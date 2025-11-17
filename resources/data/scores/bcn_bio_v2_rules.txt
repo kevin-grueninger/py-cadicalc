@@ -1,0 +1,226 @@
+# BCN-BIO Score Calculation Rules - Version 2 (2018)
+# Barcelona Bio-Heart Failure Risk Calculator
+# Reference V2: https://doi.org/10.1002/ejhf.949
+# Reference V1: https://doi.org/10.1371/journal.pone.0085466
+# Implementation based on: https://github.com/dieterich-lab/HiGHmedUCCScores/blob/master/R/ucc_bcn_biohf_score_v2.R
+
+# SCORE_METADATA:
+# SCORE_NAME: BCN Bio-HF
+# RANGE: 0-100
+# TYPE: continuous
+# UNIT: percent
+# PERFORMANCE: lower_better
+# DESCRIPTION: Heart failure mortality risk prediction (Barcelona Bio-Heart Failure Calculator V2)
+# OUTPUT_DESCRIPTION: One-year mortality probability expressed as a percentage
+# 
+# NOTE: This rules file contains validation and classification rules only.
+# The actual BCN Bio score calculation requires complex beta coefficients from CSV
+# and is implemented in cadicalc.logic.bcn_bio() Python function.
+# For accurate BCN Bio calculations, use the Python API directly.
+
+
+# Parameters used in this score:
+# age: int                         # Patient age in years
+# gender_f: int                    # Female gender (1) or male (0)
+# nyha: int                        # NYHA class (1-4)
+# lvef: int                        # Left ventricular ejection fraction (%)
+# sodium: int                      # Serum sodium (mmol/L)
+# egfr: float                      # Estimated glomerular filtration rate (mL/min/1.73m²)
+# hemoglobin: float                # Hemoglobin (g/dL)
+# furosemide_dose_1: bool          # Furosemide dose category 1 (0-40 mg/day) (0 = No, 1 = Yes)
+# furosemide_dose_2: bool          # Furosemide dose category 2 (41-80 mg/day) (0 = No, 1 = Yes)
+# statin: bool                     # Statin treatment (0 = No, 1 = Yes)
+# acei_arb: bool                   # ACE inhibitor or ARB treatment (0 = No, 1 = Yes)
+# beta_blocker: bool               # Beta-blocker treatment (0 = No, 1 = Yes)
+# ntprobnp: float                  # NT-proBNP biomarker (pg/mL) (use 0 if not available)
+# hs_ctnt: float                   # High-sensitivity cardiac Troponin T (ng/L) (use 0 if not available)
+# st2: float                       # ST2 biomarker (ng/mL) (use 0 if not available)
+# hf_duration: int                 # Heart failure duration (months)
+# diabetes: bool                   # Diabetes diagnosis (0 = No, 1 = Yes)
+# prev_admission: bool             # Previous heart failure hospitalization in last year (0 = No, 1 = Yes)
+# mra: bool                        # Mineralocorticoid receptor antagonist treatment (0 = No, 1 = Yes)
+# icd: bool                        # Implantable cardioverter defibrillator (0 = No, 1 = Yes)
+# crt: bool                        # Cardiac resynchronization therapy (0 = No, 1 = Yes)
+# arni: bool                       # ARNI treatment (0 = No, 1 = Yes)
+
+
+# ============================================================================
+# MORTALITY SCORE CALCULATION (Version 2)
+# ============================================================================
+# Formula: mortality_score = 1 - surv_estimate^exp(vector_multiplications - sum_product)
+#
+# Where:
+#   - surv_estimate depends on target year (1-year: 0.94255165, 2-year: 0.873441862, 3-year: 0.797519459)
+#   - sum_product is model-specific (from d_coefficientsV2 table)
+#   - vector_multiplications = sum of (parameter * coefficient) for all parameters
+#
+# Parameters need preprocessing:
+#   - NYHA: I/II → 0, III/IV → 1
+#   - LVEF: ≥45% → 1, <45% → 0  
+#   - NT-proBNP, hs-cTnT: use log() transformation
+#   - ST2: divide by 10, use both st2/10 and (st2/10)²
+#   - HF duration: use log() transformation
+#   - Missing values: impute with median or clamp to 1st/99th percentile
+
+# ============================================================================
+# MODEL SELECTION RULES
+# ============================================================================
+# Model 1: Clinical only (baseline - all V2 parameters except biomarkers)
+model_1_applicable: true
+
+# Model 2: Clinical + NT-proBNP
+model_2_applicable: ntprobnp > 0
+
+# Model 3: Clinical + hs-cTnT  
+model_3_applicable: hs_ctnt > 0
+
+# Model 4: Clinical + ST2
+model_4_applicable: st2 > 0
+
+# Model 5: Clinical + NT-proBNP + ST2
+model_5_applicable: ntprobnp > 0 and st2 > 0
+
+# Model 6: Clinical + NT-proBNP + hs-cTnT
+model_6_applicable: ntprobnp > 0 and hs_ctnt > 0
+
+# Model 7: Clinical + hs-cTnT + ST2
+model_7_applicable: hs_ctnt > 0 and st2 > 0
+
+# Model 8: Clinical + all biomarkers (NT-proBNP + hs-cTnT + ST2)
+model_8_applicable: ntprobnp > 0 and hs_ctnt > 0 and st2 > 0
+
+# ============================================================================
+# PARAMETER VALIDATION (V2 includes additional V2-specific parameters)
+# ============================================================================
+
+# Core clinical parameters
+age_valid: age >= 35 and age <= 88
+lvef_valid: lvef >= 10 and lvef <= 71
+sodium_valid: sodium >= 130 and sodium <= 147
+egfr_valid: egfr >= 6.4 and egfr <= 110
+hemoglobin_valid: hemoglobin >= 8.8 and hemoglobin <= 17.1
+nyha_valid: nyha >= 1 and nyha <= 4
+
+
+# Biomarker validation (positive values when present)
+ntprobnp_valid: ntprobnp > 0
+hs_ctnt_valid: hs_ctnt > 0
+st2_valid: st2 > 0
+
+# ============================================================================
+# PARAMETER COMPLETENESS CHECKS
+# ============================================================================
+
+# Mandatory parameters for Model 1 (Clinical)
+model1_complete: age > 0 and female >= 0 and nyha >= 1 and lvef > 0 and sodium > 0 and egfr > 0 and hemoglobin > 0
+
+# V2-specific mandatory parameters
+v2_params_complete: hf_duration >= 0 and diabetes and prev_admission and mra and icd and crt and arni
+
+# Full clinical model completeness
+clinical_model_complete: model1_complete and v2_params_complete and acei_arb and beta_blocker and statin
+
+# ============================================================================
+# PREPROCESSING CALCULATIONS
+# ============================================================================
+
+# NYHA conversion (I/II = 0, III/IV = 1)
+nyha_binary: nyha >= 3
+
+# LVEF binary (≥45% = 1, <45% = 0)
+lvef_binary: lvef >= 45
+
+# Furosemide dose categories (convert mg/day to binary indicators)
+# Note: These transformations are handled in Python (_preprocess_bcn_parameters)
+# because they require conditional logic not supported by the parser.
+# The CSV has 3 dose columns (dose_1, dose_2, dose_3) for different dose ranges:
+#   dose_1: 0-40 mg/day
+#   dose_2: 41-80 mg/day  
+#   dose_3: >80 mg/day
+
+# Biomarker transformations
+# Note: Log transformations and conditional logic are handled in Python
+# (_preprocess_bcn_parameters function in logic.py) because the parser
+# doesn't support conditional expressions or complex function calls.
+#
+# The following transformations are applied in Python:
+#   log_ntprobnp = log(ntprobnp) if ntprobnp > 0 else 0
+#   log_hsctnt = log(hs_ctnt) if hs_ctnt > 0 else 0
+#   sqr_log_hsctnt = log(hs_ctnt)^2 if hs_ctnt > 0 else 0
+#   st2_div_10 = st2/10 if st2 > 0 else 0
+#   sqr_st2_div_10 = (st2/10)^2 if st2 > 0 else 0
+#   log_hf_duration = log(hf_duration) if hf_duration > 0 else 0
+
+# ============================================================================
+# SCORE CALCULATION 
+# ============================================================================
+# Full BCN Bio calculation using vector operations
+# Formula: mortality_score = 1 - surv_estimate^exp(vector_sum - sum_product)
+
+
+# Preprocessing - NYHA binary (III/IV = 1, I/II = 0)
+nyha_processed: nyha >= 3
+
+# Preprocessing - LVEF binary (>=45% = 1, <45% = 0)
+lvef_processed: lvef >= 45
+
+
+# Model constants
+sum_product: -2.06210515390792
+surv_estimate_1yr: 0.94255165
+
+# Log-transformed HF duration (only if > 0)
+# Note: Conditional logic (if hf_duration > 0) not supported in parser yet
+# Using 0 as fallback for now - proper implementation needs conditional functions
+log_hf_duration: 0
+
+
+surv_estimate_1_yr: 0.94255165
+surv_estimate_2_yr: 0.873441862
+surv_estimate_3_yr: 0.797519459
+
+
+beta_column: sum(model_1_applicable, model_2_applicable, model_3_applicable, model_4_applicable, model_5_applicable, model_6_applicable, model_7_applicable, model_8_applicable) - 1
+beta: column(supp_data("bcn_bio_v2_coefficients.csv"), )
+
+
+# Vector multiplication: sum of (parameter * coefficient)
+# Using our new sum() function with all parameters
+vector_sum: sum(
+    age * beta_age,
+    female * beta_female,
+    nyha_processed * beta_nyha,
+    lvef_processed * beta_lvef,
+    furosemide_dose_1 * beta_furosemide_1,
+    furosemide_dose_2 * beta_furosemide_2,
+    furosemide_dose_3 * beta_furosemide_3,
+    statin * beta_statin,
+    sodium * beta_sodium,
+    egfr * beta_egfr,
+    hemoglobin * beta_hemoglobin,
+    acei_arb * beta_acei_arb,
+    beta_blocker * beta_blocker,
+    log_hf_duration * beta_log_hf_duration,
+    diabetes * beta_diabetes,
+    prev_admission * beta_prev_admission,
+    mra * beta_mra,
+    icd * beta_icd,
+    crt * beta_crt,
+    arni * beta_arni
+)
+
+# Note: sglt2i omitted (coefficient * 0 anyway)
+
+# BCN Bio mortality formula: mortality_score = 1 - surv_estimate^exp(vector_sum - sum_product)
+# Step 1: Calculate the exponent
+exponent_value: exp(vector_sum - sum_product)
+
+# Step 2: Calculate surv_estimate raised to exponent (using pow function)
+survival_probability: pow(surv_estimate_1yr, exponent_value)
+
+# Step 3: Calculate mortality risk (1 - survival)
+mortality_score: 1 - survival_probability
+
+# Step 4: Convert to percentage (0-100 scale)
+score: mortality_score * 100
+

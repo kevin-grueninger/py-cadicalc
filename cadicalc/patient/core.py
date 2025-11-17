@@ -47,6 +47,34 @@ class Patient:
     name: str
     parameters: Parameters
 
+    @staticmethod
+    def _log_if_positive(value: float | int | None) -> float:
+        """Return the natural logarithm for positive values, otherwise zero."""
+        if value is None:
+            return 0.0
+        try:
+            numeric = float(value)
+        except (TypeError, ValueError):
+            return 0.0
+        if numeric <= 0:
+            return 0.0
+        return float(math.log(numeric))
+
+    @staticmethod
+    def _as_binary_flag(value: object) -> int:
+        """Map assorted truthy representations to 0/1 flags."""
+        if value is None:
+            return 0
+        if isinstance(value, bool):
+            return int(value)
+        if isinstance(value, (int, float)):
+            return int(value != 0)
+
+        text = str(value).strip().lower()
+        if text in {"", "0", "false", "no", "none", "n"}:
+            return 0
+        return 1
+
     def age(self) -> int:
         """Calculate the age of the patient."""
         today = date.today()
@@ -205,6 +233,18 @@ class Patient:
         """
         from .medical_data.demographics import Sex, SmokingStatus
 
+        region_value = self.parameters.region.value.lower()
+        if "europe" in region_value:
+            geographic_region = 0
+        elif (
+            "united states" in region_value
+            or "north america" in region_value
+            or "usa" in region_value
+        ):
+            geographic_region = 1
+        else:
+            geographic_region = 2
+
         return {
             "age": self.age(),
             "sex": int(self.parameters.sex == Sex.Male),  # 1 for male, 0 for female
@@ -218,7 +258,7 @@ class Patient:
             else nh.nyha_stage.value,
             "atrial_fibrillation": int(self.parameters.atrial_fibrillation or 0),
             "congestive_hf": int(self.parameters.heart_insufficiency is not None),
-            "geographic_region": hash(self.parameters.region.value) % 100,  # Fixed parameter name
+            "geographic_region": geographic_region,
         }
 
     def get_bcn_bio_params(self) -> dict:
@@ -228,6 +268,65 @@ class Patient:
             A dictionary of parameters.
         """
         from .medical_data.demographics import Sex
+
+        furosemide_dose = (
+            self.parameters.diuretics.furosemide.convert_dosage("day")
+            if hasattr(self.parameters.diuretics.furosemide, "convert_dosage")
+            else None
+        )
+
+        statins_active = int(
+            bool(
+                self.parameters.statins
+                and any(
+                    [
+                        self.parameters.statins.atorvastatin,
+                        self.parameters.statins.fluvastatin,
+                        self.parameters.statins.rosuvastatin,
+                        self.parameters.statins.simvastatin,
+                    ]
+                )
+            )
+        )
+
+        acei_arb_active = int(
+            bool(
+                (dosage := self.parameters.ace_inhibitor.dosage) is not None and dosage.amount > 0
+            )
+            or (
+                (dosage := self.parameters.angiotensin_receptor_blocker.dosage) is not None
+                and dosage.amount > 0
+            )
+        )
+
+        betablocker_active = int(
+            bool(
+                (dosage := self.parameters.beta_blocker.dosage) is not None and dosage.amount > 0
+            )
+        )
+
+        mra_active = int(
+            bool(
+                (dosage := self.parameters.mineralocorticoid_receptor_antagonist.dosage)
+                is not None
+                and dosage.amount > 0
+            )
+        )
+
+        sglt2i_active = int(
+            bool(
+                (dosage := self.parameters.sglt_inhibitor.dosage) is not None and dosage.amount > 0
+            )
+        )
+
+        arni_active = int(
+            bool(
+                (dosage := self.parameters.sacubitril_valsartan.dosage) is not None
+                and dosage.amount > 0
+            )
+        )
+
+        cardiac_device_implanted = bool(self.parameters.cardiac_device_implantation)
 
         return {
             "age": self.age(),
@@ -239,44 +338,23 @@ class Patient:
             "egfr": self.parameters.egfr,
             "sodium": self.parameters.sodium,
             "hemoglobin": self.parameters.hemoglobin,
-            "furosemide/torasemide": self.parameters.diuretics.furosemide.convert_dosage("day")
-            if hasattr(self.parameters.diuretics.furosemide, "convert_dosage")
-            else 0,
+            "furosemide/torasemide": furosemide_dose,
             "no. hospitalizations": 0,  # Default to 0 instead of None
             "diabetes mellitus": int(self.parameters.diabetes_mellitus or 0),
-            "acei/arb": int(
-                (dosage := self.parameters.ace_inhibitor.dosage) is not None and dosage.amount > 0
-            ),
-            "beta blocker treatment": int(
-                (dosage := self.parameters.beta_blocker.dosage) is not None and dosage.amount > 0
-            ),
-            "statin treatment": int(
-                self.parameters.statins is not None
-                and any(
-                    [
-                        self.parameters.statins.atorvastatin,
-                        self.parameters.statins.fluvastatin,
-                        self.parameters.statins.rosuvastatin,
-                        self.parameters.statins.simvastatin,
-                    ]
-                )
-            ),
-            "mra": 0,  # Mineralocorticoid receptor antagonist status
-            "crt": 0,  # Cardiac Resynchronization Therapy status
-            "icd": 0,  # Implantable Cardioverter Defibrillator status
-            "sglt2i": int(
-                (dosage := self.parameters.sglt_inhibitor.dosage) is not None and dosage.amount > 0
-            ),
+            "acei/arb": acei_arb_active,
+            "betablocker": betablocker_active,
+            "statins": statins_active,
+            "mra": mra_active,
+            "crt": int(cardiac_device_implanted),
+            "icd": int(cardiac_device_implanted),
+            "sglt2i": sglt2i_active,
             "hf duration": self.parameters.time_since_first_event,
-            "ntprobnp": math.log(self.parameters.nt_probnp)
-            if self.parameters.nt_probnp > 0
-            else 0,  # Default to 0 instead of None
-            "hs_ctnt": 0,  # Fixed parameter name for BCN-BIO
+            "hospitalization prev year": 0,
+            "ntprobnp": self.parameters.nt_probnp or 0,
+            "hs_ctnt": self.parameters.troponin_t_hs_ctnt or 0,
             "st2": self.parameters.st2,
-            "arni": int(
-                (dosage := self.parameters.angiotensin_receptor_blocker.dosage) is not None
-                and dosage.amount > 0
-            ),
+            "arni": arni_active,
+            "model": None,
         }
 
     def get_smart_params(self) -> dict:
@@ -309,6 +387,38 @@ class Patient:
             "egfr": self.parameters.egfr,
             "hs_crp": self.parameters.hs_crp,
             "antithrombotic": int(any(self.parameters.antiplatelet_therapy.as_value_list())),
+        }
+
+    def get_abc_af_bleeding_params(self) -> dict:
+        """Return the parameters needed for the ABC-AF bleeding score."""
+        therapy = self.parameters.antiplatelet_therapy
+
+        return {
+            "age": self.age(),
+            "previous_bleeding": self._as_binary_flag(self.parameters.previous_bleeding),
+            "ln_troponin_t": self._log_if_positive(self.parameters.troponin_t_hs_ctnt),
+            "ln_gdf_15": self._log_if_positive(self.parameters.gdf_15),
+            "hemoglobin": self.parameters.hemoglobin or 0,
+            "doac_treatment": self._as_binary_flag(therapy.aspirin_plus_low_dose_doac),
+            "vitamin_k_antagonist": self._as_binary_flag(therapy.marcumar_falithrom),
+            "aspirin_treatment": self._as_binary_flag(therapy.aspirin),
+            "clopidogrel_treatment": self._as_binary_flag(therapy.aspirin_plus_dual_antiplatelet),
+        }
+
+    def get_abc_af_stroke_params(self) -> dict:
+        """Return the parameters needed for the ABC-AF stroke score."""
+        therapy = self.parameters.antiplatelet_therapy
+
+        return {
+            "age": self.age(),
+            "stroke": self._as_binary_flag(self.parameters.stroke),
+            "tia": self._as_binary_flag(self.parameters.tia),
+            "ln_troponin_t": self._log_if_positive(self.parameters.troponin_t_hs_ctnt),
+            "ln_nt_probnp": self._log_if_positive(self.parameters.nt_probnp),
+            "doac_treatment": self._as_binary_flag(therapy.aspirin_plus_low_dose_doac),
+            "vitamin_k_antagonist": self._as_binary_flag(therapy.marcumar_falithrom),
+            "aspirin_treatment": self._as_binary_flag(therapy.aspirin),
+            "clopidogrel_treatment": self._as_binary_flag(therapy.aspirin_plus_dual_antiplatelet),
         }
 
     def get_chads_vasc_params(self) -> dict:

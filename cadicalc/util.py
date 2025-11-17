@@ -734,6 +734,9 @@ BCN_BIO_KEY_MAP = {
     "nyha": "nyha",
     "ejection fraction": "lvef",
     "furosemide": "diuretics",
+    "furosemide dose 1": "diuretics",
+    "furosemide dose 2": "diuretics",
+    "furosemide dose 3": "diuretics",
     "statins": "statins",
     "sodium": "sodium",
     "egfr": "egfr",
@@ -841,20 +844,29 @@ def extract_parameters_for_score(
             "sex": params.get("sex"),
         }
     elif score_type == "bcn_bio":
+        diuretics = params.get("diuretics")
+        furosemide_value = None
+        if isinstance(diuretics, dict):
+            furosemide_value = diuretics.get("furosemide_daily_dose") or diuretics.get(
+                "furosemide_dose"
+            )
+            if furosemide_value is None:
+                furosemide_value = diuretics.get("furosemide")
+        else:
+            furosemide_value = diuretics
+
         return {
             "age": params.get("age", 0),
             "female": params.get("sex") == Sex.Female,
             "nyha": params.get("heart_insufficiency", {}).get("nyha_stage", 1),
             "lvef": params.get("lvef", 0),
-            "furosemide/torasemide": bool(params.get("diuretics")),
-            "statin treatment": bool(params.get("statins")),
+            "furosemide/torasemide": furosemide_value,
             "sodium": params.get("sodium", 0),
             "egfr": params.get("egfr", 0),
             "hemoglobin": params.get("hemoglobin", 0),
             "acei/arb": bool(
                 params.get("ace_inhibitor") or params.get("angiotensin_receptor_blocker")
             ),
-            "beta blocker treatment": bool(params.get("beta_blocker")),
             "hf duration": params.get("time_since_first_event", 0),
             "diabetes mellitus": params.get("diabetes_mellitus", False),
             "no. hospitalizations": 0,  # Default value as not directly available
@@ -863,9 +875,13 @@ def extract_parameters_for_score(
             "crt": bool(params.get("cardiac_device_implantation")),
             "arni": bool(params.get("sacubitril_valsartan")),
             "sglt2i": bool(params.get("sglt_inhibitor")),
+            "hospitalization prev year": params.get("previous_hf_hospitalization", 0),
             "ntprobnp": params.get("nt_probnp", 0),
-            "hs-ctnt": params.get("troponin_t_hs_ctnt", 0),
+            "hs_ctnt": params.get("troponin_t_hs_ctnt", 0),
             "st2": params.get("st2", 0),
+            "model": params.get("bcn_bio_model"),
+            "betablocker": bool(params.get("beta_blocker")),
+            "statins": bool(params.get("statins")),
         }
     elif score_type == "smart":
         return {

@@ -5,7 +5,7 @@ This module contains models used by the GUI to display data.
 
 import logging
 from enum import Enum
-from typing import Any, Optional, Union, get_origin
+from typing import Any, Callable, Optional, Union, get_origin
 
 import aenum
 from PySide6.QtCore import (
@@ -420,6 +420,59 @@ class PatientDataModel(Bridge, QAbstractListModel):
             )
 
         return patient_dict
+
+    @Slot(str, result="QVariant")  # type: ignore
+    def get_score_parameters(self, score_name: str) -> dict:
+        """Return patient-derived parameters for the requested score."""
+        if self._patient is None:
+            return {}
+
+        score_key = score_name.lower()
+        params: dict[str, Any] | None = None
+
+        resolvers: list[tuple[bool, Callable[[], dict[str, Any]]]] = [
+            (
+                "abc" in score_key and "stroke" in score_key,
+                self._patient.get_abc_af_stroke_params,
+            ),
+            (
+                "abc" in score_key and "bleed" in score_key,
+                self._patient.get_abc_af_bleeding_params,
+            ),
+            ("bcn" in score_key, self._patient.get_bcn_bio_params),
+            ("chads" in score_key, self._patient.get_chads_vasc_params),
+            (
+                "has" in score_key or "bled" in score_key,
+                self._patient.get_has_bled_params,
+            ),
+            (
+                "smart" in score_key and "reach" in score_key,
+                self._patient.get_smart_reach_params,
+            ),
+            (
+                "smart" in score_key and "reach" not in score_key,
+                self._patient.get_smart_params,
+            ),
+        ]
+
+        for condition, getter in resolvers:
+            if condition:
+                params = getter()
+                break
+
+        if params is None:
+            return {}
+
+        normalized: dict[str, Any] = {}
+        for key, value in params.items():
+            if isinstance(value, bool):
+                normalized[key] = int(value)
+            elif value is None:
+                normalized[key] = 0
+            else:
+                normalized[key] = value
+
+        return normalized
 
     @Slot(list, result="QVariantList")  # type: ignore
     def get_graph_data(self, keys: list[str]) -> list[dict]:

@@ -61,6 +61,9 @@ Rectangle {
             // Collect all report data
             const reportData = collectReportData();
             
+            // Debug: Log the report data to see what's being sent
+            console.log("Exporting report data:", JSON.stringify(reportData, null, 2));
+            
             // Use mainBridge to export to HTML (first milestone for report export)
             if (mainBridge && mainBridge.export_report_to_html) {
                 mainBridge.export_report_to_html(JSON.stringify(reportData), fileUrl);
@@ -106,17 +109,39 @@ Rectangle {
         for (let i = 0; i < listModel.count; i++) {
             const item = listModel.get(i);
             if (item.sectionId === sectionId) {
+                // Return whatever content is stored in the model
+                if (item.content !== undefined && item.content !== null) {
+                    // For objects (images, scores), return as-is
+                    if (typeof item.content === 'object') {
+                        // Convert to plain JavaScript object to ensure proper serialization
+                        try {
+                            // Parse and stringify to ensure it's a plain object
+                            const contentStr = JSON.stringify(item.content);
+                            return JSON.parse(contentStr);
+                        } catch (e) {
+                            console.warn("Failed to serialize content for section", sectionId, ":", e);
+                            return item.content;
+                        }
+                    }
+                    // For strings (text), return directly
+                    if (typeof item.content === 'string' && item.content !== "") {
+                        return item.content;
+                    }
+                }
+                
+                // Fallback for image type
                 if (item.sectionType === "image") {
                     return {
                         imageSource: item.imageSource || "",
                         imageFileName: item.imageFileName || ""
                     };
                 }
-                // Default fallback for other section types until full extraction is implemented
-                return item.content || "Section content for " + sectionId;
+                
+                // Fallback message
+                return "No content available for this section";
             }
         }
-        return "Section content for " + sectionId;
+        return "Section not found";
     }
 
     ColumnLayout {
@@ -275,6 +300,7 @@ Rectangle {
     // Enhanced Section Component with better controls and responsive design
     component EnhancedSection: Rectangle {
         id: reportSection
+        objectName: "reportSection"
         
         property var sectionId: undefined
         property string sectionName: ""
@@ -625,6 +651,17 @@ Rectangle {
                 
                 Component.onCompleted: updateContent()
                 
+                onLoaded: {
+                    // For score sections, set up the save callback
+                    if (reportSection.sectionType === "score" && item) {
+                        console.log("Setting up score content callback for section", reportSection.sectionId);
+                        item.onContentChanged = function(scoreData) {
+                            console.log("Score content changed, saving to model:", JSON.stringify(scoreData, null, 2));
+                            reportSection.updateModelProperty("content", scoreData);
+                        };
+                    }
+                }
+                
                 function updateContent() {
                     opacity = 0;
                     
@@ -738,6 +775,7 @@ Rectangle {
             
             ContentRect {
                 id: graphSelector
+                objectName: "graphSelector"
                 property var graphList: ["Bar", "Radar", "Gauge", "TrafficLight"]
                 property var selectedParameters: []
                 fillParentWidth: false
@@ -772,6 +810,7 @@ Rectangle {
 
                                 CComboBox {
                                     id: graphTypeSelector
+                                    objectName: "graphTypeSelector"
                                     anchors.fill: parent
                                     anchors.margins: 2
                                     model: graphSelector.graphList
@@ -794,6 +833,7 @@ Rectangle {
 
                                 CButton {
                                     id: selectParametersButton
+                                    objectName: "selectParametersButton"
                                     anchors.fill: parent
                                     anchors.margins: 1
                                     text: translate.tr("k_select_parameters")
@@ -814,6 +854,7 @@ Rectangle {
 
                                 Text {
                                     id: paramCountText
+                                    objectName: "paramCountText"
                                     anchors.centerIn: parent
                                     text: selectedParameters.length + " params"
                                     color: "white"
@@ -891,6 +932,7 @@ Rectangle {
 
                         Loader {
                             id: graphLoader
+                            objectName: "graphLoader"
                             anchors.fill: parent
                             anchors.margins: selectedParameters.length > 0 ? 8 : 0
                             
@@ -914,6 +956,7 @@ Rectangle {
                 // Enhanced parameter selection popup
                 Popup {
                     id: selectParametersPopup
+                    objectName: "selectParametersPopup"
                     modal: true
                     closePolicy: Popup.CloseOnPressOutside | Popup.CloseOnEscape
                     width: 420
@@ -953,6 +996,7 @@ Rectangle {
                             
                             ListView {
                                 id: parametersListView
+                                objectName: "parametersListView"
                                 model: mainBridge ? mainBridge.get_patient_keys() : []
                                 spacing: 2
                                 
@@ -973,6 +1017,7 @@ Rectangle {
 
                                     CheckBox {
                                         id: checkBox
+                                        objectName: modelData ? "parameterCheckBox_" + modelData : "parameterCheckBox"
                                         anchors.verticalCenter: parent.verticalCenter
                                         anchors.left: parent.left
                                         anchors.leftMargin: Style.defaultPadding
@@ -1477,6 +1522,8 @@ Rectangle {
                                 onTextChanged: {
                                     textEditorContainer.textContent = text;
                                     updateActiveFormats();
+                                    // Save content to model
+                                    reportSection.updateModelProperty("content", text);
                                 }
 
                                 onCursorPositionChanged: updateActiveFormats()
@@ -1909,10 +1956,14 @@ Rectangle {
 
         ScrollView {
             id: responsiveBarScrollView
+            objectName: "responsiveBarGraphRoot"
             anchors.fill: parent
             clip: true
             
-            property int optimalItemHeight: Math.max(80, Math.min(120, height / Math.max(1, getParameterData(parent.graphParameters || []).length)))
+            property int optimalItemHeight: {
+                const count = barGraphRepeater ? barGraphRepeater.parameterData.length : 0;
+                return Math.max(80, Math.min(120, height / Math.max(1, count)));
+            }
 
             Item {
                 width: responsiveBarScrollView.width
@@ -1927,13 +1978,14 @@ Rectangle {
                     spacing: Style.defaultPadding
                     
                     Repeater {
+                        id: barGraphRepeater
                         property var parameterData: {
-                            var loader = responsiveBarScrollView.parent;
-                            var params = loader.graphParameters || [];
-                            return getParameterData(params);
+                            const loader = responsiveBarScrollView.parent;
+                            const params = loader && loader.graphParameters ? loader.graphParameters : [];
+                            return getParameterData(params) || [];
                         }
-                        model: parameterData
-                        
+                        model: parameterData.length
+
                         delegate: Rectangle {
                             Layout.fillWidth: true
                             Layout.preferredHeight: responsiveBarScrollView.optimalItemHeight
@@ -1942,16 +1994,17 @@ Rectangle {
                             border.color: Style.panel.borderColor
                             border.width: 1
 
-                            property var paramData: parent.parent.parameterData[index] || null
+                            property var paramData: barGraphRepeater.parameterData[index] || null
 
                             RBarGraph {
                                 anchors.fill: parent
                                 anchors.margins: Style.smallPadding
-                                title: paramData ? (paramData.param || "") : ""
-                                value: paramData ? (paramData.currentValue || 0) : 0
-                                minValue: paramData ? (paramData.lowerBound || 0) : 0
-                                maxValue: paramData ? (paramData.upperBound || 1) : 1
-                                color: paramData && paramData.isWithinBounds ? "#4CAF50" : "#F44336"
+                                title: paramData ? (paramData.paramDisplay || paramData.param || "") : ""
+                                value: paramData && paramData.actualCurrentValue !== undefined ? paramData.actualCurrentValue : 0
+                                minValue: paramData && paramData.actualLowerValue !== undefined ? paramData.actualLowerValue : 0
+                                maxValue: paramData && paramData.actualUpperValue !== undefined ? paramData.actualUpperValue : 1
+                                median: paramData && paramData.actualMedianValue !== undefined ? paramData.actualMedianValue : undefined
+                                color: paramData && paramData.isWithinBounds === false ? "#F44336" : "#4CAF50"
                             }
                         }
                     }
@@ -1965,6 +2018,7 @@ Rectangle {
 
         Rectangle {
             anchors.fill: parent
+            objectName: "responsiveRadarGraphRoot"
             clip: true
             color: "transparent"
             border.color: Style.panel.borderColor
@@ -1990,7 +2044,7 @@ Rectangle {
                     var params = loader.graphParameters || [];
                     var data = getParameterData(params);
                     if (!data || data.length === 0) return [];
-                    return data.map((item) => item.param || "");
+                    return data.map((item) => item.paramDisplay || item.param || "");
                 }
             }
         }
@@ -2000,11 +2054,16 @@ Rectangle {
         id: responsiveGaugeCanvas
 
         ScrollView {
+            objectName: "responsiveGaugeGraphRoot"
             anchors.fill: parent
             clip: true
             
             property int itemsPerRow: Math.max(1, Math.floor(width / 200))
-            property int optimalItemHeight: Math.max(120, Math.min(180, (height - 40) / Math.ceil(getParameterData(parent.graphParameters || []).length / itemsPerRow)))
+            property int optimalItemHeight: {
+                const count = gaugeGraphRepeater ? gaugeGraphRepeater.parameterData.length : 0;
+                const rowCount = Math.max(1, Math.ceil(count / itemsPerRow));
+                return Math.max(120, Math.min(180, (height - 40) / rowCount));
+            }
 
             Item {
                 width: parent.width
@@ -2022,30 +2081,32 @@ Rectangle {
                     columnSpacing: Style.defaultPadding
 
                     Repeater {
+                        id: gaugeGraphRepeater
                         property var parameterData: {
-                            var loader = responsiveGaugeGrid.parent.parent.parent.parent;
-                            var params = loader.graphParameters || [];
-                            return getParameterData(params);
+                            const loader = responsiveGaugeCanvas.parent;
+                            const params = loader && loader.graphParameters ? loader.graphParameters : [];
+                            return getParameterData(params) || [];
                         }
-                        model: parameterData
-                        
+                        model: parameterData.length
+
                         delegate: Rectangle {
                             Layout.fillWidth: true
-                            Layout.preferredHeight: parent.parent.parent.optimalItemHeight
+                            Layout.preferredHeight: responsiveGaugeCanvas.optimalItemHeight
                             color: "transparent"
                             radius: Style.borderRadius / 2
                             border.color: Style.panel.borderColor
                             border.width: 1
 
-                            property var paramData: parent.parent.parameterData[index] || null
+                            property var paramData: gaugeGraphRepeater.parameterData[index] || null
 
                             GaugeGraph {
                                 anchors.fill: parent
                                 anchors.margins: Style.smallPadding
-                                title: paramData ? (paramData.param || "") : ""
-                                value: paramData ? (paramData.currentValue || 0) : 0
-                                minValue: paramData ? (paramData.lowerBound || 0) : 0
-                                maxValue: paramData ? (paramData.upperBound || 1) : 1
+                                title: paramData ? (paramData.paramDisplay || paramData.param || "") : ""
+                                value: paramData && paramData.actualCurrentValue !== undefined ? paramData.actualCurrentValue : 0
+                                minValue: paramData && paramData.actualLowerValue !== undefined ? paramData.actualLowerValue : 0
+                                maxValue: paramData && paramData.actualUpperValue !== undefined ? paramData.actualUpperValue : 1
+                                median: paramData && paramData.actualMedianValue !== undefined ? paramData.actualMedianValue : undefined
                             }
                         }
                     }
@@ -2058,11 +2119,16 @@ Rectangle {
         id: responsiveTrafficLightCanvas
 
         ScrollView {
+            objectName: "responsiveTrafficLightGraphRoot"
             anchors.fill: parent
             clip: true
             
             property int itemsPerRow: Math.max(1, Math.floor(width / 180))
-            property int optimalItemHeight: Math.max(100, Math.min(160, (height - 40) / Math.ceil(getParameterData(parent.graphParameters || []).length / itemsPerRow)))
+            property int optimalItemHeight: {
+                const count = trafficGraphRepeater ? trafficGraphRepeater.parameterData.length : 0;
+                const rowCount = Math.max(1, Math.ceil(count / itemsPerRow));
+                return Math.max(100, Math.min(160, (height - 40) / rowCount));
+            }
 
             Item {
                 width: parent.width
@@ -2080,30 +2146,31 @@ Rectangle {
                     columnSpacing: Style.defaultPadding
 
                     Repeater {
+                        id: trafficGraphRepeater
                         property var parameterData: {
-                            var loader = responsiveTrafficGrid.parent.parent.parent.parent;
-                            var params = loader.graphParameters || [];
-                            return getParameterData(params);
+                            const loader = responsiveTrafficCanvas.parent;
+                            const params = loader && loader.graphParameters ? loader.graphParameters : [];
+                            return getParameterData(params) || [];
                         }
-                        model: parameterData
-                        
+                        model: parameterData.length
+
                         delegate: Rectangle {
                             Layout.fillWidth: true
-                            Layout.preferredHeight: parent.parent.parent.optimalItemHeight
+                            Layout.preferredHeight: responsiveTrafficCanvas.optimalItemHeight
                             color: "transparent"
                             radius: Style.borderRadius / 2
                             border.color: Style.panel.borderColor
                             border.width: 1
 
-                            property var paramData: parent.parent.parameterData[index] || null
+                            property var paramData: trafficGraphRepeater.parameterData[index] || null
 
                             TrafficLight {
                                 anchors.fill: parent
                                 anchors.margins: Style.smallPadding
-                                title: paramData ? (paramData.param || "") : ""
-                                value: paramData ? (paramData.currentValue || 0) : 0
-                                goodThreshold: paramData ? (paramData.upperBound || 0.8) : 0.8
-                                acceptableThreshold: paramData ? (paramData.lowerBound || 0.6) : 0.6
+                                title: paramData ? (paramData.paramDisplay || paramData.param || "") : ""
+                                value: paramData && paramData.actualCurrentValue !== undefined ? paramData.actualCurrentValue : 0
+                                goodThreshold: paramData && paramData.actualUpperValue !== undefined ? paramData.actualUpperValue : (paramData && paramData.upperBound !== undefined ? paramData.upperBound : 0.8)
+                                acceptableThreshold: paramData && paramData.actualLowerValue !== undefined ? paramData.actualLowerValue : (paramData && paramData.lowerBound !== undefined ? paramData.lowerBound : 0.6)
                             }
                         }
                     }
@@ -2114,96 +2181,82 @@ Rectangle {
 
     // Unified function to get parameter data that all components should use
     function getParameterData(keys) {
-        console.log("Report.qml - getParameterData called with keys:", JSON.stringify(keys));
-        
         if (!keys || keys.length === 0) {
-            console.log("Report.qml - no keys provided");
             return [];
         }
-        
-        const data = [];
-        for (let i = 0; i < keys.length; i++) {
-            const key = keys[i];
-            let paramData = null;
-            
-            // Try mainBridge first
-            if (mainBridge && mainBridge.get_parameter_info) {
-                try {
-                    const info = mainBridge.get_parameter_info(key);
-                    if (info) {
-                        paramData = {
-                            param: info.param || key,
-                            currentValue: info.currentValue !== undefined ? info.currentValue : 0.5,
-                            lowerBound: info.lowerBound !== undefined ? info.lowerBound : 0,
-                            upperBound: info.upperBound !== undefined ? info.upperBound : 1,
-                            isWithinBounds: info.isWithinBounds !== undefined ? info.isWithinBounds : true,
-                            unit: info.unit || "",
-                            description: info.description || ""
-                        };
-                    }
-                } catch (error) {
-                    console.error("Error getting parameter info for", key, ":", error);
+
+        let result = [];
+
+        if (mainBridge && mainBridge.get_parameter_info) {
+            try {
+                const response = mainBridge.get_parameter_info(keys);
+                if (Array.isArray(response)) {
+                    result = response.filter((entry) => entry !== null && entry !== undefined);
                 }
+            } catch (error) {
+                console.error("Report.qml - failed to retrieve parameter data:", error);
             }
-            
-            // Try alternative bridges (patientDataModel, etc.)
-            if (!paramData && patientDataModel && patientDataModel.is_loaded) {
-                try {
-                    const patient = patientDataModel.get_patient();
-                    if (patient && patient[key] !== undefined) {
-                        paramData = createParameterDataFromValue(key, patient[key]);
-                    }
-                } catch (error) {
-                    console.log("Could not get data from patientDataModel:", error);
-                }
-            }
-            
-            // If still no data, create realistic fallback based on parameter name
-            if (!paramData) {
-                paramData = createRealisticFallbackData(key);
-            }
-            
-            data.push(paramData);
         }
-        
-        console.log("Report.qml - returned data:", JSON.stringify(data));
-        return data;
+
+        if (!result || result.length === 0) {
+            result = keys.map((key) => createPlaceholderParameterData(key));
+        }
+
+        return result.map((entry, index) => {
+            const key = entry.param || keys[index] || "";
+            const translatedLabel = translate && translate.tr ? translate.tr("k_" + key) : "";
+            const actualLower = entry.actualLowerValue !== undefined ? entry.actualLowerValue : entry.lowerBound;
+            const actualUpper = entry.actualUpperValue !== undefined ? entry.actualUpperValue : entry.upperBound;
+            const actualMedian = entry.actualMedianValue !== undefined ? entry.actualMedianValue : entry.medianValue;
+            const actualValue = entry.actualCurrentValue !== undefined ? entry.actualCurrentValue : entry.currentValue;
+
+            return {
+                param: key,
+                paramDisplay: entry.paramDisplay || translatedLabel || key,
+                currentValue: entry.currentValue !== undefined ? entry.currentValue : 0.5,
+                medianValue: entry.medianValue !== undefined ? entry.medianValue : 0.5,
+                lowerValue: entry.lowerValue !== undefined ? entry.lowerValue : 0,
+                upperValue: entry.upperValue !== undefined ? entry.upperValue : 1,
+                actualCurrentValue: actualValue !== undefined ? actualValue : 0,
+                actualMedianValue: actualMedian !== undefined ? actualMedian : undefined,
+                actualLowerValue: actualLower !== undefined ? actualLower : undefined,
+                actualUpperValue: actualUpper !== undefined ? actualUpper : undefined,
+                lowerBound: entry.lowerBound !== undefined ? entry.lowerBound : actualLower,
+                upperBound: entry.upperBound !== undefined ? entry.upperBound : actualUpper,
+                isWithinBounds: entry.isWithinBounds !== undefined ? entry.isWithinBounds : true,
+                unit: entry.unit !== undefined ? entry.unit : "",
+                description: entry.description !== undefined ? entry.description : "",
+            };
+        });
     }
-    
-    function createParameterDataFromValue(key, value) {
-        // Determine parameter bounds and description based on key name
-        const paramInfo = getParameterInfo(key);
+
+    function createPlaceholderParameterData(key) {
+        const info = getFallbackParameterInfo(key);
+        const averageValue = info.lowerBound !== undefined && info.upperBound !== undefined
+                ? (info.lowerBound + info.upperBound) / 2
+                : 0;
+
         return {
             param: key,
-            currentValue: parseFloat(value) || 0,
-            lowerBound: paramInfo.lowerBound,
-            upperBound: paramInfo.upperBound,
+            paramDisplay: translate && translate.tr ? translate.tr("k_" + key) : key,
+            currentValue: 0.5,
+            medianValue: 0.5,
+            lowerValue: 0,
+            upperValue: 1,
+            actualCurrentValue: averageValue,
+            actualMedianValue: averageValue,
+            actualLowerValue: info.lowerBound,
+            actualUpperValue: info.upperBound,
+            lowerBound: info.lowerBound,
+            upperBound: info.upperBound,
             isWithinBounds: true,
-            unit: paramInfo.unit,
-            description: paramInfo.description
+            unit: info.unit,
+            description: info.description
         };
     }
-    
-    function createRealisticFallbackData(key) {
-        const paramInfo = getParameterInfo(key);
-        // Create a realistic value within the normal range
-        const normalizedValue = (paramInfo.lowerBound + paramInfo.upperBound) * 0.6; // 60% of range
-        
-        return {
-            param: key,
-            currentValue: normalizedValue,
-            lowerBound: paramInfo.lowerBound,
-            upperBound: paramInfo.upperBound,
-            isWithinBounds: true,
-            unit: paramInfo.unit,
-            description: paramInfo.description + " (simulated data)"
-        };
-    }
-    
-    function getParameterInfo(key) {
-        // Parameter-specific information for realistic fallback data
-        const lowerKey = key.toLowerCase();
-        
+
+    function getFallbackParameterInfo(key) {
+        const lowerKey = (key || "").toLowerCase();
         if (lowerKey.includes("age")) {
             return { lowerBound: 18, upperBound: 100, unit: "years", description: "Patient age" };
         } else if (lowerKey.includes("bmi")) {

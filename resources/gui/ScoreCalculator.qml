@@ -76,6 +76,23 @@ Rectangle {
         return value;
     }
 
+    function isMainOutputVariable(key) {
+        // Identify main output variables for different scores
+        var mainOutputs = [
+            "final_risk_score",          // SMART
+            "final_stroke_risk",         // ABC-AF Stroke
+            "final_bleeding_risk",       // ABC-AF Bleeding
+            "total_score",               // CHA₂DS₂-VASc
+            "total_risk_score",          // SMART-REACH
+            "total_has_bled_score",      // HAS-BLED
+            "mortality_1yr",             // BCN Bio-HF 1-year
+            "mortality_2yr",             // BCN Bio-HF 2-year
+            "mortality_3yr",             // BCN Bio-HF 3-year
+            "score"                      // Generic/BCN Bio-HF (backward compat)
+        ];
+        return mainOutputs.indexOf(key) !== -1;
+    }
+
     color: Style.backgroundColor
     Component.onCompleted: {
         loadAvailableScores();
@@ -330,14 +347,16 @@ Rectangle {
                                 TText {
                                     text: modelData + ":"
                                     Layout.preferredWidth: 200
-                                    font.bold: modelData.includes("score") || modelData.includes("risk")
+                                    font.bold: isMainOutputVariable(modelData) || modelData.includes("score") || modelData.includes("risk")
+                                    font.pixelSize: isMainOutputVariable(modelData) ? 16 : 12
                                 }
 
                                 TText {
                                     text: formatResultValue(scoreResults.results[modelData])
                                     Layout.fillWidth: true
-                                    color: modelData.includes("score") || modelData.includes("risk") ? Style.accentColor : Style.textColor
-                                    font.bold: modelData.includes("score") || modelData.includes("risk")
+                                    color: isMainOutputVariable(modelData) ? "#00AA00" : (modelData.includes("score") || modelData.includes("risk") ? Style.accentColor : Style.textColor)
+                                    font.bold: isMainOutputVariable(modelData) || modelData.includes("score") || modelData.includes("risk")
+                                    font.pixelSize: isMainOutputVariable(modelData) ? 16 : 12
                                 }
 
                             }

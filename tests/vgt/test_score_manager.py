@@ -118,6 +118,7 @@ class TestScoreManagerBridgeVGT:
         mock_metadata = ScoreMetadata(
             name="Test Score",
             description="Test description",
+            output_description="Test output",
             version="1.0",
             author="Test Author",
             reference="https://example.com",
@@ -131,6 +132,7 @@ class TestScoreManagerBridgeVGT:
 
         assert result["name"] == "Test Score"
         assert result["description"] == "Test description"
+        assert result["output_description"] == "Test output"
         assert result["version"] == "1.0"
         assert result["author"] == "Test Author"
         assert result["reference"] == "https://example.com"
@@ -318,6 +320,7 @@ high_risk: total_score >= 2
         assert metadata.description == "A simple test score for VGT testing"
         assert metadata.version == "1.0"
         assert metadata.author == "VGT Test"
+        assert metadata.parameters is not None
         assert "age" in metadata.parameters
         assert "sex" in metadata.parameters
 
