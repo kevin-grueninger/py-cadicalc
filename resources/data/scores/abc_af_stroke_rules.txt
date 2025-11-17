@@ -12,6 +12,11 @@
 # PERFORMANCE: lower_better
 # DESCRIPTION: 1-year stroke risk prediction in atrial fibrillation using biomarkers
 # OUTPUT_DESCRIPTION: One-year stroke risk probability expressed as a percentage
+# PRIMARY_OUTPUT: final_stroke_risk
+# OUTPUT_LABEL: 1-Year Stroke Risk
+# OUTPUT_UNIT: %
+# OUTPUT_FORMAT: {value:.2f}%
+# GRADE_VARIABLES: low_stroke_risk, moderate_stroke_risk, high_stroke_risk, very_high_stroke_risk
 
 # PARAMETERS USED IN THIS SCORE:
 # age: int                         # Patient age in years

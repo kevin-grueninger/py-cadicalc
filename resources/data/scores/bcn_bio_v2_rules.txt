@@ -12,6 +12,11 @@
 # PERFORMANCE: lower_better
 # DESCRIPTION: Heart failure mortality risk prediction (Barcelona Bio-Heart Failure Calculator V2)
 # OUTPUT_DESCRIPTION: One-year mortality probability expressed as a percentage
+# PRIMARY_OUTPUT: mortality_1yr
+# OUTPUT_LABEL: 1-Year Mortality Risk
+# OUTPUT_UNIT: %
+# OUTPUT_FORMAT: {value:.1f}%
+# GRADE_VARIABLES: low_risk,intermediate_risk,high_risk,very_high_risk
 # 
 # NOTE: This rules file contains validation and classification rules only.
 # The actual BCN Bio score calculation requires complex beta coefficients from CSV

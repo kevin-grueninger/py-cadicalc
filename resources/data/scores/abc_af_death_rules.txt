@@ -11,6 +11,11 @@
 # PERFORMANCE: lower_better
 # DESCRIPTION: 1-year mortality risk prediction in atrial fibrillation using biomarkers
 # OUTPUT_DESCRIPTION: Model A: All-cause mortality risk; Model B: Cardiovascular mortality risk (both as percentages)
+# PRIMARY_OUTPUT: model_a_risk
+# OUTPUT_LABEL: 1-Year All-Cause Mortality Risk
+# OUTPUT_UNIT: %
+# OUTPUT_FORMAT: {value:.2f}%
+# GRADE_VARIABLES: low_mortality_risk, moderate_mortality_risk, high_mortality_risk
 
 # PARAMETERS USED IN THIS SCORE:
 # age: int                         # Patient age in years

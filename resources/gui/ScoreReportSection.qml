@@ -124,7 +124,12 @@ Rectangle {
             return "#f44336"; // Red for error
         }
         
-        // Use risk category to determine color
+        // PRIORITY 1: Use standardized output format if available
+        if (scoreResults.output && scoreResults.output.grade && scoreResults.output.grade.color) {
+            return scoreResults.output.grade.color;
+        }
+        
+        // PRIORITY 2: Use risk category to determine color
         var riskCategory = getRiskCategory().toLowerCase();
         if (riskCategory.includes("neutral")) {
             return "#757575"; // Gray for neutral
@@ -145,7 +150,12 @@ Rectangle {
             return translate.tr("k_na");
         }
         
-        // If user selected a specific output variable, use it
+        // PRIORITY 1: Use standardized output format if available
+        if (scoreResults.output && scoreResults.output.formatted !== undefined) {
+            return scoreResults.output.formatted.toString();
+        }
+        
+        // PRIORITY 2: If user selected a specific output variable, use it
         if (selectedOutputVariable !== "") {
             // Check top-level first
             if (scoreResults[selectedOutputVariable] !== undefined) {
@@ -157,7 +167,7 @@ Rectangle {
             }
         }
         
-        // Otherwise use default logic
+        // PRIORITY 3: Fallback to legacy logic for backward compatibility
         // Try to extract main score value from top-level (BCN Bio-HF style)
         if (scoreResults.score !== undefined) {
             return scoreResults.score.toString();
@@ -205,7 +215,12 @@ Rectangle {
             return translate.tr("k_unknown");
         }
         
-        // Use custom severity if set
+        // PRIORITY 1: Use standardized output format if available
+        if (scoreResults.output && scoreResults.output.grade && scoreResults.output.grade.label) {
+            return scoreResults.output.grade.label;
+        }
+        
+        // PRIORITY 2: Use custom severity if set
         if (customSeverity !== "") {
             if (customSeverity === "neutral") return "Neutral";
             if (customSeverity === "low") return "Low Risk";
@@ -213,14 +228,14 @@ Rectangle {
             if (customSeverity === "high") return "High Risk";
         }
         
-        // Try to extract risk category from results
+        // PRIORITY 3: Try to extract risk category from results
         if (scoreResults.risk_category !== undefined) {
             return scoreResults.risk_category;
         } else if (scoreResults.category !== undefined) {
             return scoreResults.category;
         }
         
-        // Fallback: determine based on score value
+        // PRIORITY 4: Fallback - determine based on score value
         var mainScore = parseFloat(getMainScoreValue());
         if (!isNaN(mainScore)) {
             if (mainScore <= 2) {

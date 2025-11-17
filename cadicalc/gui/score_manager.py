@@ -759,16 +759,27 @@ class ScoreManagerBridge(Bridge, QObject):
             resolved_name or score_name,
         )
 
-        # Return structure similar to regular scores with a results dictionary
+        # Format BCN BIO output in standardized format
+        formatted_output = {
+            "value": primary_score,
+            "formatted": f"{primary_score:.1f}%",
+            "label": f"{target_year}-Year Mortality Risk",
+            "unit": "%",
+            "grade": {
+                "name": primary_grade.name,
+                "label": primary_grade.name.replace("_", " ").title(),
+                "color": self._get_grade_color(primary_grade.name),
+            },
+            "results": results_dict,
+        }
+
+        # Return structure with standardized format
         result_payload = {
             "success": True,
             "score_name": score_name,
-            "score": primary_score,  # Keep for backward compatibility
-            "grade": primary_grade.name,
-            "grade_value": primary_grade.value,
+            "output": formatted_output,  # Standardized format
             "model": model,
             "target_year": target_year,
-            "results": results_dict,  # NEW: Add results dictionary like other scores
             "parameters": prepared,
         }
 
@@ -778,6 +789,17 @@ class ScoreManagerBridge(Bridge, QObject):
             result_payload["output_description"] = output_description
 
         return json.dumps(result_payload, indent=2)
+
+    def _get_grade_color(self, grade_name: str) -> str:
+        """Get color for a grade name."""
+        lower = grade_name.lower()
+        if "low" in lower:
+            return "#4caf50"  # green
+        elif "moderate" in lower or "medium" in lower:
+            return "#ff9800"  # orange
+        elif "high" in lower or "very_high" in lower:
+            return "#f44336"  # red
+        return "#9e9e9e"  # gray default
 
     @Slot(str)
     def refreshParameterDefaults(self, score_name: str) -> None:
@@ -832,7 +854,11 @@ class ScoreManagerBridge(Bridge, QObject):
 
             prepared = self._prepare_parameters_for_score(resolved_name, score, parameters)
 
-            results = score.evaluate(prepared.copy())
+            # Evaluate score and get raw results
+            raw_results = score.evaluate(prepared.copy())
+
+            # Format output using the standardized format_output method
+            formatted_output = score.format_output(raw_results)
 
             description, output_description = self._get_score_descriptions(
                 score_name,
@@ -842,7 +868,8 @@ class ScoreManagerBridge(Bridge, QObject):
             payload: Dict[str, object] = {
                 "success": True,
                 "score_name": score_name,
-                "results": results,
+                "output": formatted_output,  # Standardized format
+                "results": raw_results,  # Keep raw results for compatibility
                 "parameters": prepared,
             }
 

@@ -12,6 +12,11 @@
 # PERFORMANCE: lower_better
 # DESCRIPTION: 1-year bleeding risk prediction in atrial fibrillation using biomarkers
 # OUTPUT_DESCRIPTION: One-year major bleeding risk probability expressed as a percentage
+# PRIMARY_OUTPUT: final_bleeding_risk
+# OUTPUT_LABEL: 1-Year Bleeding Risk
+# OUTPUT_UNIT: %
+# OUTPUT_FORMAT: {value:.2f}%
+# GRADE_VARIABLES: low_bleeding_risk, moderate_bleeding_risk, high_bleeding_risk, very_high_bleeding_risk
 
 # PARAMETERS USED IN THIS SCORE:
 # age: int                         # Patient age in years

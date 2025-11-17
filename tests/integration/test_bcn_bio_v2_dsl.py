@@ -182,7 +182,12 @@ def calc_bcn_bio_v2_reference(
 
 
 class TestBCNBioV2Python(unittest.TestCase):
-    """Test BCN BIO v2 Python implementation against R reference."""
+    """Test BCN BIO v2 Python implementation against R reference.
+    
+    Note: BCN BIO v2 score uses the Python implementation (cadicalc.logic.bcn_bio)
+    because the calculation requires complex beta coefficients from CSV files.
+    The DSL file (bcn_bio_v2_rules.txt) contains only validation and metadata.
+    """
     
     def test_clinical_only_model_vs_reference(self):
         """Test clinical-only model (no biomarkers) against R reference.
@@ -400,7 +405,7 @@ class TestBCNBioV2Python(unittest.TestCase):
         )
     
     def test_random_parameters(self):
-        """Test DSL against R reference with random parameters (10 iterations)."""
+        """Test Python implementation against R reference with random parameters (10 iterations)."""
         for i in range(10):
             with self.subTest(iteration=i):
                 params = generate_bcn_bio_v2_parameters()
@@ -413,39 +418,39 @@ class TestBCNBioV2Python(unittest.TestCase):
                 ref_mortality = calc_bcn_bio_v2_reference(params)
                 ref_percent = ref_mortality * 100
                 
-                # Convert to DSL parameter names
-                dsl_params = {
+                # Convert to Python parameter names
+                python_params = {
                     "age": params["age"],
-                    "female": params["gender_f"],
+                    "female": params["gender_f"] == 1,
                     "nyha": params["nyha"],
                     "lvef": params["lv_ef"],
                     "sodium": params["sodium"],
                     "egfr": params["egfr"],
-                    "hemoglobin": params["hb"],
-                    "furosemide_dose_2": params["furosemide2"],
-                    "statin": params["statin"],
-                    "acei_arb": params["acei_arb"],
-                    "beta_blocker": params["betablock"],
-                    "hf_duration": params["hf_duration"],
-                    "diabetes": params["diabetes"],
-                    "prev_admission": params["prev_admission"],
-                    "mra": params["mra"],
-                    "icd": params["icd"],
-                    "crt": params["crt"],
-                    "arni": params["arni"],
+                    "hb": params["hb"],
+                    "furosemide/torasemide": params["furosemide2"] == 1,
+                    "statin treatment": params["statin"] == 1,
+                    "acei/arb": params["acei_arb"] == 1,
+                    "betablocker": params["betablock"] == 1,
+                    "hf duration": params["hf_duration"],
+                    "diabetes": params["diabetes"] == 1,
+                    "prev_admission": params["prev_admission"] == 1,
+                    "mra": params["mra"] == 1,
+                    "icd": params["icd"] == 1,
+                    "crt": params["crt"] == 1,
+                    "arni": params["arni"] == 1,
                     "ntprobnp": 0.0,
-                    "hs_ctnt": 0.0,
+                    "hs-ctnt": 0.0,
                     "st2": 0.0,
                 }
                 
-                result = self.score.evaluate(dsl_params)
-                dsl_percent = result.get("score", result.get("mortality_score", 0))
+                python_score = bcn_bio(python_params, model=1, target_year=1)
+                python_percent = python_score.score
                 
                 self.assertAlmostEqual(
-                    dsl_percent,
+                    python_percent,
                     ref_percent,
                     places=2,
-                    msg=f"Iteration {i}: DSL: {dsl_percent:.4f}%, Reference: {ref_percent:.4f}%"
+                    msg=f"Iteration {i}: Python: {python_percent:.4f}%, Reference: {ref_percent:.4f}%"
                 )
 
 

@@ -20,8 +20,8 @@ from cadicalc.score.importer import ScoreImporter
 def bcn_score():
     """Load BCN Bio score for testing."""
     scores_dir = Path(__file__).parent.parent.parent / "resources" / "data" / "scores"
-    importer = ScoreImporter(scores_dir)
-    score = importer.get_score("BCN-BIO Score Calculation Rules - Version 2 (2018)")
+    importer = ScoreImporter(str(scores_dir))
+    score = importer.get_score("BCN Bio-HF")
 
     if score is None:
         pytest.fail("Failed to load BCN Bio score")

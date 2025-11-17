@@ -10,6 +10,11 @@
 # PERFORMANCE: lower_better
 # DESCRIPTION: Combined cardiovascular and non-cardiovascular risk prediction for patients with vascular disease
 # OUTPUT_DESCRIPTION: Total risk score combining cardiovascular and non-cardiovascular mortality risk
+# PRIMARY_OUTPUT: total_risk_score
+# OUTPUT_LABEL: SMART-REACH Risk Score
+# OUTPUT_UNIT: score
+# OUTPUT_FORMAT: {value:.2f}
+# GRADE_VARIABLES: low_risk, moderate_risk, high_risk, very_high_risk
 
 # Parameter validation rules
 age_valid: age >= 18 and age <= 100

@@ -10,6 +10,11 @@
 # PERFORMANCE: lower_better
 # DESCRIPTION: 10-year cardiovascular risk prediction for patients with established vascular disease
 # OUTPUT_DESCRIPTION: 10-year cardiovascular event risk expressed as a percentage
+# PRIMARY_OUTPUT: final_risk_score
+# OUTPUT_LABEL: 10-Year CV Risk
+# OUTPUT_UNIT: %
+# OUTPUT_FORMAT: {value:.1f}%
+# GRADE_VARIABLES: low_risk, moderate_risk, high_risk
 
 # Parameter validation rules
 age_valid: age >= 18 and age <= 100
