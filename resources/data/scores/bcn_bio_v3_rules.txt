@@ -1,0 +1,346 @@
+# BCN-BIO Score Calculation Rules - Version 3 (2022)
+# Barcelona Bio-Heart Failure Risk Calculator
+# Reference V3: https://doi.org/10.1002/ejhf.2752
+# Reference V2: https://doi.org/10.1002/ejhf.949
+# Reference V1: https://doi.org/10.1371/journal.pone.0085466
+# Web Calculator: http://www.bcnbiohfcalculator.cat
+
+# SCORE_METADATA:
+# SCORE_NAME: BCN Bio-HF v3
+# RANGE: 0-100
+# TYPE: continuous
+# UNIT: percent
+# PERFORMANCE: lower_better
+# DESCRIPTION: Heart failure risk prediction (Barcelona Bio-Heart Failure Calculator V3) - recalibrated on contemporary cohort (2010-2018) with SGLT2i treatment and extended 5-year predictions
+# OUTPUT_DESCRIPTION: Risk probability for all-cause death, HF hospitalization, or composite endpoint (1-5 years)
+# PRIMARY_OUTPUT: mortality_1yr
+# OUTPUT_LABEL: 1-Year All-Cause Death Risk
+# OUTPUT_UNIT: %
+# OUTPUT_FORMAT: {value:.1f}%
+# GRADE_VARIABLES: low_risk,intermediate_risk,high_risk,very_high_risk
+# 
+# NOTE: This rules file contains validation and classification rules only.
+# The actual BCN Bio v3 score calculation requires complex beta coefficients from CSV
+# and is implemented in cadicalc.logic.bcn_bio_v3() Python function.
+# For accurate BCN Bio v3 calculations, use the Python API directly.
+
+# KEY DIFFERENCES FROM V2:
+# 1. Recalibrated on contemporary cohort (831 patients, July 2010 - November 2018)
+# 2. SGLT2i treatment parameter added (first calculator to include this medication class)
+# 3. Extended predictions: 1, 2, 3, 4, 5 years (v2 was only 1-3 years)
+# 4. Three prediction endpoints available:
+#    - All-cause death (primary endpoint)
+#    - Heart failure hospitalization (competing risk analysis)
+#    - Composite endpoint (death or HF hospitalization)
+# 5. Updated beta coefficients for improved calibration in contemporary cohorts
+
+
+# Parameters used in this score:
+# age: int                         # Patient age in years
+# female: int                      # Female gender (1) or male (0)
+# nyha: int                        # NYHA class (1-4)
+# lvef: int                        # Left ventricular ejection fraction (%)
+# sodium: int                      # Serum sodium (mmol/L)
+# egfr: float                      # Estimated glomerular filtration rate (mL/min/1.73m²)
+# hemoglobin: float                # Hemoglobin (g/dL)
+# furosemide_dose_2: bool          # Furosemide dose category 2 (>40 mg/day) (0 = No, 1 = Yes)
+# statin: bool                     # Statin treatment (0 = No, 1 = Yes)
+# acei_arb: bool                   # ACE inhibitor or ARB treatment (0 = No, 1 = Yes)
+# beta_blocker: bool               # Beta-blocker treatment (0 = No, 1 = Yes)
+# mra: bool                        # Mineralocorticoid receptor antagonist treatment (0 = No, 1 = Yes)
+# sglt2i: bool                     # SGLT2 inhibitor treatment (0 = No, 1 = Yes) [NEW IN V3]
+# arni: bool                       # ARNI treatment (0 = No, 1 = Yes)
+# icd: bool                        # Implantable cardioverter defibrillator (0 = No, 1 = Yes)
+# crt: bool                        # Cardiac resynchronization therapy (0 = No, 1 = Yes)
+# ntprobnp: float                  # NT-proBNP biomarker (pg/mL) (use 0 if not available)
+# hs_ctnt: float                   # High-sensitivity cardiac Troponin T (ng/L) (use 0 if not available)
+# st2: float                       # ST2 biomarker (ng/mL) (use 0 if not available)
+# hf_duration: int                 # Heart failure duration (months)
+# diabetes: bool                   # Diabetes diagnosis (0 = No, 1 = Yes)
+# prev_admission: bool             # Previous heart failure hospitalization in last year (0 = No, 1 = Yes)
+
+
+# ============================================================================
+# RISK SCORE CALCULATION (Version 3)
+# ============================================================================
+# Formula: risk_score = 1 - surv_estimate^exp(vector_multiplications - sum_product)
+#
+# Where:
+#   - surv_estimate depends on target year and endpoint:
+#     * All-cause death: 1yr=TBD, 2yr=TBD, 3yr=TBD, 4yr=TBD, 5yr=TBD
+#     * HF hospitalization: 1yr=TBD, 2yr=TBD, 3yr=TBD, 4yr=TBD, 5yr=TBD
+#     * Composite: 1yr=TBD, 2yr=TBD, 3yr=TBD, 4yr=TBD, 5yr=TBD
+#   - sum_product is model-specific and endpoint-specific (from v3 coefficients CSV)
+#   - vector_multiplications = sum of (parameter * coefficient) for all parameters
+#
+# Parameters need preprocessing:
+#   - NYHA: I/II → 0, III/IV → 1
+#   - LVEF: ≥45% → 1, <45% → 0  
+#   - NT-proBNP, hs-cTnT: use log() transformation
+#   - ST2: divide by 10, use both st2/10 and (st2/10)²
+#   - HF duration: use log() transformation
+#   - Missing values: impute with median or clamp to 1st/99th percentile
+
+# ============================================================================
+# MODEL SELECTION RULES
+# ============================================================================
+# Model 1: Clinical only (baseline - all V3 parameters except biomarkers)
+model_1_applicable: true
+
+# Model 2: Clinical + NT-proBNP
+model_2_applicable: ntprobnp > 0
+
+# Model 3: Clinical + hs-cTnT  
+model_3_applicable: hs_ctnt > 0
+
+# Model 4: Clinical + ST2
+model_4_applicable: st2 > 0
+
+# Model 5: Clinical + NT-proBNP + ST2
+model_5_applicable: ntprobnp > 0 and st2 > 0
+
+# Model 6: Clinical + NT-proBNP + hs-cTnT
+model_6_applicable: ntprobnp > 0 and hs_ctnt > 0
+
+# Model 7: Clinical + hs-cTnT + ST2
+model_7_applicable: hs_ctnt > 0 and st2 > 0
+
+# Model 8: Clinical + all biomarkers (NT-proBNP + hs-cTnT + ST2)
+model_8_applicable: ntprobnp > 0 and hs_ctnt > 0 and st2 > 0
+
+# ============================================================================
+# ENDPOINT SELECTION
+# ============================================================================
+# V3 supports three different prediction endpoints
+# endpoint: 1 = all-cause death, 2 = HF hospitalization, 3 = composite
+endpoint_death: true
+endpoint_hf_hosp: true
+endpoint_composite: true
+
+# ============================================================================
+# PARAMETER VALIDATION (V3 includes SGLT2i)
+# ============================================================================
+
+# Core clinical parameters (ranges from v3 cohort - to be updated from supplementary materials)
+age_valid: age >= 18 and age <= 100
+lvef_valid: lvef >= 10 and lvef <= 80
+sodium_valid: sodium >= 120 and sodium <= 150
+egfr_valid: egfr >= 5 and egfr <= 120
+hemoglobin_valid: hemoglobin >= 7 and hemoglobin <= 20
+nyha_valid: nyha >= 1 and nyha <= 4
+
+# Treatment validation (all boolean)
+statin_valid: statin >= 0 and statin <= 1
+acei_arb_valid: acei_arb >= 0 and acei_arb <= 1
+beta_blocker_valid: beta_blocker >= 0 and beta_blocker <= 1
+mra_valid: mra >= 0 and mra <= 1
+sglt2i_valid: sglt2i >= 0 and sglt2i <= 1
+arni_valid: arni >= 0 and arni <= 1
+icd_valid: icd >= 0 and icd <= 1
+crt_valid: crt >= 0 and crt <= 1
+
+# Biomarker validation (positive values when present)
+ntprobnp_valid: ntprobnp >= 0
+hs_ctnt_valid: hs_ctnt >= 0
+st2_valid: st2 >= 0
+
+# ============================================================================
+# PARAMETER COMPLETENESS CHECKS
+# ============================================================================
+
+# Mandatory parameters for Model 1 (Clinical)
+model1_complete: age > 0 and female >= 0 and nyha >= 1 and lvef > 0 and sodium > 0 and egfr > 0 and hemoglobin > 0
+
+# V3-specific mandatory parameters (includes SGLT2i)
+v3_params_complete: hf_duration >= 0 and diabetes >= 0 and prev_admission >= 0 and mra >= 0 and icd >= 0 and crt >= 0 and arni >= 0 and sglt2i >= 0
+
+# Full clinical model completeness
+clinical_model_complete: model1_complete and v3_params_complete and acei_arb >= 0 and beta_blocker >= 0 and statin >= 0
+
+# ============================================================================
+# PREPROCESSING CALCULATIONS
+# ============================================================================
+
+# NYHA conversion (I/II = 0, III/IV = 1)
+nyha_binary: nyha >= 3
+
+# LVEF binary (≥45% = 1, <45% = 0)
+lvef_binary: lvef >= 45
+
+# Furosemide dose categories (convert mg/day to binary indicators)
+# Note: These transformations are handled in Python (_preprocess_bcn_parameters)
+# because they require conditional logic not supported by the parser.
+# The CSV has 3 dose columns (dose_1, dose_2, dose_3) for different dose ranges:
+#   dose_1: 0-40 mg/day
+#   dose_2: 41-80 mg/day  
+#   dose_3: >80 mg/day
+
+# Biomarker transformations
+# Note: Log transformations and conditional logic are handled in Python
+# (_preprocess_bcn_parameters function in logic.py) because the parser
+# doesn't support conditional expressions or complex function calls.
+#
+# The following transformations are applied in Python:
+#   log_ntprobnp = log(ntprobnp) if ntprobnp > 0 else 0
+#   log_hsctnt = log(hs_ctnt) if hs_ctnt > 0 else 0
+#   sqr_log_hsctnt = log(hs_ctnt)^2 if hs_ctnt > 0 else 0
+#   st2_div_10 = st2/10 if st2 > 0 else 0
+#   sqr_st2_div_10 = (st2/10)^2 if st2 > 0 else 0
+#   log_hf_duration = log(hf_duration) if hf_duration > 0 else 0
+
+# ============================================================================
+# SCORE CALCULATION 
+# ============================================================================
+# Full BCN Bio v3 calculation using vector operations
+# Formula: risk_score = 1 - surv_estimate^exp(vector_sum - sum_product)
+
+# Preprocessing - NYHA binary (III/IV = 1, I/II = 0)
+nyha_processed: nyha >= 3
+
+# Preprocessing - LVEF binary (>=45% = 1, <45% = 0)
+lvef_processed: lvef >= 45
+
+# Log-transformed HF duration
+# DSL supports log() function, use max() to avoid log(0)
+log_hf_duration: log(max(hf_duration, 1))
+
+# ============================================================================
+# BETA COEFFICIENTS - Model 1 (Clinical Only) - V3 ALL-CAUSE DEATH
+# ============================================================================
+# Source: Supplementary Tables S5-S7 (to be filled from paper)
+# Note: These are PLACEHOLDER values - need to be updated from supplementary materials
+# V3 coefficients differ from V2 due to recalibration on contemporary cohort
+
+beta_age: 0.0216806
+beta_female: 0.3217541
+beta_nyha: 0.5515222
+beta_lvef: -0.6057101
+beta_sodium: -0.0328032
+beta_egfr: -0.0094880
+beta_hemoglobin: -0.1290773
+beta_furosemide_1: 0.0
+beta_furosemide_dose_2: 0.3640228
+beta_statin: -0.2639846
+beta_acei_arb: -0.2748860
+beta_beta_blocker: -0.4458443
+beta_log_hf_duration: 0.1549270
+beta_diabetes: 0.2199726
+beta_prev_admission: 0.5367517
+beta_mra: -0.0971658
+beta_icd: -0.3214700
+beta_crt: -0.2779412
+beta_arni: -0.5395324
+beta_sglt2i: -0.4000000  # NEW IN V3 - PLACEHOLDER value, needs update from paper
+
+# Model constants (Model 1) - PLACEHOLDER values for 1-year all-cause death
+sum_product: -2.06210515390792
+surv_estimate: 0.94255165
+
+# ============================================================================
+# VECTOR SUM CALCULATION
+# ============================================================================
+# Sum of (parameter * coefficient) for all parameters
+# V3 adds SGLT2i to the calculation
+vector_sum: sum(
+    age * beta_age,
+    female * beta_female,
+    nyha_processed * beta_nyha,
+    lvef_processed * beta_lvef,
+    sodium * beta_sodium,
+    egfr * beta_egfr,
+    hemoglobin * beta_hemoglobin,
+    furosemide_dose_2 * beta_furosemide_dose_2,
+    statin * beta_statin,
+    acei_arb * beta_acei_arb,
+    beta_blocker * beta_beta_blocker,
+    log_hf_duration * beta_log_hf_duration,
+    diabetes * beta_diabetes,
+    prev_admission * beta_prev_admission,
+    mra * beta_mra,
+    icd * beta_icd,
+    crt * beta_crt,
+    arni * beta_arni,
+    sglt2i * beta_sglt2i
+)
+
+# ============================================================================
+# RISK CALCULATION (ALL-CAUSE DEATH - 1 YEAR)
+# ============================================================================
+# BCN Bio v3 risk formula: risk_score = 1 - surv_estimate^exp(vector_sum - sum_product)
+
+# Step 1: Calculate the exponent
+exponent_value: exp(vector_sum - sum_product)
+
+# Step 2: Calculate surv_estimate raised to exponent (using pow function)
+survival_probability: pow(surv_estimate, exponent_value)
+
+# Step 3: Calculate risk (1 - survival)
+risk: 1 - survival_probability
+
+# Step 4: Convert to percentage (0-100 scale)
+score: risk * 100
+
+# ============================================================================
+# RISK STRATIFICATION (V3)
+# ============================================================================
+# Risk categories based on predicted probability
+# These thresholds may need adjustment based on V3 validation data
+
+low_risk: score < 10
+intermediate_risk: score >= 10 and score < 30
+high_risk: score >= 30 and score < 50
+very_high_risk: score >= 50
+
+# ============================================================================
+# MODEL PERFORMANCE METRICS (V3 - from paper)
+# ============================================================================
+# For 3-biomarker model (Model 8):
+# All-cause death: Harrell's C = 0.80, AUC 1-year = 0.85, AUC 5-year = 0.86
+# HF hospitalization: Harrell's C = 0.75, AUC 1-year = 0.78, AUC 5-year = 0.75
+# Composite endpoint: Harrell's C = 0.76, AUC 1-year = 0.80, AUC 5-year = 0.82
+
+# ============================================================================
+# ADDITIONAL ENDPOINTS (V3)
+# ============================================================================
+# V3 supports prediction of:
+# 1. All-cause death (primary endpoint shown above)
+# 2. Heart failure hospitalization (competing risk analysis)
+# 3. Composite endpoint (death or HF hospitalization)
+#
+# Each endpoint has its own set of:
+# - Beta coefficients (from Tables S5-S7)
+# - Survival estimates for years 1-5
+# - Sum products
+#
+# These require separate Python implementation in cadicalc.logic.bcn_bio_v3()
+# with endpoint selection parameter
+
+# ============================================================================
+# EXTENDED TIMEFRAMES (V3)
+# ============================================================================
+# V3 extends predictions from 3 years (V2) to 5 years
+# Available predictions: 1, 2, 3, 4, 5 years
+# Each timeframe has different survival estimates
+#
+# Implementation requires survival_estimates table with:
+# - Rows: years 1-5
+# - Columns: endpoints (death, HF_hosp, composite) × models 1-8
+# Total: 5 × 3 × 8 = 120 survival estimate values
+
+# ============================================================================
+# NOTES FOR IMPLEMENTATION
+# ============================================================================
+# To complete V3 implementation, need from supplementary materials:
+# 1. Beta coefficients from Tables S5-S7 for:
+#    - All-cause death (3 models × clinical + biomarker combinations)
+#    - HF hospitalization (3 models × clinical + biomarker combinations)
+#    - Composite endpoint (3 models × clinical + biomarker combinations)
+# 2. Survival estimates for years 1-5 for each endpoint and model
+# 3. Sum product (intercept) values for each model and endpoint
+# 4. Parameter ranges/medians from the v3 cohort (831 patients, 2010-2018)
+#
+# Key implementation difference: Python function needs to support:
+# - endpoint parameter (1=death, 2=HF_hosp, 3=composite)
+# - target_year parameter (1-5 instead of 1-3)
+# - sglt2i treatment parameter
+# - Different coefficients for each endpoint
