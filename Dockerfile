@@ -9,7 +9,7 @@ RUN apt-get update && \
     apt-get install -y \
     libdbus-1-dev \
     libegl1-mesa-dev \
-    libgl1-mesa-glx \
+    libgl1 \
     libglib2.0-0 \
     libglu1-mesa-dev \
     libx11-xcb1 \
@@ -45,6 +45,8 @@ RUN rm -rf /opt/cadicalc/.venv && \
 # Install cadicalc dependencies
 WORKDIR /opt/cadicalc
 
+# Create an empty setup.cfg to silence a warning from poetry
+# then install dependencies including dev dependencies
 RUN touch 'setup.cfg' && \
     pip install --upgrade pip && \
     pip install poetry && \

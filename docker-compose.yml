@@ -16,12 +16,32 @@ services:
     volumes:
       - "${PWD:-.}:/opt/cadicalc"
 
+  tests-headless:
+    image: cadicalc:0.1
+    container_name: cadicalc_tests_headless
+    depends_on:
+      - cadicalc
+    command:
+      ["pytest", "--maxfail=1", "--disable-warnings", "-v", "-m", "not gui"]
+    volumes:
+      - "${PWD:-.}:/opt/cadicalc"
+
   coverage:
     image: cadicalc:0.1
     container_name: cadicalc_coverage
     depends_on:
       - cadicalc
-    command: ["coverage", "run", "--source=.", "-m", "pytest", "--maxfail=1", "--disable-warnings", "-v"]
+    command:
+      [
+        "coverage",
+        "run",
+        "--source=.",
+        "-m",
+        "pytest",
+        "--maxfail=1",
+        "--disable-warnings",
+        "-v",
+      ]
     volumes:
       - "${PWD:-.}:/opt/cadicalc"
 
@@ -46,7 +66,7 @@ services:
     volumes:
       - .:/opt/cadicalc
 
-# Build windows executable
+  # Build windows executable
   build-windows:
     build:
       context: .
@@ -56,4 +76,20 @@ services:
     working_dir: /opt/cadicalc
     volumes:
       - .:/opt/cadicalc
-    command: ["bash", "-c", "cd /opt/cadicalc && pyiinstaller --onefile --windowed --add-data 'cadicalc:cadicalc' cadicalc.py --add-data 'resources:resources' --distpath /opt/cadicalc/dist"]
+    command:
+      [
+        "bash",
+        "-c",
+        "cd /opt/cadicalc && pyinstaller --onefile --windowed --add-data 'cadicalc:cadicalc' cadicalc.py --add-data 'resources:resources' --distpath /opt/cadicalc/dist",
+      ]
+
+  # SonarQube Scanner
+  sonar-scanner:
+    image: sonarsource/sonar-scanner-cli:latest
+    container_name: cadicalc_sonar_scanner
+    environment:
+      - SONAR_HOST_URL=http://host.docker.internal:9000
+      - SONAR_TOKEN=${SONAR_TOKEN}
+    volumes:
+      - .:/usr/src
+    working_dir: /usr/src
