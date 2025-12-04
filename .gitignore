@@ -180,3 +180,8 @@ cython_debug/
 .coverage-dir/*
 .coverage-dir/**
 .coverage-dir/lcov.info
+.sonar/report-task.txt
+
+
+# sonarqube
+.sonar/
