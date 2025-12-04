@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Project Visualizer Tool.
 
-Creates comprehensive visualizations of Python project structure at varying detail levels.
+Creates visualizations of Python project structure at varying detail levels.
 
 Usage:
     python project_visualizer.py [--level LEVEL] [--format FORMAT] [--output-dir DIR]
