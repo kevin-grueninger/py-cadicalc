@@ -28,7 +28,7 @@ Rectangle {
     radius: Style.panel.borderRadius
     Component.onCompleted: {
         // Initialize the stored value from the enum value
-        if (enumValue && enumValue["value"] !== undefined && enumValue["value"] !== "")
+        if (enumValue && enumValue["value"] !== undefined && enumValue["value"] !== null && enumValue["value"] !== "")
             storedValue = enumValue["value"];
         else
             storedValue = translate.tr("k_na");
@@ -66,7 +66,7 @@ Rectangle {
         else
             enumComponent.model = [];
         // Set the stored value and ComboBox index
-        if (newEnumValue && newEnumValue["value"] !== undefined && newEnumValue["value"] !== "")
+        if (newEnumValue && newEnumValue["value"] !== undefined && newEnumValue["value"] !== null && newEnumValue["value"] !== "")
             storedValue = newEnumValue["value"];
         else
             storedValue = translate.tr("k_na");
@@ -119,10 +119,18 @@ Rectangle {
 
             // Update stored value when user changes selection
             storedValue = model[currentIndex];
-            if (enumValue && enumValue.value !== undefined)
-                enumValue["value"] = storedValue;
-            else if (enumValue)
-                enumValue["value"] = storedValue;
+            
+            // Check if user selected "N/A" - treat as null for Optional enum types
+            if (storedValue === translate.tr("k_na")) {
+                if (enumValue)
+                    enumValue["value"] = null;
+            } else {
+                if (enumValue && enumValue.value !== undefined)
+                    enumValue["value"] = storedValue;
+                else if (enumValue)
+                    enumValue["value"] = storedValue;
+            }
+            
             // Ensure the enumValue has the correct qt_type
             if (enumValue)
                 enumValue.qt_type = "Enum";

@@ -82,6 +82,15 @@ Rectangle {
                         Layout.preferredWidth: table.width * 0.7
                         name: model.name
                         value: model.value
+
+                        
+                        Component.onCompleted: 
+                        {
+                            
+                            console.log(model.name + ": " + JSON.stringify(model.value));
+                            
+                        }
+                        
                     }
 
                 }

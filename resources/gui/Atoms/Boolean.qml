@@ -112,15 +112,15 @@ import QtQuick.Layouts 2.15
 ContentRect {
     id: booleanWrapper
 
-    property bool booleanValue: false // Source of truth, defaults to false
+    property var booleanValue: null // Source of truth, supports null/true/false for Optional[bool]
     property bool enabled: true
 
-    signal valueChanged(bool value)
+    signal valueChanged(var value)
 
     // When booleanValue changes, emit the signal and update the ComboBox
     onBooleanValueChanged: {
         valueChanged(booleanValue);
-        var targetIndex = booleanValue ? 0 : 1;
+        var targetIndex = booleanValue === null ? 2 : (booleanValue ? 0 : 1);
         if (booleanComboBox.currentIndex !== targetIndex)
             booleanComboBox.currentIndex = targetIndex;
 
@@ -134,13 +134,13 @@ ContentRect {
         anchors.top: parent.top
 
         objectName: "booleanComboBox"
-        model: [translate.tr("k_yes"), translate.tr("k_no")]
+        model: [translate.tr("k_yes"), translate.tr("k_no"), translate.tr("k_unknown")]
         enabled: booleanWrapper.enabled
         // Initialize currentIndex based on the initial booleanWrapper.booleanValue
-        currentIndex: booleanWrapper.booleanValue ? 0 : 1
+        currentIndex: booleanValue === null ? 2 : (booleanValue ? 0 : 1)
         onCurrentIndexChanged: {
             // When ComboBox index changes, update booleanWrapper.booleanValue
-            var newBoolValue = (currentIndex === 0);
+            var newBoolValue = (currentIndex === 0) ? true : ((currentIndex === 1) ? false : null);
             if (booleanWrapper.booleanValue !== newBoolValue)
                 booleanWrapper.booleanValue = newBoolValue;
 
@@ -151,12 +151,13 @@ ContentRect {
         function onLanguageChanged() {
             // Preserve the boolean value when the model/text changes
             var previousBoolValue = booleanWrapper.booleanValue;
-            booleanComboBox.model = [translate.tr("k_yes"), translate.tr("k_no")];
+            booleanComboBox.model = [translate.tr("k_yes"), translate.tr("k_no"), translate.tr("k_unknown")];
             // booleanWrapper.booleanValue will trigger onBooleanValueChanged,
             // which will set the correct currentIndex.
             // Or, more directly:
-            if (booleanComboBox.currentIndex !== (previousBoolValue ? 0 : 1))
-                booleanComboBox.currentIndex = previousBoolValue ? 0 : 1;
+            var targetIndex = previousBoolValue === null ? 2 : (previousBoolValue ? 0 : 1);
+            if (booleanComboBox.currentIndex !== targetIndex)
+                booleanComboBox.currentIndex = targetIndex;
 
             // Ensure booleanValue itself is not inadvertently changed if currentIndex was -1 during model update
             if (booleanWrapper.booleanValue !== previousBoolValue)

@@ -1,9 +1,9 @@
+import "Base"
 import Cadicalc 1.0
 import Gui 1.0
 import QtQuick 2.15
 import QtQuick.Controls 2.15
 import QtQuick.Layouts 2.15
-import "Base"
 
 Rectangle {
     id: tableRow
@@ -199,23 +199,61 @@ Rectangle {
     Component {
         id: complexTypeComponent
 
-        Rectangle {
-            color: Style.table.backgroundColor
+        ColumnLayout {
             anchors.fill: parent
+            spacing: Style.smallMargin || 5
 
-            MultiLineCell {
-                anchors.fill: parent
-                anchors.margins: Style.defaultPadding
-                cellData: valueLoader.value.dict
-                implicitHeight: Math.max(childrenRect.height, 50)
-                onValueChanged: {
-                    valueLoader.value.dict = value;
-                    tableRowChanged(valueLoader.value);
+            Repeater {
+                model: Object.keys(valueLoader.value.dict || {})
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: Style.defaultPadding
+
+                    Text {
+                        id: labelText
+
+                        Layout.preferredWidth: parent.width * 0.4
+                        text: modelData || translate.tr("k_no_name")
+                        color: Style.textColor
+                        font.family: Style.fontFamily
+                        font.pixelSize: Style.fontSizeDefault
+                        elide: Text.ElideRight
+                        verticalAlignment: Text.AlignVCenter
+                    }
+
+                    Loader {
+                        id: itemLoader
+
+                        property var modelKey: modelData
+                        property var itemValue: valueLoader.value.dict[modelKey]
+
+                        Layout.preferredWidth: parent.width * 0.6
+                        Layout.fillWidth: true
+                        sourceComponent: valueLoader.getValueType(itemValue)
+
+                        onLoaded: {
+                            // Connect value changes from the loaded component
+                            if (item) {
+                                // Different components use different signal names
+                                if (item.hasOwnProperty("valueChanged")) {
+                                    item.valueChanged.connect(function() {
+                                        valueLoader.value.dict[modelKey] = itemValue;
+                                        tableRowChanged(valueLoader.value);
+                                    });
+                                } else if (item.hasOwnProperty("valueEdited")) {
+                                    item.valueEdited.connect(function(newValue) {
+                                        itemValue.value = newValue;
+                                        valueLoader.value.dict[modelKey] = itemValue;
+                                        tableRowChanged(valueLoader.value);
+                                    });
+                                }
+                            }
+                        }
+                    }
                 }
             }
-
         }
-
     }
 
     Component {
@@ -233,10 +271,12 @@ Rectangle {
         id: booleanComponent
 
         Boolean {
-            booleanValue: valueLoader.value.value
+            booleanValue: valueLoader.value && valueLoader.value.value !== undefined ? valueLoader.value.value : null
             onValueChanged: {
-                valueLoader.value.value = booleanValue;
-                tableRowChanged(valueLoader.value);
+                if (valueLoader.value) {
+                    valueLoader.value.value = booleanValue;
+                    tableRowChanged(valueLoader.value);
+                }
             }
         }
 
@@ -377,6 +417,7 @@ Rectangle {
                 tableRowChanged(valueLoader.value);
             }
         }
+
     }
 
 }

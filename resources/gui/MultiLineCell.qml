@@ -137,6 +137,13 @@ Rectangle {
                     });
 
                 }
+                
+                Component.onCompleted: {
+                    console.log(
+                        JSON.stringify(item)   
+                    )
+                }
+                
             }
 
         }

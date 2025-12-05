@@ -91,6 +91,8 @@ Rectangle {
                                     tableRow.resetValidation();
                                 }
                             });
+
+                            console.log(model.name + ": " + JSON.stringify(model.value));
                         }
                     }
 

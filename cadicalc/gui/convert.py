@@ -736,6 +736,11 @@ class DictToData:
             return None
 
         enum_value = data.get("value")
+        
+        # Handle None/null values for Optional[Enum] types
+        if enum_value is None:
+            return None
+            
         # Split long line to satisfy linter
         enum_type = getattr(expected_type, "__origin__", expected_type) if expected_type else None
 

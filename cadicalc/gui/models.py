@@ -596,12 +596,21 @@ class TableModel(Bridge, QAbstractListModel):
                 key = self._keys[index.row()]
                 raw_data = self._data[key]
 
-                # For complex objects (dicts), put them in 'dict' key
-                # For simple values, put them in 'value' key
-                if isinstance(raw_data, dict):
-                    return {"dict": raw_data, "qt_type": "dict"}
-                else:
-                    return _data_to_dict(raw_data, key)
+                if raw_data is None:
+                    return None
+                # Safely get the origin type name
+                field_type = _resolve_qt_type(raw_data)
+                try:
+                    origin_type = field_type.__name__
+                except AttributeError:
+                    # Handle Union types and other complex types that don't have __name__
+                    origin_type = str(field_type)
+
+                child_type = None
+                if get_origin(field_type) is Union:
+                    child_type = util.get_optional_type(field_type)
+                table_data = _data_to_dict(raw_data, origin_type, child_type)
+                return table_data
             case self.TypeRole:
                 key = self._keys[index.row()]
                 return _resolve_qt_type(self._data[key])
