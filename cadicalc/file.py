@@ -1660,8 +1660,8 @@ def load_rules():
 
         logging.info("Loaded %d rules.", len(_rules))
         with resource.ResourceManager.instance() as rm:
-            rm.add_resource("data/rules", resource.Resource(_rules_text))
-            rm.add_resource("data/rules/validators", resource.Resource(_rules))
+            rm.add_later("data/rules", lambda: resource.Resource(_rules_text))
+            rm.add_later("data/rules/validators", lambda: resource.Resource(_rules))
 
         # Register each rule as a validator
         # _rules is a dict: field_name -> {function, parameters}
