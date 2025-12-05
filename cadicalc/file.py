@@ -1,6 +1,5 @@
 """Module for importing data from files and parsing."""
 
-import copy
 import csv
 import logging
 import os
@@ -18,7 +17,6 @@ from typing import (
     Any,
     Callable,
     Literal,
-    Mapping,
     MutableMapping,
     NewType,
     Optional,
@@ -31,7 +29,7 @@ import tomlkit.items
 import ujson as json
 
 from . import config, patient, resource, util
-from .parsers import Boolean, Number, collect_identifiers, rules, Rule
+from .parsers import Boolean, Number, rules
 from .score.core import score_from_text
 from .score.importer import ScoreImporter
 from .translate import translate_by_key

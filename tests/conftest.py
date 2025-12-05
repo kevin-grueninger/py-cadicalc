@@ -3,7 +3,6 @@
 This module provides common fixtures and configuration for all tests.
 """
 
-import sys
 from collections.abc import Generator
 from pathlib import Path
 from typing import Optional

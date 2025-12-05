@@ -488,7 +488,7 @@ class Score:
 
         # Find which grade variable is true
         for grade_var in grade_variables:
-            if grade_var in raw_results and raw_results[grade_var]:
+            if raw_results.get(grade_var):
                 # Convert variable name to readable label
                 label = grade_var.replace("_", " ").title()
 

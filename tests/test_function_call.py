@@ -3,7 +3,6 @@
 import pytest
 
 from cadicalc.parsers.parser_definitions import (
-    Boolean,
     Expression,
     FunctionCall,
     Identifier,

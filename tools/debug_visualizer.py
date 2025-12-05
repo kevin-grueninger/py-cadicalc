@@ -20,16 +20,10 @@ else:
 
 # Test analyzer
 try:
-    import argparse
-    import ast
-    import logging
-    from collections import defaultdict
     from dataclasses import dataclass, field
     from enum import Enum
-    from typing import Dict, List, Optional, Set
+    from typing import List, Optional, Set
 
-    import graphviz
-    import networkx as nx
 
     print("All imports successful!")
 

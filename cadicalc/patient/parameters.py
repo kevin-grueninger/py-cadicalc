@@ -29,7 +29,6 @@ from .medical_data import (
     Weight,
 )
 
-
 _BOOL_TRUE_VALUES = {"true", "1", "yes", "y", "t", "on"}
 _BOOL_FALSE_VALUES = {"false", "0", "no", "n", "f", "off"}
 _OPTIONAL_NONE_VALUES = {"", "unknown", "none"}

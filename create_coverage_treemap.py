@@ -5,7 +5,7 @@ import ast
 import sys
 from collections import defaultdict
 from pathlib import Path
-from typing import Dict, List, Tuple, Any
+from typing import Dict, List, Tuple
 
 try:
     from coverage import Coverage
@@ -343,8 +343,7 @@ def squarify(
 
 
 def evaluate_layout_quality(rects: List[Tuple[float, float, float, float]]) -> float:
-    """
-    Evaluate the quality of a treemap layout.
+    """Evaluate the quality of a treemap layout.
 
     Lower score is better. Considers:
     - Aspect ratios (prefer squares)
@@ -417,8 +416,7 @@ def split_vertical(
 def greedy_treemap(
     sizes: List[float], x: float, y: float, width: float, height: float, depth: int = 0
 ) -> List[Tuple[float, float, float, float]]:
-    """
-    Greedy treemap algorithm that tries both orientations and picks the best.
+    """Greedy treemap algorithm that tries both orientations and picks the best.
 
     At each level:
     1. Try horizontal split
@@ -532,8 +530,7 @@ def greedy_treemap(
 def squarify(
     data: Dict[str, Dict], output_path: str = "coverage_treemap.svg", mode: str = "coverage"
 ):
-    """
-    Create an SVG treemap visualization.
+    """Create an SVG treemap visualization.
 
     Args:
         data: Dictionary with module data
@@ -571,7 +568,7 @@ def squarify(
     svg_lines.extend(
         [
             f'<text x="{width / 2}" y="30" text-anchor="middle" fill="white" font-size="24" font-family="Arial">',
-            f"  Test Coverage by Module",
+            "  Test Coverage by Module",
             "</text>",
         ]
     )

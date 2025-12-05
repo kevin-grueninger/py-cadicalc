@@ -11,12 +11,12 @@ from hypothesis import strategies as st
 from hypothesis.strategies import composite
 
 from cadicalc.gui.convert import DictToData, dict_to_data
-from cadicalc.util import coerce_tri_state_bool
 from cadicalc.patient import (
     BloodPressure,
     Cholesterol,
     Statins,
 )
+from cadicalc.util import coerce_tri_state_bool
 
 
 # Define additional sample enums for complex testing

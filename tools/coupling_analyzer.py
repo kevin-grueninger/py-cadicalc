@@ -12,9 +12,8 @@ import logging
 import sys
 from collections import defaultdict
 from dataclasses import dataclass, field
-from enum import Enum
 from pathlib import Path
-from typing import Dict, List, Optional, Set, Tuple
+from typing import Dict, List, Optional, Set
 
 import graphviz
 import networkx as nx

@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Create architectural comparison diagrams showing current vs proposed structure."""
 
-import graphviz
 from pathlib import Path
+
+import graphviz
 
 
 def create_current_architecture():
