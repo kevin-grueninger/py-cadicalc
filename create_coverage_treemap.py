@@ -570,7 +570,7 @@ def squarify(
     # Add title
     svg_lines.extend(
         [
-            f'<text x="{width/2}" y="30" text-anchor="middle" fill="white" font-size="24" font-family="Arial">',
+            f'<text x="{width / 2}" y="30" text-anchor="middle" fill="white" font-size="24" font-family="Arial">',
             f"  Test Coverage by Module",
             "</text>",
         ]
@@ -765,10 +765,10 @@ def create_hierarchical_treemap_svg(
     # Add title
     svg_lines.extend(
         [
-            f'<text x="{width/2}" y="35" text-anchor="middle" fill="white" font-size="28" font-family="Arial" font-weight="bold">',
+            f'<text x="{width / 2}" y="35" text-anchor="middle" fill="white" font-size="28" font-family="Arial" font-weight="bold">',
             "  Test Coverage: Functions by Module",
             "</text>",
-            f'<text x="{width/2}" y="55" text-anchor="middle" fill="#ecf0f1" font-size="14" font-family="Arial">',
+            f'<text x="{width / 2}" y="55" text-anchor="middle" fill="#ecf0f1" font-size="14" font-family="Arial">',
             "  Box size = statements | Color = coverage %",
             "</text>",
         ]
@@ -816,7 +816,7 @@ def create_hierarchical_treemap_svg(
         if mh > 30:
             svg_lines.extend(
                 [
-                    f'<text x="{mx + mw/2}" y="{label_y}" text-anchor="middle" class="module-label" font-size="14">',
+                    f'<text x="{mx + mw / 2}" y="{label_y}" text-anchor="middle" class="module-label" font-size="14">',
                     f"  {module_name}",
                     "</text>",
                 ]
@@ -896,9 +896,9 @@ def create_hierarchical_treemap_svg(
 
                 # Special tooltip for ellipsis box
                 if func["name"] == "...":
-                    tooltip = f'{module_name} {func["file"]}: {func_coverage:.1f}% avg coverage, {func["stmts"]} stmts'
+                    tooltip = f"{module_name} {func['file']}: {func_coverage:.1f}% avg coverage, {func['stmts']} stmts"
                 else:
-                    tooltip = f'{module_name}.{func["name"]}: {func_coverage:.1f}% ({func["stmts"]} stmts) in {func["file"]}'
+                    tooltip = f"{module_name}.{func['name']}: {func_coverage:.1f}% ({func['stmts']} stmts) in {func['file']}"
 
                 # Draw function rectangle
                 svg_lines.extend(
@@ -919,7 +919,7 @@ def create_hierarchical_treemap_svg(
 
                     svg_lines.extend(
                         [
-                            f'<text x="{fx + fw/2}" y="{fy + fh/2 + 3}" text-anchor="middle" class="function-label">',
+                            f'<text x="{fx + fw / 2}" y="{fy + fh / 2 + 3}" text-anchor="middle" class="function-label">',
                             f"  {func_name}",
                             "</text>",
                         ]

@@ -117,12 +117,12 @@ class TestBoolean:
             except AttributeError:
                 pass
 
-        assert (
-            combo_box is not None
-        ), "booleanComboBox QObject not found using findChild or as a direct property"
-        assert isinstance(
-            combo_box, QObject
-        ), f"booleanComboBox is not a QObject, but {type(combo_box)}"
+        assert combo_box is not None, (
+            "booleanComboBox QObject not found using findChild or as a direct property"
+        )
+        assert isinstance(combo_box, QObject), (
+            f"booleanComboBox is not a QObject, but {type(combo_box)}"
+        )
 
         return root_item, combo_box
 
@@ -151,9 +151,9 @@ class TestBoolean:
 
         # Default booleanValue should be false and ComboBox index 1 ('No')
         assert not root_item.property("booleanValue"), "Default booleanValue should be false"
-        assert (
-            combo_box.property("currentIndex") == 1
-        ), "ComboBox should be 'No' (index 1) for default false"
+        assert combo_box.property("currentIndex") == 1, (
+            "ComboBox should be 'No' (index 1) for default false"
+        )
 
     def test_boolean_initial_state_true_via_set_property(
         self, vgt_test_main: ComponentTestMain, qtbot: QtBot
@@ -166,9 +166,9 @@ class TestBoolean:
         qtbot.waitUntil(lambda: combo_box.property("currentIndex") == 0, timeout=10)
 
         assert root_item.property("booleanValue"), "booleanValue should be true after setProperty"
-        assert (
-            combo_box.property("currentIndex") == 0
-        ), "ComboBox should be 'Yes' (index 0) after setting booleanValue to true"
+        assert combo_box.property("currentIndex") == 0, (
+            "ComboBox should be 'Yes' (index 0) after setting booleanValue to true"
+        )
 
     def test_boolean_combobox_change_to_yes_emits_signal(
         self, vgt_test_main: ComponentTestMain, qtbot: QtBot
@@ -187,9 +187,9 @@ class TestBoolean:
         qtbot.waitUntil(lambda: signal_mock.called, timeout=10)
 
         signal_mock.assert_called_once_with(True)
-        assert root_item.property(
-            "booleanValue"
-        ), "booleanValue should be True after ComboBox changed to Yes"
+        assert root_item.property("booleanValue"), (
+            "booleanValue should be True after ComboBox changed to Yes"
+        )
         root_item.valueChanged.disconnect(signal_mock)  # type: ignore[attr-defined]
 
     def test_boolean_combobox_change_to_no_emits_signal(
@@ -209,9 +209,9 @@ class TestBoolean:
         qtbot.waitUntil(lambda: signal_mock.called, timeout=10)
 
         signal_mock.assert_called_once_with(False)
-        assert not root_item.property(
-            "booleanValue"
-        ), "booleanValue should be False after ComboBox changed to No"
+        assert not root_item.property("booleanValue"), (
+            "booleanValue should be False after ComboBox changed to No"
+        )
         root_item.valueChanged.disconnect(signal_mock)  # type: ignore[attr-defined]
 
     def test_boolean_programmatic_change_updates_combobox(
@@ -243,9 +243,9 @@ class TestBoolean:
 
         root_item.setProperty("enabled", False)
         qtbot.waitUntil(lambda: not combo_box.property("enabled"), timeout=10)
-        assert not combo_box.property(
-            "enabled"
-        ), "ComboBox should be disabled when wrapper is disabled"
+        assert not combo_box.property("enabled"), (
+            "ComboBox should be disabled when wrapper is disabled"
+        )
 
         root_item.setProperty("enabled", True)
         qtbot.waitUntil(lambda: combo_box.property("enabled"), timeout=10)
@@ -516,9 +516,9 @@ class TestCTextField:
 
         # Verify it's a TextField component
         assert textfield.property("text") is not None, "TextField should have text property"
-        assert (
-            textfield.property("placeholderText") is not None
-        ), "TextField should have placeholderText property"
+        assert textfield.property("placeholderText") is not None, (
+            "TextField should have placeholderText property"
+        )
 
     def test_ctextfield_text_property(self, vgt_test_main: ComponentTestMain, qtbot: QtBot) -> None:
         """Test CTextField text property."""
@@ -542,9 +542,9 @@ class TestCTextField:
         textfield.setProperty("placeholderText", placeholder_text)
         qtbot.wait(50)
 
-        assert (
-            textfield.property("placeholderText") == placeholder_text
-        ), f"TextField placeholder should be '{placeholder_text}'"
+        assert textfield.property("placeholderText") == placeholder_text, (
+            f"TextField placeholder should be '{placeholder_text}'"
+        )
 
     def test_ctextfield_enabled_state(self, vgt_test_main: ComponentTestMain, qtbot: QtBot) -> None:
         """Test CTextField enabled/disabled states."""
@@ -597,9 +597,9 @@ class TestCTextField:
 
         # Test validator property exists
         validator_property = textfield.property("validator")
-        assert (
-            validator_property is not None or textfield.property("validator") is None
-        ), "TextField should have validator property"
+        assert validator_property is not None or textfield.property("validator") is None, (
+            "TextField should have validator property"
+        )
 
 
 class TestCComboBox:
@@ -623,16 +623,16 @@ class TestCComboBox:
         combobox = self._load_and_get_combobox(vgt_test_main, qtbot)
 
         # Verify it's a ComboBox component by checking essential properties
-        assert (
-            combobox.property("currentIndex") is not None
-        ), "ComboBox should have currentIndex property"
+        assert combobox.property("currentIndex") is not None, (
+            "ComboBox should have currentIndex property"
+        )
 
         # Check that ComboBox specific properties exist (these should exist even if null/undefined)
         # For ComboBox, currentIndex should be accessible, and we can set a model
         current_index = combobox.property("currentIndex")
-        assert isinstance(
-            current_index, int
-        ), f"currentIndex should be an integer, got {type(current_index)}"
+        assert isinstance(current_index, int), (
+            f"currentIndex should be an integer, got {type(current_index)}"
+        )
 
         # Test that we can set a simple model (this verifies the model property works)
         test_model = ["Option 1", "Option 2", "Option 3"]
@@ -654,9 +654,9 @@ class TestCComboBox:
         combobox.setProperty("placeholderText", placeholder_text)
         qtbot.wait(50)
 
-        assert (
-            combobox.property("placeholderText") == placeholder_text
-        ), f"ComboBox placeholder should be '{placeholder_text}'"
+        assert combobox.property("placeholderText") == placeholder_text, (
+            f"ComboBox placeholder should be '{placeholder_text}'"
+        )
 
     def test_ccombobox_current_index(self, vgt_test_main: ComponentTestMain, qtbot: QtBot) -> None:
         """Test CComboBox currentIndex property."""
@@ -702,9 +702,9 @@ class TestCComboBox:
         test_color = "#FF0000"
         combobox.setProperty("borderColorOverride", test_color)
         qtbot.wait(50)
-        assert (
-            combobox.property("borderColorOverride") == test_color
-        ), f"ComboBox borderColorOverride should be '{test_color}'"
+        assert combobox.property("borderColorOverride") == test_color, (
+            f"ComboBox borderColorOverride should be '{test_color}'"
+        )
 
     def test_ccombobox_focus_state(self, vgt_test_main: ComponentTestMain, qtbot: QtBot) -> None:
         """Test CComboBox focus states."""

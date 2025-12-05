@@ -247,9 +247,9 @@ class TestScoreIntegrationWithApp:
         logger.info(f"Available widgets before looking for reportButton: {available_widgets}")
 
         report_button = wait_for_widget(qtbot, root, "reportButton", timeout=10)
-        assert (
-            report_button is not None
-        ), f"reportButton not found in QML interface. Available widgets: {available_widgets}"
+        assert report_button is not None, (
+            f"reportButton not found in QML interface. Available widgets: {available_widgets}"
+        )
 
         success = invoke_qml_method(report_button, "clicked")
         assert success, "Failed to click report button"

@@ -142,9 +142,9 @@ class TestQMLCoreSmoke:
                 or resources_gui.resolve() in path.resolve().parents
                 for path in import_path_objects
             )
-            assert (
-                found_resources_path
-            ), f"Resources GUI path not found in import paths: {import_paths}"
+            assert found_resources_path, (
+                f"Resources GUI path not found in import paths: {import_paths}"
+            )
 
     def test_qml_syntax_validation_with_simple_components(self, qml_engine):
         """Test QML syntax validation using simple components."""

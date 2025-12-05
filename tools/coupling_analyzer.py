@@ -617,7 +617,7 @@ def main() -> None:
     if analyzer.circular_dependencies:
         print("\n=== CIRCULAR DEPENDENCIES FOUND ===")
         for i, cycle in enumerate(analyzer.circular_dependencies):
-            print(f"Cycle {i+1}: {' -> '.join([*cycle, cycle[0]])}")
+            print(f"Cycle {i + 1}: {' -> '.join([*cycle, cycle[0]])}")
 
     # Generate visualizations
     visualizer = CouplingVisualizer(analyzer)

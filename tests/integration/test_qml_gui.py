@@ -183,9 +183,9 @@ class TestQMLGUISmoke:
         with qtbot.waitSignal(qml_helper.loaded, timeout=500) as blocker:
             qml_engine.load(QUrl.fromLocalFile(str(mock_qml_path)))
 
-        assert (
-            qml_helper.load_success
-        ), f"Failed to load MockCadicalc.qml: {qml_helper.error_message}"
+        assert qml_helper.load_success, (
+            f"Failed to load MockCadicalc.qml: {qml_helper.error_message}"
+        )
 
     def test_gui_components_import_paths(self, qml_engine):
         """Test that GUI component import paths are correctly configured."""
@@ -198,9 +198,9 @@ class TestQMLGUISmoke:
         import_paths_normalized = [str(Path(p).resolve()) for p in import_paths]
         resources_gui_normalized = str(Path(resources_gui_path).resolve())
 
-        assert any(
-            resources_gui_normalized in path for path in import_paths_normalized
-        ), f"resources/gui path not found in import paths: {import_paths}"
+        assert any(resources_gui_normalized in path for path in import_paths_normalized), (
+            f"resources/gui path not found in import paths: {import_paths}"
+        )
 
     @pytest.mark.parametrize(
         "qml_file",

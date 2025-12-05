@@ -154,12 +154,12 @@ class TestNavigationIdempotency:
 
                 # Verify route independence - both routes should yield identical state
                 assert route_a_source == route_b_source, "Different routes should yield same source"
-                assert (
-                    route_a_has_data == route_b_has_data
-                ), "Different routes should yield same data state"
-                assert (
-                    route_a_row_count == route_b_row_count
-                ), "Different routes should yield same row count"
+                assert route_a_has_data == route_b_has_data, (
+                    "Different routes should yield same data state"
+                )
+                assert route_a_row_count == route_b_row_count, (
+                    "Different routes should yield same row count"
+                )
 
     def test_rapid_navigation_stability(
         self, vgt_app: App, vgt_capture_logs: list[Any], qtbot: QtBot
@@ -202,9 +202,9 @@ class TestNavigationIdempotency:
 
             # Verify final navigation succeeded
             final_source = get_source_string("mainLoader")
-            assert (
-                "Table.qml" in final_source
-            ), f"Should end up on Table.qml despite rapid clicks, got: '{final_source}'"
+            assert "Table.qml" in final_source, (
+                f"Should end up on Table.qml despite rapid clicks, got: '{final_source}'"
+            )
 
             # Explicitly load clinical data into the model
             if hasattr(table_model, "load_resource"):
@@ -214,12 +214,12 @@ class TestNavigationIdempotency:
                 )
 
             # Verify model has data
-            assert getattr(
-                table_model, "hasData", lambda: False
-            )(), "Should have data despite rapid clicks"
-            assert (
-                getattr(table_model, "rowCount", lambda: 0)() > 0
-            ), "Should have rows despite rapid clicks"
+            assert getattr(table_model, "hasData", lambda: False)(), (
+                "Should have data despite rapid clicks"
+            )
+            assert getattr(table_model, "rowCount", lambda: 0)() > 0, (
+                "Should have rows despite rapid clicks"
+            )
 
     def test_resource_loading_idempotency(
         self, vgt_app: App, vgt_capture_logs: list[Any], qtbot: QtBot
@@ -255,12 +255,12 @@ class TestNavigationIdempotency:
             third_row_count = getattr(table_model, "rowCount", lambda: 0)()
 
             # Verify idempotency of data presence and row counts
-            assert (
-                first_has_data == second_has_data == third_has_data
-            ), "hasData should be idempotent"
-            assert (
-                first_row_count == second_row_count == third_row_count
-            ), "Row count should be idempotent"
+            assert first_has_data == second_has_data == third_has_data, (
+                "hasData should be idempotent"
+            )
+            assert first_row_count == second_row_count == third_row_count, (
+                "Row count should be idempotent"
+            )
             # Ensure we actually loaded rows
             assert first_row_count > 0, "Should actually load data"
 
@@ -302,12 +302,12 @@ class TestNavigationIdempotency:
         state_b_table_has_data = getattr(table_model, "hasData", lambda: False)()
 
         # Verify commutativity (where order shouldn't matter)
-        assert (
-            state_a_patient_loaded == state_b_patient_loaded
-        ), "Patient loading should be commutative"
-        assert (
-            state_a_table_has_data == state_b_table_has_data
-        ), "Table loading should be commutative"
+        assert state_a_patient_loaded == state_b_patient_loaded, (
+            "Patient loading should be commutative"
+        )
+        assert state_a_table_has_data == state_b_table_has_data, (
+            "Table loading should be commutative"
+        )
 
     def test_state_consistency_across_navigation(
         self, vgt_app: App, vgt_capture_logs: list[Any], qtbot: QtBot
@@ -350,9 +350,9 @@ class TestNavigationIdempotency:
 
                 # Verify patient state consistency throughout navigation
                 current_patient_loaded = getattr(patient_data_model, "is_loaded", False)
-                assert (
-                    current_patient_loaded == initial_patient_loaded
-                ), f"Patient state should persist during navigation to {expected_qml}"
+                assert current_patient_loaded == initial_patient_loaded, (
+                    f"Patient state should persist during navigation to {expected_qml}"
+                )
 
                 # Verify navigation worked
                 current_source = get_source_string("mainLoader")

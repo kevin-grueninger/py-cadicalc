@@ -96,6 +96,7 @@ def report_test_main(qtbot: QtBot) -> Generator[ReportComponentTestMain, None, N
         main_window.deleteLater()
         # Process events to ensure cleanup completes
         from PySide6.QtWidgets import QApplication
+
         app = QApplication.instance()
         if app:
             app.processEvents()

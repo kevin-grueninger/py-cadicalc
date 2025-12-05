@@ -367,12 +367,12 @@ class TestGoldenFiles:
             # These files should either fail or have specific error patterns
             if "invalid" in input_file.name:
                 # Invalid files should either fail or produce error information
-                assert (
-                    not result["success"] or result.get("error") is not None
-                ), f"Expected {input_file.name} to fail or have errors, but it succeeded"
+                assert not result["success"] or result.get("error") is not None, (
+                    f"Expected {input_file.name} to fail or have errors, but it succeeded"
+                )
 
             if "incomplete" in input_file.name:
                 # Incomplete files should fail at parsing stage
-                assert (
-                    not result["success"] or result["pipeline_stage"] == "parsing"
-                ), f"Expected {input_file.name} to fail at parsing stage"
+                assert not result["success"] or result["pipeline_stage"] == "parsing", (
+                    f"Expected {input_file.name} to fail at parsing stage"
+                )

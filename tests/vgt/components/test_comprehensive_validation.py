@@ -270,6 +270,6 @@ class TestComprehensiveTestImplementation:
 
                 # Check for documentation
                 assert '"""' in content, f"{test_file_name} missing docstrings"
-                assert (
-                    "Test Coverage:" in content
-                ), f"{test_file_name} missing coverage documentation"
+                assert "Test Coverage:" in content, (
+                    f"{test_file_name} missing coverage documentation"
+                )

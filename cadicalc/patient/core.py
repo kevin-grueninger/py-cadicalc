@@ -290,9 +290,7 @@ class Patient:
         )
 
         acei_arb_active = int(
-            bool(
-                (dosage := self.parameters.ace_inhibitor.dosage) is not None and dosage.amount > 0
-            )
+            bool((dosage := self.parameters.ace_inhibitor.dosage) is not None and dosage.amount > 0)
             or (
                 (dosage := self.parameters.angiotensin_receptor_blocker.dosage) is not None
                 and dosage.amount > 0
@@ -300,15 +298,12 @@ class Patient:
         )
 
         betablocker_active = int(
-            bool(
-                (dosage := self.parameters.beta_blocker.dosage) is not None and dosage.amount > 0
-            )
+            bool((dosage := self.parameters.beta_blocker.dosage) is not None and dosage.amount > 0)
         )
 
         mra_active = int(
             bool(
-                (dosage := self.parameters.mineralocorticoid_receptor_antagonist.dosage)
-                is not None
+                (dosage := self.parameters.mineralocorticoid_receptor_antagonist.dosage) is not None
                 and dosage.amount > 0
             )
         )

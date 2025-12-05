@@ -104,9 +104,9 @@ class TestBCNBioReferenceValues:
         actual_mortality = result["score"]
 
         # Allow 0.5% tolerance for numerical differences
-        assert actual_mortality == pytest.approx(
-            expected_mortality, abs=0.5
-        ), f"{year}-year mortality: expected {expected_mortality}%, got {actual_mortality}%"
+        assert actual_mortality == pytest.approx(expected_mortality, abs=0.5), (
+            f"{year}-year mortality: expected {expected_mortality}%, got {actual_mortality}%"
+        )
 
     @pytest.mark.parametrize(
         "year,ntprobnp,hs_ctnt,st2,expected_mortality",
@@ -146,9 +146,9 @@ class TestBCNBioReferenceValues:
         actual_mortality = result["score"]
 
         # Allow 1% tolerance for biomarker models (more complex)
-        assert (
-            actual_mortality == pytest.approx(expected_mortality, abs=1.0)
-        ), f"{year}-year mortality with biomarkers: expected {expected_mortality}%, got {actual_mortality}%"
+        assert actual_mortality == pytest.approx(expected_mortality, abs=1.0), (
+            f"{year}-year mortality with biomarkers: expected {expected_mortality}%, got {actual_mortality}%"
+        )
 
 
 class TestBCNBioParameterValidation:
@@ -204,9 +204,9 @@ class TestBCNBioParameterValidation:
         result = bcn_score.evaluate(params)
 
         assert "score" in result, "Result should contain 'score' key"
-        assert (
-            0 <= result["score"] <= 100
-        ), f"Score should be in range [0, 100], got {result['score']}"
+        assert 0 <= result["score"] <= 100, (
+            f"Score should be in range [0, 100], got {result['score']}"
+        )
 
         # For extreme values, score should still be valid
         if expected_behavior == "capped":
@@ -216,9 +216,9 @@ class TestBCNBioParameterValidation:
             result_at_limit = bcn_score.evaluate(params_at_limit)
 
             # Scores should be very close (within 1%)
-            assert result["score"] == pytest.approx(
-                result_at_limit["score"], abs=1.0
-            ), "Capped value should produce similar result to limit value"
+            assert result["score"] == pytest.approx(result_at_limit["score"], abs=1.0), (
+                "Capped value should produce similar result to limit value"
+            )
 
     def test_score_range_validation(self, bcn_score, base_clinical_params):
         """Test that calculated scores are always in valid range [0, 100]."""
@@ -242,9 +242,9 @@ class TestBCNBioParameterValidation:
             result = bcn_score.evaluate(params)
 
             assert "score" in result, f"Result should contain 'score' key for {test_case['name']}"
-            assert (
-                0 <= result["score"] <= 100
-            ), f"Score should be in range [0, 100] for {test_case['name']}, got {result['score']}"
+            assert 0 <= result["score"] <= 100, (
+                f"Score should be in range [0, 100] for {test_case['name']}, got {result['score']}"
+            )
 
 
 class TestBCNBioValueImputation:
@@ -273,9 +273,9 @@ class TestBCNBioValueImputation:
         assert "score" in result_median
 
         # Scores should be very close (within 0.1%)
-        assert result_missing["score"] == pytest.approx(
-            result_median["score"], abs=0.1
-        ), "Missing value should be imputed with median, producing same result"
+        assert result_missing["score"] == pytest.approx(result_median["score"], abs=0.1), (
+            "Missing value should be imputed with median, producing same result"
+        )
 
     def test_percentile_capping(self, bcn_score, base_clinical_params):
         """Test that extreme values are capped at percentiles.
@@ -300,9 +300,9 @@ class TestBCNBioValueImputation:
         assert "score" in result_99th
 
         # Scores should be very close (within 0.1%)
-        assert result_extreme["score"] == pytest.approx(
-            result_99th["score"], abs=0.1
-        ), "Extreme value should be capped at 99th percentile, producing same result"
+        assert result_extreme["score"] == pytest.approx(result_99th["score"], abs=0.1), (
+            "Extreme value should be capped at 99th percentile, producing same result"
+        )
 
 
 class TestBCNBioModelSelection:
@@ -320,9 +320,9 @@ class TestBCNBioModelSelection:
 
         assert "score" in result
         assert "model_1_applicable" in result
-        assert result[
-            "model_1_applicable"
-        ], "Model 1 should be applicable for clinical-only parameters"
+        assert result["model_1_applicable"], (
+            "Model 1 should be applicable for clinical-only parameters"
+        )
 
     def test_model2_with_ntprobnp(self, bcn_score, base_clinical_params):
         """Test that Model 2 is used when NT-proBNP is available."""
@@ -336,9 +336,9 @@ class TestBCNBioModelSelection:
         assert "score" in result
         assert "model_2_applicable" in result
         # Model 2 should be applicable when ntprobnp > 0
-        assert result[
-            "model_2_applicable"
-        ], "Model 2 should be applicable when NT-proBNP is provided"
+        assert result["model_2_applicable"], (
+            "Model 2 should be applicable when NT-proBNP is provided"
+        )
 
     def test_model8_all_biomarkers(self, bcn_score, base_clinical_params):
         """Test that Model 8 is used when all biomarkers are available."""
@@ -352,9 +352,9 @@ class TestBCNBioModelSelection:
         assert "score" in result
         assert "model_8_applicable" in result
         # Model 8 should be applicable when all three biomarkers are present
-        assert result[
-            "model_8_applicable"
-        ], "Model 8 should be applicable when all biomarkers are provided"
+        assert result["model_8_applicable"], (
+            "Model 8 should be applicable when all biomarkers are provided"
+        )
 
 
 class TestBCNBioFormulaComponents:
@@ -425,6 +425,6 @@ class TestBCNBioFormulaComponents:
         assert 0 <= result["mortality_risk"] <= 1, "Mortality risk should be in [0, 1]"
 
         # score should be mortality_risk * 100
-        assert result["score"] == pytest.approx(
-            result["mortality_risk"] * 100, abs=0.01
-        ), "Score should be mortality_risk * 100"
+        assert result["score"] == pytest.approx(result["mortality_risk"] * 100, abs=0.01), (
+            "Score should be mortality_risk * 100"
+        )

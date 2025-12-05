@@ -239,15 +239,15 @@ class ScoreImporter:
             or upper_comment.startswith("SCORE_NAME:")
         ):
             metadata["name"] = comment.split(":", 1)[1].strip()
-        elif comment.startswith("Description:") or upper_comment.startswith(
-            "SCORE_DESCRIPTION:"
-        ):
+        elif comment.startswith("Description:") or upper_comment.startswith("SCORE_DESCRIPTION:"):
             metadata["description"] = comment.split(":", 1)[1].strip()
-        elif comment.startswith("Output:") or comment.startswith(
-            "Output description:"
-        ) or upper_comment.startswith("SCORE_OUTPUT_DESCRIPTION:") or upper_comment.startswith(
-            "OUTPUT_DESCRIPTION:"
-        ) or upper_comment.startswith("SCORE_OUTPUT:"):
+        elif (
+            comment.startswith("Output:")
+            or comment.startswith("Output description:")
+            or upper_comment.startswith("SCORE_OUTPUT_DESCRIPTION:")
+            or upper_comment.startswith("OUTPUT_DESCRIPTION:")
+            or upper_comment.startswith("SCORE_OUTPUT:")
+        ):
             metadata["output_description"] = comment.split(":", 1)[1].strip()
         elif comment.startswith("Version:") or upper_comment.startswith("SCORE_VERSION:"):
             metadata["version"] = comment.split(":", 1)[1].strip()

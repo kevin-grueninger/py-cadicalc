@@ -318,9 +318,9 @@ class TestScoreParameterGeneration:
 
         for param_name, param_value in chads_params.items():
             # All parameters should be numeric (int or float)
-            assert isinstance(
-                param_value, (int, float)
-            ), f"Parameter {param_name} is not numeric: {type(param_value)}"
+            assert isinstance(param_value, (int, float)), (
+                f"Parameter {param_name} is not numeric: {type(param_value)}"
+            )
             # Should not be None
             assert param_value is not None, f"Parameter {param_name} is None"
 
@@ -610,9 +610,9 @@ class TestTypeSystemIntegration:
                         if params:
                             # All parameters should be numeric
                             for param_name, param_value in params.items():
-                                assert isinstance(
-                                    param_value, (int, float)
-                                ), f"Non-numeric parameter {param_name} in {score_name}"
+                                assert isinstance(param_value, (int, float)), (
+                                    f"Non-numeric parameter {param_name} in {score_name}"
+                                )
 
                     except Exception as e:
                         logger.warning(f"Parameter generation test for {score_name}: {e}")

@@ -58,13 +58,15 @@ class ScoreMetadata:
     max_value: float = 10.0
     performance_direction: PerformanceDirection = PerformanceDirection.NEUTRAL
     risk_categories: Optional[dict[str, tuple[float, float]]] = None
-    
+
     # Output formatting fields
     primary_output: Optional[str] = None  # Main variable to display (e.g., "total_score")
-    output_label: Optional[str] = None    # Human-readable label (e.g., "CHA₂DS₂-VASc Score")
-    output_unit: Optional[str] = None     # Display unit (e.g., "points", "%")
-    output_format: str = "{value}"        # Python format string (e.g., "{value:.2f}%")
-    grade_variables: Optional[list[str]] = None  # Risk category variables (e.g., ["low_risk", "high_risk"])
+    output_label: Optional[str] = None  # Human-readable label (e.g., "CHA₂DS₂-VASc Score")
+    output_unit: Optional[str] = None  # Display unit (e.g., "points", "%")
+    output_format: str = "{value}"  # Python format string (e.g., "{value:.2f}%")
+    grade_variables: Optional[list[str]] = (
+        None  # Risk category variables (e.g., ["low_risk", "high_risk"])
+    )
 
     def __post_init__(self) -> None:
         """Initialize default risk categories if not provided."""
@@ -233,7 +235,7 @@ class Score:
 
     _functions: dict[str, PackedRuleFunction] | None = None
     _metadata: Optional[ScoreMetadata] = None
-    
+
     def __init__(
         self,
         description: Optional[str] = None,
@@ -391,15 +393,15 @@ class Score:
 
     def evaluate(self, context: dict[str, Any]) -> dict:
         """Evaluate the score with the given context.
-        
+
         Returns a dictionary with the raw calculation results.
         Use format_output() to get a standardized output format for GUI display.
         """
         # convert context values to Parser-compatible types
         for key, value in context.items():
-            assert isinstance(
-                value, (int, float)
-            ), f"Expected int or float for {key}, got {type(value)}"
+            assert isinstance(value, (int, float)), (
+                f"Expected int or float for {key}, got {type(value)}"
+            )
             try:
                 context[key] = create_number_or_boolean(value)
             except ValueError:
@@ -413,13 +415,13 @@ class Score:
 
         # Convert wrapped types to native Python types for user-friendly output
         return self._convert_to_native_types(result)
-    
+
     def format_output(self, raw_results: dict[str, Any]) -> dict[str, Any]:
         """Format score results according to metadata for standardized GUI display.
-        
+
         Args:
             raw_results: Raw calculation results from evaluate()
-            
+
         Returns:
             Standardized output dictionary with:
             - value: Primary output value (float/int)
@@ -430,7 +432,7 @@ class Score:
             - results: Original raw results for advanced use
         """
         metadata = self.metadata
-        
+
         # Determine primary output value
         if metadata.primary_output and metadata.primary_output in raw_results:
             primary_value = raw_results[metadata.primary_output]
@@ -442,9 +444,10 @@ class Score:
                     break
             else:
                 # Last resort: use first numeric value
-                primary_value = next((v for v in raw_results.values() 
-                                     if isinstance(v, (int, float))), None)
-        
+                primary_value = next(
+                    (v for v in raw_results.values() if isinstance(v, (int, float))), None
+                )
+
         # Format the value using format string
         if primary_value is not None:
             try:
@@ -454,10 +457,10 @@ class Score:
                 formatted_value = str(primary_value)
         else:
             formatted_value = "N/A"
-        
+
         # Determine grade/risk category
         grade_info = self._determine_grade(raw_results, metadata.grade_variables)
-        
+
         # Build standardized output
         return {
             "value": primary_value,
@@ -465,32 +468,30 @@ class Score:
             "label": metadata.output_label or metadata.name,
             "unit": metadata.output_unit or "",
             "grade": grade_info,
-            "results": raw_results  # Keep all raw results for advanced use
+            "results": raw_results,  # Keep all raw results for advanced use
         }
-    
+
     def _determine_grade(
-        self, 
-        raw_results: dict[str, Any], 
-        grade_variables: Optional[list[str]]
+        self, raw_results: dict[str, Any], grade_variables: Optional[list[str]]
     ) -> dict[str, Any]:
         """Determine the risk grade/category from results.
-        
+
         Args:
             raw_results: Raw calculation results
             grade_variables: List of grade variable names to check
-            
+
         Returns:
             Dictionary with grade information
         """
         if not grade_variables:
             return {"name": "unknown", "label": "Unknown"}
-        
+
         # Find which grade variable is true
         for grade_var in grade_variables:
             if grade_var in raw_results and raw_results[grade_var]:
                 # Convert variable name to readable label
                 label = grade_var.replace("_", " ").title()
-                
+
                 # Determine color based on risk level
                 var_lower = grade_var.lower()
                 if "low" in var_lower:
@@ -501,13 +502,9 @@ class Score:
                     color = "#f44336"  # Red
                 else:
                     color = "#2196f3"  # Blue (neutral)
-                
-                return {
-                    "name": grade_var,
-                    "label": label,
-                    "color": color
-                }
-        
+
+                return {"name": grade_var, "label": label, "color": color}
+
         # No grade variable is true, return neutral
         return {"name": "neutral", "label": "Neutral", "color": "#757575"}
 

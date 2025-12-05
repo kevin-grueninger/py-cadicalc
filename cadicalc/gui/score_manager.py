@@ -388,6 +388,7 @@ class ScoreManagerBridge(Bridge, QObject):
         except Exception as e:
             logging.error(f"Failed to get metadata for score {score_name}: {e}")
             return ""
+
     @Slot(str, result=str)
     def getScoreParameterDefaults(self, score_name: str) -> str:
         """Get default values for score parameters as JSON string."""
@@ -411,17 +412,14 @@ class ScoreManagerBridge(Bridge, QObject):
                     if param not in param_names:
                         param_names.append(param)
                 defaults = {
-                    name: self._get_default_value_for_parameter(name)
-                    for name in param_names
+                    name: self._get_default_value_for_parameter(name) for name in param_names
                 }
             else:
                 defaults = {name: 0 for name, _ in score.required_parameters}
 
             return json.dumps(defaults, indent=2)
         except Exception as exc:
-            logging.error(
-                "Failed to get parameter defaults for score %s: %s", score_name, exc
-            )
+            logging.error("Failed to get parameter defaults for score %s: %s", score_name, exc)
             return "{}"
 
     def _get_default_value_for_parameter(self, param_name: str) -> float | int:
@@ -468,8 +466,7 @@ class ScoreManagerBridge(Bridge, QObject):
             )
         if "bled" in lower_name:
             return (
-                "The HAS-BLED score estimates bleeding risk for patients receiving "
-                "anticoagulation."
+                "The HAS-BLED score estimates bleeding risk for patients receiving anticoagulation."
             )
         if "smart" in lower_name:
             return (
@@ -733,14 +730,14 @@ class ScoreManagerBridge(Bridge, QObject):
         results_dict = {}
         primary_score = None
         primary_grade = None
-        
+
         for year in [1, 2, 3]:
             try:
                 score_obj = logic.bcn_bio(prepared.copy(), model, target_year=year)
                 results_dict[f"mortality_{year}yr"] = score_obj.score
                 results_dict[f"grade_{year}yr"] = score_obj.grade.name
                 results_dict[f"grade_value_{year}yr"] = score_obj.grade.value
-                
+
                 # Keep the requested target_year as primary
                 if year == target_year:
                     primary_score = score_obj.score
@@ -965,15 +962,11 @@ class ScoreManagerBridge(Bridge, QObject):
         try:
             allowed.update(score.get_input_parameters())
         except Exception as exc:  # pragma: no cover - defensive logging
-            logging.debug(
-                "Failed to read input parameters for %s: %s", score_name, exc
-            )
+            logging.debug("Failed to read input parameters for %s: %s", score_name, exc)
         try:
             allowed.update(name for name, _ in score.required_parameters)
         except Exception as exc:  # pragma: no cover - defensive logging
-            logging.debug(
-                "Failed to read required parameters for %s: %s", score_name, exc
-            )
+            logging.debug("Failed to read required parameters for %s: %s", score_name, exc)
         return allowed
 
     def _coerce_parameter_value(self, value: object) -> object | None:

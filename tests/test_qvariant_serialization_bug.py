@@ -114,9 +114,9 @@ class TestQVariantDetection:
                 return any(contains_qvariant_structures(item) for item in data)
             return False
 
-        assert contains_qvariant_structures(
-            qvariant_contaminated_data
-        ), "Should detect QVariant structures"
+        assert contains_qvariant_structures(qvariant_contaminated_data), (
+            "Should detect QVariant structures"
+        )
 
         # Clean data should not trigger detection
         clean_data = {
@@ -124,9 +124,9 @@ class TestQVariantDetection:
             "weight": 75.5,
             "blood_pressure": {"systolic": 120, "diastolic": 80},
         }
-        assert not contains_qvariant_structures(
-            clean_data
-        ), "Clean data should not trigger detection"
+        assert not contains_qvariant_structures(clean_data), (
+            "Clean data should not trigger detection"
+        )
 
 
 class TestQMLDataConversion:
@@ -186,9 +186,9 @@ class TestPatientDataModelIntegration:
 
         assert result["isValid"] is True
         assert model._patient.parameters.height == 185
-        assert isinstance(
-            model._patient.parameters.height, int
-        ), "Height should be converted to native int"
+        assert isinstance(model._patient.parameters.height, int), (
+            "Height should be converted to native int"
+        )
 
         # Test setting weight with QML-style data
         weight_qml_data = {"value": 82, "qt_type": "int"}
@@ -196,9 +196,9 @@ class TestPatientDataModelIntegration:
 
         assert result["isValid"] is True
         assert model._patient.parameters.weight == 82
-        assert isinstance(
-            model._patient.parameters.weight, int
-        ), "Weight should be converted to native int (Weight is NewType based on int)"
+        assert isinstance(model._patient.parameters.weight, int), (
+            "Weight should be converted to native int (Weight is NewType based on int)"
+        )
 
 
 class TestSerializationRoundTrip:
@@ -232,25 +232,25 @@ class TestSerializationRoundTrip:
         assert params.weight == 75
 
         # Check BloodPressure fields
-        assert isinstance(
-            params.blood_pressure.systolic, int
-        ), f"Systolic should be int, got {type(params.blood_pressure.systolic)}"
-        assert isinstance(
-            params.blood_pressure.diastolic, int
-        ), f"Diastolic should be int, got {type(params.blood_pressure.diastolic)}"
+        assert isinstance(params.blood_pressure.systolic, int), (
+            f"Systolic should be int, got {type(params.blood_pressure.systolic)}"
+        )
+        assert isinstance(params.blood_pressure.diastolic, int), (
+            f"Diastolic should be int, got {type(params.blood_pressure.diastolic)}"
+        )
         assert params.blood_pressure.systolic == 120
         assert params.blood_pressure.diastolic == 80
 
         # Check Cholesterol fields
-        assert isinstance(
-            params.cholesterol.hdl, float
-        ), f"HDL should be float, got {type(params.cholesterol.hdl)}"
-        assert isinstance(
-            params.cholesterol.ldl, float
-        ), f"LDL should be float, got {type(params.cholesterol.ldl)}"
-        assert isinstance(
-            params.cholesterol.total, float
-        ), f"Total should be float, got {type(params.cholesterol.total)}"
+        assert isinstance(params.cholesterol.hdl, float), (
+            f"HDL should be float, got {type(params.cholesterol.hdl)}"
+        )
+        assert isinstance(params.cholesterol.ldl, float), (
+            f"LDL should be float, got {type(params.cholesterol.ldl)}"
+        )
+        assert isinstance(params.cholesterol.total, float), (
+            f"Total should be float, got {type(params.cholesterol.total)}"
+        )
         assert params.cholesterol.hdl == 1.2
         assert params.cholesterol.ldl == 3.4
         assert params.cholesterol.total == 4.6
@@ -348,24 +348,24 @@ class TestQVariantSimulation:
                         toml_content = f.read().decode("utf-8")
 
                 # The TOML should not contain any QVariant artifacts
-                assert (
-                    "qt_type" not in toml_content
-                ), "Saved data should not contain qt_type artifacts"
-                assert '"value"' not in toml_content.replace(
-                    "value = ", ""
-                ), "Saved data should not contain nested value objects"
+                assert "qt_type" not in toml_content, (
+                    "Saved data should not contain qt_type artifacts"
+                )
+                assert '"value"' not in toml_content.replace("value = ", ""), (
+                    "Saved data should not contain nested value objects"
+                )
 
                 # Parse and verify the structure is clean
                 parsed_toml = tomlkit.parse(toml_content)
                 params = parsed_toml["parameters"]
 
                 # Height and weight should be simple values, not nested objects
-                assert isinstance(
-                    params.get("height"), (int, str)
-                ), f"Height should be simple value, got {type(params['height'])}"
-                assert isinstance(
-                    params.get("weight"), (float, str)
-                ), f"Weight should be simple value, got {type(params['weight'])}"
+                assert isinstance(params.get("height"), (int, str)), (
+                    f"Height should be simple value, got {type(params['height'])}"
+                )
+                assert isinstance(params.get("weight"), (float, str)), (
+                    f"Weight should be simple value, got {type(params['weight'])}"
+                )
             else:
                 # If save failed, that's expected behavior for contaminated data
                 pytest.skip(

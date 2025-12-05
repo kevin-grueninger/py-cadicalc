@@ -187,9 +187,9 @@ class TestScoreParameterGeneration:
 
         # All HAS-BLED parameters should be numeric (0 or 1)
         for key, value in params.items():
-            assert isinstance(
-                value, (int, float)
-            ), f"Parameter {key} should be numeric, got {type(value)}"
+            assert isinstance(value, (int, float)), (
+                f"Parameter {key} should be numeric, got {type(value)}"
+            )
 
         # Verify specific values
         assert params["age"] == 70

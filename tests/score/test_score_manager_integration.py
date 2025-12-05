@@ -114,9 +114,9 @@ final_score: age_component + lvef_component
         assert defaults["age"] == 65, "Age should have realistic default"
         assert defaults["hemoglobin"] == 12, "Hemoglobin should have realistic default"
         # Use approximate comparison for float values
-        assert (
-            abs(defaults["ln_troponin_t"] - 2.0) < 0.01
-        ), "ln_troponin_t should have realistic default"
+        assert abs(defaults["ln_troponin_t"] - 2.0) < 0.01, (
+            "ln_troponin_t should have realistic default"
+        )
         assert defaults["previous_bleeding"] == 0, "Boolean parameters should default to 0"
         assert defaults["doac_treatment"] == 0, "Treatment parameters should default to 0"
 
@@ -167,13 +167,13 @@ final_score: age_component + lvef_component
         computed_rule_names = ["age_valid", "hemoglobin_valid", "final_bleeding_risk"]
 
         # Verify the computed rule names are returned
-        assert (
-            len(parameters) == len(computed_rule_names)
-        ), f"Expected {len(computed_rule_names)} computed rules, got {len(parameters)}: {parameters}"
+        assert len(parameters) == len(computed_rule_names), (
+            f"Expected {len(computed_rule_names)} computed rules, got {len(parameters)}: {parameters}"
+        )
         for rule_name in computed_rule_names:
-            assert (
-                rule_name in parameters
-            ), f"Computed rule {rule_name} should be in parameters list"
+            assert rule_name in parameters, (
+                f"Computed rule {rule_name} should be in parameters list"
+            )
 
     def test_score_metadata_retrieval(self, bridge_with_temp_scores: ScoreManagerBridge):
         """Test retrieval of score metadata."""
@@ -216,9 +216,9 @@ final_score: age_component + lvef_component
         }
 
         for param, expected_value in realistic_mappings.items():
-            assert (
-                defaults[param] == expected_value
-            ), f"Parameter {param} should have realistic default {expected_value}"
+            assert defaults[param] == expected_value, (
+                f"Parameter {param} should have realistic default {expected_value}"
+            )
 
     def test_empty_score_handling(self, bridge_with_temp_scores: ScoreManagerBridge):
         """Test handling of non-existent scores."""
@@ -240,9 +240,9 @@ final_score: age_component + lvef_component
             "BCN-BIO Score Calculation Rules",
         ]
 
-        assert set(available_scores) == set(
-            expected_scores
-        ), "All scores should be available after import"
+        assert set(available_scores) == set(expected_scores), (
+            "All scores should be available after import"
+        )
 
 
 class TestScoreManagerErrorHandling:
@@ -316,13 +316,13 @@ class TestProductionScoreFiles:
             if any(param in defaults for param in ["age", "hemoglobin", "systolic_blood_pressure"]):
                 # This score has extracted parameters with realistic defaults
                 if "age" in defaults:
-                    assert (
-                        defaults["age"] == 65
-                    ), f"Score {score_name} should have realistic age default"
+                    assert defaults["age"] == 65, (
+                        f"Score {score_name} should have realistic age default"
+                    )
                 if "hemoglobin" in defaults:
-                    assert (
-                        defaults["hemoglobin"] == 12
-                    ), f"Score {score_name} should have realistic hemoglobin default"
+                    assert defaults["hemoglobin"] == 12, (
+                        f"Score {score_name} should have realistic hemoglobin default"
+                    )
 
     def test_score_files_parameter_sections(self):
         """Test which production score files have proper PARAMETERS USED sections."""

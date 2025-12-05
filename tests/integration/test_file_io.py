@@ -127,9 +127,9 @@ class TestFileIOIntegration:
         non_existent = tmp_path / "does_not_exist.zip"
         result = file.import_patient_data(non_existent)
         # API returns OSError for missing files, not None
-        assert result is None or isinstance(
-            result, OSError
-        ), "Should return None or OSError for non-existent file"
+        assert result is None or isinstance(result, OSError), (
+            "Should return None or OSError for non-existent file"
+        )
 
         # Test loading invalid file
         invalid_file = tmp_path / "invalid.zip"
@@ -137,16 +137,16 @@ class TestFileIOIntegration:
 
         result = file.import_patient_data(invalid_file)
         # API returns OSError for invalid files, not None
-        assert result is None or isinstance(
-            result, OSError
-        ), "Should return None or OSError for invalid file"
+        assert result is None or isinstance(result, OSError), (
+            "Should return None or OSError for invalid file"
+        )
 
         # Test SaveFileManager with invalid file
         manager = file.SaveFileManager()
         result = manager.load_from_file(invalid_file)
-        assert (
-            isinstance(result, Exception) or result is None
-        ), "Manager should handle invalid files gracefully"
+        assert isinstance(result, Exception) or result is None, (
+            "Manager should handle invalid files gracefully"
+        )
 
     def test_file_permissions_and_cleanup(
         self, patient_data: Optional[Patient], temp_save_file: Path

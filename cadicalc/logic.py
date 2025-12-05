@@ -501,9 +501,7 @@ def bcn_bio(
     # Select only the coefficients used in this model (non-zero coefficients)
     beta_coeffs = _select_bio_parameters(beta_coeffs, resolved_model_literal)
 
-    missing_parameters = [
-        key for key in beta_coeffs if key not in params or params[key] is None
-    ]
+    missing_parameters = [key for key in beta_coeffs if key not in params or params[key] is None]
     if missing_parameters:
         missing_list = ", ".join(sorted(missing_parameters))
         raise ValueError(

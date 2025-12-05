@@ -441,7 +441,7 @@ class ProjectVisualizer:
         self, dot: graphviz.Digraph, group_name: str, modules: List[str]
     ) -> None:
         """Create subgraph for a module group."""
-        cluster_name = f'cluster_{group_name.replace(".", "_")}'
+        cluster_name = f"cluster_{group_name.replace('.', '_')}"
 
         # Create cluster manually since graphviz context manager has issues
         dot.attr("graph", cluster="true")

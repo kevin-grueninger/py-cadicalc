@@ -81,9 +81,9 @@ class TestGUIImprovements:
 
             # Creatinine validation (mg/dL)
             if "creatinine" in param_name.lower():
-                assert (
-                    0.5 <= param_value <= 10.0
-                ), f"Unrealistic creatinine {param_value} in {score_name}"
+                assert 0.5 <= param_value <= 10.0, (
+                    f"Unrealistic creatinine {param_value} in {score_name}"
+                )
 
     def test_error_handling_robustness(self, vgt_app: App, qtbot: QtBot) -> None:
         """Test that GUI handles errors gracefully without crashes."""
@@ -195,9 +195,9 @@ class TestParameterSystemEnhancements:
                     param_types.add(type(params[param_name]))
 
             # All instances of the same parameter should have the same type
-            assert (
-                len(param_types) <= 1
-            ), f"Parameter {param_name} has inconsistent types: {param_types}"
+            assert len(param_types) <= 1, (
+                f"Parameter {param_name} has inconsistent types: {param_types}"
+            )
 
     def test_medical_value_ranges(self) -> None:
         """Test that parameters fall within expected medical ranges."""
@@ -246,9 +246,9 @@ class TestParameterSystemEnhancements:
             # Check if parameter matches any known range
             for range_key, (min_val, max_val) in ranges.items():
                 if range_key in param_name.lower():
-                    assert (
-                        min_val <= param_value <= max_val
-                    ), f"{param_name} value {param_value} outside range [{min_val}, {max_val}] in {score_name}"
+                    assert min_val <= param_value <= max_val, (
+                        f"{param_name} value {param_value} outside range [{min_val}, {max_val}] in {score_name}"
+                    )
                     break
 
     def test_parameter_completeness(self) -> None:
@@ -277,9 +277,9 @@ class TestParameterSystemEnhancements:
 
                 # Check that expected parameters are present
                 for expected_param in expected_params[score_key]:
-                    assert (
-                        expected_param in params
-                    ), f"Missing expected parameter {expected_param} in {score_key}"
+                    assert expected_param in params, (
+                        f"Missing expected parameter {expected_param} in {score_key}"
+                    )
 
             except Exception as e:
                 logger.warning(f"Parameter completeness test for {score_key}: {e}")
@@ -348,9 +348,9 @@ class TestVGTFrameworkRobustness:
         memory_increase = final_memory - initial_memory
 
         # Memory increase should be reasonable (less than 100MB)
-        assert (
-            memory_increase < 100 * 1024 * 1024
-        ), f"Excessive memory increase: {memory_increase / 1024 / 1024:.1f} MB"
+        assert memory_increase < 100 * 1024 * 1024, (
+            f"Excessive memory increase: {memory_increase / 1024 / 1024:.1f} MB"
+        )
 
     def test_concurrent_operations(self, vgt_app: App, qtbot: QtBot) -> None:
         """Test handling of concurrent operations without race conditions."""

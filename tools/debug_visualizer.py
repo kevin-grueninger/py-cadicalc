@@ -61,9 +61,9 @@ try:
         py_files = list(package_root.rglob("*.py"))
         print(f"Found {len(py_files)} Python files")
         for i, f in enumerate(py_files[:5]):  # Show first 5
-            print(f"  {i+1}: {f}")
+            print(f"  {i + 1}: {f}")
         if len(py_files) > 5:
-            print(f"  ... and {len(py_files)-5} more")
+            print(f"  ... and {len(py_files) - 5} more")
 
 except Exception as e:
     print(f"Error: {e}")
