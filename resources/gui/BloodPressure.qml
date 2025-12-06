@@ -23,34 +23,6 @@ ContentRect {
         else
             diastolicField.value = null;
     }
-    Component.onCompleted: {
-        systolicField.valueEdited.connect(function(numValue) {
-            if (bloodPressure) {
-                if (typeof bloodPressure.dict !== 'object' || bloodPressure.dict === null)
-                    bloodPressure.dict = {};
-
-                if (typeof bloodPressure.dict.systolic !== 'object' || bloodPressure.dict.systolic === null)
-                    bloodPressure.dict.systolic = {"qt_type": "int"};
-
-                bloodPressure.dict.systolic.value = numValue;
-                bloodPressure.qt_type = "BloodPressure";
-                valueChanged(bloodPressure);
-            }
-        });
-        diastolicField.valueEdited.connect(function(numValue) {
-            if (bloodPressure) {
-                if (typeof bloodPressure.dict !== 'object' || bloodPressure.dict === null)
-                    bloodPressure.dict = {};
-
-                if (typeof bloodPressure.dict.diastolic !== 'object' || bloodPressure.dict.diastolic === null)
-                    bloodPressure.dict.diastolic = {"qt_type": "int"};
-
-                bloodPressure.dict.diastolic.value = numValue;
-                bloodPressure.qt_type = "BloodPressure";
-                valueChanged(bloodPressure);
-            }
-        });
-    }
 
     ColumnLayout {
         id: outerLayout
@@ -92,6 +64,17 @@ ContentRect {
                         minValue: 0
                         maxValue: 300
                         decimalPlaces: 0
+                        onValueEdited: function(numValue) {
+                            if (bloodPressure) {
+                                if (typeof bloodPressure.dict !== 'object' || bloodPressure.dict === null)
+                                    bloodPressure.dict = {};
+                                if (typeof bloodPressure.dict.systolic !== 'object' || bloodPressure.dict.systolic === null)
+                                    bloodPressure.dict.systolic = {"qt_type": "int"};
+                                bloodPressure.dict.systolic.value = numValue;
+                                bloodPressure.qt_type = "BloodPressure";
+                                rectangle.valueChanged(bloodPressure);
+                            }
+                        }
                     }
 
                     Text {
@@ -129,6 +112,17 @@ ContentRect {
                         minValue: 0
                         maxValue: 300
                         decimalPlaces: 0
+                        onValueEdited: function(numValue) {
+                            if (bloodPressure) {
+                                if (typeof bloodPressure.dict !== 'object' || bloodPressure.dict === null)
+                                    bloodPressure.dict = {};
+                                if (typeof bloodPressure.dict.diastolic !== 'object' || bloodPressure.dict.diastolic === null)
+                                    bloodPressure.dict.diastolic = {"qt_type": "int"};
+                                bloodPressure.dict.diastolic.value = numValue;
+                                bloodPressure.qt_type = "BloodPressure";
+                                rectangle.valueChanged(bloodPressure);
+                            }
+                        }
                     }
 
                     Text {

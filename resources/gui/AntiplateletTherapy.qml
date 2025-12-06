@@ -33,14 +33,22 @@ ContentRect {
             }
 
             CTextField {
+                id: aspirinDualField
+
                 Layout.fillWidth: true
                 Layout.minimumHeight: Style.inputFieldHeight
                 text: dict.aspirin_plus_dual_antiplatelet.value
-                onTextChanged: {
-                    dict.aspirin_plus_dual_antiplatelet.value = text;
-                    // Ensure the dict has the correct qt_type
-                    dict.qt_type = "AntiplateletTherapy";
-                    antiplateletTherapy.valueChanged(dict);
+            }
+
+            Connections {
+                target: aspirinDualField
+
+                function onEditingFinished() {
+                    if (dict.aspirin_plus_dual_antiplatelet) {
+                        dict.aspirin_plus_dual_antiplatelet.value = aspirinDualField.text;
+                        dict.qt_type = "AntiplateletTherapy";
+                        antiplateletTherapy.valueChanged(dict);
+                    }
                 }
             }
 
@@ -59,14 +67,22 @@ ContentRect {
             }
 
             CTextField {
+                id: aspirinDoacField
+
                 Layout.fillWidth: true
                 Layout.minimumHeight: Style.inputFieldHeight
                 text: dict.aspirin_plus_low_dose_doac.value
-                onTextChanged: {
-                    dict.aspirin_plus_low_dose_doac.value = text;
-                    // Ensure the dict has the correct qt_type
-                    dict.qt_type = "AntiplateletTherapy";
-                    antiplateletTherapy.valueChanged(dict);
+            }
+
+            Connections {
+                target: aspirinDoacField
+
+                function onEditingFinished() {
+                    if (dict.aspirin_plus_low_dose_doac) {
+                        dict.aspirin_plus_low_dose_doac.value = aspirinDoacField.text;
+                        dict.qt_type = "AntiplateletTherapy";
+                        antiplateletTherapy.valueChanged(dict);
+                    }
                 }
             }
 
@@ -85,14 +101,22 @@ ContentRect {
             }
 
             CTextField {
+                id: aspirinField
+
                 Layout.fillWidth: true
                 Layout.minimumHeight: Style.inputFieldHeight
                 text: dict.aspirin.value
-                onTextChanged: {
-                    dict.aspirin.value = text;
-                    // Ensure the dict has the correct qt_type
-                    dict.qt_type = "AntiplateletTherapy";
-                    antiplateletTherapy.valueChanged(dict);
+            }
+
+            Connections {
+                target: aspirinField
+
+                function onEditingFinished() {
+                    if (dict.aspirin) {
+                        dict.aspirin.value = aspirinField.text;
+                        dict.qt_type = "AntiplateletTherapy";
+                        antiplateletTherapy.valueChanged(dict);
+                    }
                 }
             }
 
@@ -111,15 +135,23 @@ ContentRect {
             }
 
             CTextField {
+                id: marcumarField
+
                 Layout.fillWidth: true
                 Layout.minimumHeight: Style.inputFieldHeight
                 text: dict.marcumar_falithrom.value
                 readOnly: !editable
-                onTextChanged: {
-                    dict.marcumar_falithrom.value = text;
-                    // Ensure the dict has the correct qt_type
-                    dict.qt_type = "AntiplateletTherapy";
-                    antiplateletTherapy.valueChanged(dict);
+            }
+
+            Connections {
+                target: marcumarField
+
+                function onEditingFinished() {
+                    if (dict.marcumar_falithrom) {
+                        dict.marcumar_falithrom.value = marcumarField.text;
+                        dict.qt_type = "AntiplateletTherapy";
+                        antiplateletTherapy.valueChanged(dict);
+                    }
                 }
             }
 

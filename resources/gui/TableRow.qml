@@ -275,6 +275,7 @@ Rectangle {
             onValueChanged: {
                 if (valueLoader.value) {
                     valueLoader.value.value = booleanValue;
+                    valueLoader.value.qt_type = "bool";
                     tableRowChanged(valueLoader.value);
                 }
             }
@@ -330,8 +331,8 @@ Rectangle {
         Diuretics {
             diuretics: valueLoader.value.dict
             onValueChanged: {
-                tableRow.value.dict = diuretics;
-                tableRowChanged(tableRow.value);
+                valueLoader.value.dict = diuretics;
+                tableRowChanged(valueLoader.value);
             }
         }
 
@@ -367,9 +368,9 @@ Rectangle {
         id: heartInsufficiencyComponent
 
         HeartInsufficiency {
-            dict: valueLoader.value.dict.dict
+            dict: valueLoader.value.dict
             onValueChanged: {
-                valueLoader.value.dict.dict = dict;
+                valueLoader.value.dict = dict;
                 tableRowChanged(valueLoader.value);
             }
         }

@@ -12,50 +12,7 @@ ContentRect {
     property alias ldl: ldlField.text
     property alias total: totalField.text
 
-    signal valueChanged(var value)    
-    Component.onCompleted: {
-        hdlField.valueEdited.connect(function(numValue) {
-            if (cholesterol) {
-                if (typeof cholesterol.dict !== 'object' || cholesterol.dict === null)
-                    cholesterol.dict = {};
-                
-                if (typeof cholesterol.dict.hdl !== 'object' || cholesterol.dict.hdl === null)
-                    cholesterol.dict.hdl = {"qt_type": "double"};
-                
-                cholesterol.dict.hdl.value = numValue;
-                cholesterol.qt_type = "Cholesterol";
-                cholesterolComponent.valueChanged(cholesterol);
-            }
-        });
-        
-        ldlField.valueEdited.connect(function(numValue) {
-            if (cholesterol) {
-                if (typeof cholesterol.dict !== 'object' || cholesterol.dict === null)
-                    cholesterol.dict = {};
-                
-                if (typeof cholesterol.dict.ldl !== 'object' || cholesterol.dict.ldl === null)
-                    cholesterol.dict.ldl = {"qt_type": "double"};
-                
-                cholesterol.dict.ldl.value = numValue;
-                cholesterol.qt_type = "Cholesterol";
-                cholesterolComponent.valueChanged(cholesterol);
-            }
-        });
-        
-        totalField.valueEdited.connect(function(numValue) {
-            if (cholesterol) {
-                if (typeof cholesterol.dict !== 'object' || cholesterol.dict === null)
-                    cholesterol.dict = {};
-                
-                if (typeof cholesterol.dict.total !== 'object' || cholesterol.dict.total === null)
-                    cholesterol.dict.total = {"qt_type": "double"};
-                
-                cholesterol.dict.total.value = numValue;
-                cholesterol.qt_type = "Cholesterol";
-                cholesterolComponent.valueChanged(cholesterol);
-            }
-        });
-    }
+    signal valueChanged(var value)
 
     GridLayout {
         id: cholesterolGrid
@@ -85,6 +42,17 @@ ContentRect {
             decimalPlaces: 1
             minValue: 0
             maxValue: 1000
+            onValueEdited: function(numValue) {
+                if (cholesterol) {
+                    if (typeof cholesterol.dict !== 'object' || cholesterol.dict === null)
+                        cholesterol.dict = {};
+                    if (typeof cholesterol.dict.hdl !== 'object' || cholesterol.dict.hdl === null)
+                        cholesterol.dict.hdl = {"qt_type": "double"};
+                    cholesterol.dict.hdl.value = numValue;
+                    cholesterol.qt_type = "Cholesterol";
+                    cholesterolComponent.valueChanged(cholesterol);
+                }
+            }
         }
 
         TText {
@@ -104,6 +72,17 @@ ContentRect {
             decimalPlaces: 1
             minValue: 0
             maxValue: 1000
+            onValueEdited: function(numValue) {
+                if (cholesterol) {
+                    if (typeof cholesterol.dict !== 'object' || cholesterol.dict === null)
+                        cholesterol.dict = {};
+                    if (typeof cholesterol.dict.ldl !== 'object' || cholesterol.dict.ldl === null)
+                        cholesterol.dict.ldl = {"qt_type": "double"};
+                    cholesterol.dict.ldl.value = numValue;
+                    cholesterol.qt_type = "Cholesterol";
+                    cholesterolComponent.valueChanged(cholesterol);
+                }
+            }
         }
 
         TText {
@@ -123,6 +102,17 @@ ContentRect {
             decimalPlaces: 1
             minValue: 0
             maxValue: 1000
+            onValueEdited: function(numValue) {
+                if (cholesterol) {
+                    if (typeof cholesterol.dict !== 'object' || cholesterol.dict === null)
+                        cholesterol.dict = {};
+                    if (typeof cholesterol.dict.total !== 'object' || cholesterol.dict.total === null)
+                        cholesterol.dict.total = {"qt_type": "double"};
+                    cholesterol.dict.total.value = numValue;
+                    cholesterol.qt_type = "Cholesterol";
+                    cholesterolComponent.valueChanged(cholesterol);
+                }
+            }
         }
 
     }
