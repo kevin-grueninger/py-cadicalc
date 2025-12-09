@@ -273,7 +273,14 @@
         "m_xlsx_not_supported": "XLSX format is not yet supported",
         "m_xlsx_save_error": "Failed to save XLSX file: {error}",
         "m_xlsx_load_error": "Failed to load XLSX file: {error}",
-        "m_unsupported_format": "Unsupported file format: {format}"
+        "m_unsupported_format": "Unsupported file format: {format}",
+        "age_years": "Age (years)",
+        "egfr_ml_min": "eGFR (ml/min)",
+        "bmi": "BMI",
+        "sodium_mmol_l": "Sodium (mmol/L)",
+        "nt_probnp_ng_l": "NT-proBNP (ng/L)",
+        "hs_ctn_t_ng_l": "hs-cTnT (ng/L)",
+        "hs_st2_ng_l": "hs-ST2 (ng/L)"
     },
     "de-de": {
         "k_no": "Nein",
@@ -479,7 +486,14 @@
         "m_xlsx_not_supported": "XLSX-Format wird noch nicht unterstützt",
         "m_xlsx_save_error": "Fehler beim Speichern der XLSX-Datei: {error}",
         "m_xlsx_load_error": "Fehler beim Laden der XLSX-Datei: {error}",
-        "m_unsupported_format": "Nicht unterstütztes Dateiformat: {format}"
+        "m_unsupported_format": "Nicht unterstütztes Dateiformat: {format}",
+        "age_years": "Alter (Jahre)",
+        "egfr_ml_min": "eGFR (ml/min)",
+        "bmi": "BMI",
+        "sodium_mmol_l": "Natrium (mmol/L)",
+        "nt_probnp_ng_l": "NT-proBNP (ng/L)",
+        "hs_ctn_t_ng_l": "hs-cTnT (ng/L)",
+        "hs_st2_ng_l": "hs-ST2 (ng/L)"
     },
     "phrases": {
         "en-gb": {},

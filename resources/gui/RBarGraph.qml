@@ -99,13 +99,23 @@ Rectangle {
         height: parent.height
         onPaint: {
             var ctx = getContext("2d");
-            ctx.fillStyle = "black";
-            ctx.textAlign = "center";
-            ctx.fillText(barGraph.title, barGraph.width / 2, 10);
-            var topMargin = 20;
+            ctx.clearRect(0, 0, width, height);
+            
+            // Calculate dynamic font size based on available space
+            var titleFontSize = Math.max(10, Math.min(14, barGraph.height * 0.12));
+            var topMargin = titleFontSize + 15;  // Space for title + padding
+            var bottomMargin = 35;  // Space for tick labels
             var horizontalMargin = 10;
             var graphWidth = barGraph.width - 2 * horizontalMargin;
-            var graphHeight = barGraph.height - 50;
+            var graphHeight = barGraph.height - topMargin - bottomMargin;
+            
+            // Draw title at the top with proper spacing
+            ctx.fillStyle = "black";
+            ctx.font = titleFontSize + "px Arial";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "top";
+            ctx.fillText(barGraph.title || "", barGraph.width / 2, 5);
+            
             // blank bar first
             barGraph.draw_bar(ctx, horizontalMargin, topMargin, graphWidth, graphHeight, barGraph.background);
             // draw the value bar

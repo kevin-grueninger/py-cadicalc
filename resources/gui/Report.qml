@@ -49,6 +49,7 @@ Rectangle {
             sectionId: Date.now() + Math.random(),
             sectionName: "",
             sectionType: "graph",
+            sectionHeight: 300,
             imageSource: "",
             imageFileName: ""
         };
@@ -281,13 +282,19 @@ Rectangle {
                 required property var model
                 
                 width: sectionsListView.width || 400
-                height: 220  // Slightly increased default height
+                height: modelData.sectionHeight || 300
                 
                 sectionId: modelData.sectionId
                 sectionName: modelData.sectionName || ""
                 sectionType: modelData.sectionType || "graph"
                 imageSource: modelData.imageSource || ""
                 imageFileName: modelData.imageFileName || ""
+                
+                onHeightChanged: {
+                    if (height !== modelData.sectionHeight) {
+                        updateModelProperty("sectionHeight", height);
+                    }
+                }
                 
                 onDeleteRequested: function(id) {
                     report.deleteSection(id);
@@ -310,7 +317,8 @@ Rectangle {
         
         signal deleteRequested(var id)
         
-        height: 220
+        // Height is set by delegate from model, default used as fallback
+        implicitHeight: 300
         color: Style.backgroundColor
         border.color: Style.borderColor
         border.width: 1
@@ -458,7 +466,7 @@ Rectangle {
                     if (pressed && resizing) {
                         mouse.accepted = true;
                         var newHeight = startHeight + (mouse.y - startY);
-                        if (newHeight >= 180 && newHeight <= 600) {
+                        if (newHeight >= 200 && newHeight <= 800) {
                             reportSection.height = newHeight;
                         }
                     }
@@ -725,6 +733,7 @@ Rectangle {
             
             Rectangle {
                 id: switchContainer
+                anchors.fill: parent
                 color: "transparent"
                 
                 property string currentType: reportSection.sectionType
@@ -778,7 +787,8 @@ Rectangle {
                 objectName: "graphSelector"
                 property var graphList: ["Bar", "Radar", "Gauge", "TrafficLight"]
                 property var selectedParameters: []
-                fillParentWidth: false
+                fillParentWidth: true
+                fillParentHeight: true
 
                 ColumnLayout {
                     anchors.fill: parent
@@ -867,20 +877,29 @@ Rectangle {
 
                     // Enhanced parameter tags with responsive flow layout
                     ScrollView {
+                        id: parameterTagsScroll
                         Layout.fillWidth: true
-                        Layout.preferredHeight: Math.min(80, selectedParameters.length > 0 ? 
-                            Math.ceil(selectedParameters.length / Math.floor(width / 120)) * 30 : 0)
+                        Layout.minimumHeight: selectedParameters.length > 0 ? 34 : 0
+                        Layout.maximumHeight: 100
+                        Layout.preferredHeight: selectedParameters.length > 0 ? 
+                            Math.min(100, parameterTagsFlow.implicitHeight + 8) : 0
                         visible: selectedParameters.length > 0
                         clip: true
+                        ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+                        ScrollBar.vertical.policy: ScrollBar.AsNeeded
 
                         Flow {
-                            width: parent.width
+                            id: parameterTagsFlow
+                            width: parameterTagsScroll.availableWidth
                             spacing: Style.smallMargin
                             
                             Repeater {
                                 model: selectedParameters
 
                                 Rectangle {
+                                    required property var modelData
+                                    required property int index
+                                    
                                     width: Math.min(paramText.implicitWidth + 20, 150)
                                     height: 26
                                     color: Style.accentColor
@@ -896,9 +915,9 @@ Rectangle {
                                         onEntered: parent.color = Qt.darker(Style.accentColor, 1.1)
                                         onExited: parent.color = Style.accentColor
                                         onClicked: {
-                                            var index = selectedParameters.indexOf(modelData);
-                                            if (index !== -1) {
-                                                selectedParameters.splice(index, 1);
+                                            var idx = selectedParameters.indexOf(parent.modelData);
+                                            if (idx !== -1) {
+                                                selectedParameters.splice(idx, 1);
                                                 selectedParametersChanged();
                                             }
                                         }
@@ -908,7 +927,7 @@ Rectangle {
                                     Text {
                                         id: paramText
                                         anchors.centerIn: parent
-                                        text: modelData ? modelData.toString() : ""
+                                        text: parent.modelData ? translate.tr(parent.modelData) : ""
                                         font.pixelSize: Style.fontSizeSmall
                                         color: "white"
                                         elide: Text.ElideRight
@@ -1021,7 +1040,7 @@ Rectangle {
                                         anchors.verticalCenter: parent.verticalCenter
                                         anchors.left: parent.left
                                         anchors.leftMargin: Style.defaultPadding
-                                        text: modelData
+                                        text: translate.tr(modelData)
                                         checked: selectedParameters.indexOf(modelData) !== -1
                                         font.pixelSize: Style.fontSizeDefault
                                         
@@ -1244,6 +1263,9 @@ Rectangle {
                                     ]
 
                                     Rectangle {
+                                        required property var modelData
+                                        required property int index
+                                        
                                         width: modelData.width
                                         height: 24
                                         color: headerButton.pressed ? Style.accentColor : 
@@ -1254,7 +1276,7 @@ Rectangle {
 
                                         Text {
                                             anchors.centerIn: parent
-                                            text: (modelData && modelData.text) ? modelData.text : ""
+                                            text: (parent.modelData && parent.modelData.text) ? parent.modelData.text : ""
                                             font.bold: true
                                             font.pixelSize: Style.fontSizeSmall - 1
                                             color: Style.textColor
@@ -1264,13 +1286,13 @@ Rectangle {
                                             id: headerButton
                                             anchors.fill: parent
                                             hoverEnabled: true
-                                            onClicked: insertFormat(modelData.format)
+                                            onClicked: insertFormat(parent.modelData.format)
                                             cursorShape: Qt.PointingHandCursor
                                         }
 
                                         ToolTip {
                                             visible: headerButton.containsMouse
-                                            text: modelData ? (modelData.tooltip || "Header") : "Header"
+                                            text: parent.modelData ? (parent.modelData.tooltip || "Header") : "Header"
                                             delay: 500
                                         }
                                     }
@@ -1383,6 +1405,9 @@ Rectangle {
                                     ]
 
                                     Rectangle {
+                                        required property var modelData
+                                        required property int index
+                                        
                                         width: modelData.width
                                         height: 24
                                         color: listButton.pressed ? Style.accentColor : 
@@ -1393,7 +1418,7 @@ Rectangle {
 
                                         Text {
                                             anchors.centerIn: parent
-                                            text: (modelData && modelData.icon) ? modelData.icon : ""
+                                            text: (parent.modelData && parent.modelData.icon) ? parent.modelData.icon : ""
                                             font.pixelSize: Style.fontSizeSmall - 1
                                             color: Style.textColor
                                         }
@@ -1402,13 +1427,13 @@ Rectangle {
                                             id: listButton
                                             anchors.fill: parent
                                             hoverEnabled: true
-                                            onClicked: insertListItem(modelData.format)
+                                            onClicked: insertListItem(parent.modelData.format)
                                             cursorShape: Qt.PointingHandCursor
                                         }
 
                                         ToolTip {
                                             visible: listButton.containsMouse
-                                            text: modelData ? (modelData.tooltip || "List") : "List"
+                                            text: parent.modelData ? (parent.modelData.tooltip || "List") : "List"
                                             delay: 500
                                         }
                                     }
@@ -1961,8 +1986,9 @@ Rectangle {
             clip: true
             
             property int optimalItemHeight: {
-                const count = barGraphRepeater ? barGraphRepeater.parameterData.length : 0;
-                return Math.max(80, Math.min(120, height / Math.max(1, count)));
+                const containerHeight = height > 0 ? height : 200;
+                const count = barGraphRepeater ? barGraphRepeater.parameterData.length : 1;
+                return Math.max(80, Math.min(120, containerHeight / Math.max(1, count)));
             }
 
             Item {
@@ -1987,6 +2013,7 @@ Rectangle {
                         model: parameterData.length
 
                         delegate: Rectangle {
+                            required property int index
                             Layout.fillWidth: true
                             Layout.preferredHeight: responsiveBarScrollView.optimalItemHeight
                             color: "transparent"
@@ -2054,15 +2081,17 @@ Rectangle {
         id: responsiveGaugeCanvas
 
         ScrollView {
+            id: responsiveGaugeScrollView
             objectName: "responsiveGaugeGraphRoot"
             anchors.fill: parent
             clip: true
             
-            property int itemsPerRow: Math.max(1, Math.floor(width / 200))
+            property int itemsPerRow: Math.max(1, Math.floor((width > 0 ? width : 400) / 200))
             property int optimalItemHeight: {
-                const count = gaugeGraphRepeater ? gaugeGraphRepeater.parameterData.length : 0;
+                const containerHeight = height > 0 ? height : 200;
+                const count = gaugeGraphRepeater ? gaugeGraphRepeater.parameterData.length : 1;
                 const rowCount = Math.max(1, Math.ceil(count / itemsPerRow));
-                return Math.max(120, Math.min(180, (height - 40) / rowCount));
+                return Math.max(120, Math.min(180, (containerHeight - 40) / rowCount));
             }
 
             Item {
@@ -2083,15 +2112,16 @@ Rectangle {
                     Repeater {
                         id: gaugeGraphRepeater
                         property var parameterData: {
-                            const loader = responsiveGaugeCanvas.parent;
+                            const loader = responsiveGaugeScrollView.parent;
                             const params = loader && loader.graphParameters ? loader.graphParameters : [];
                             return getParameterData(params) || [];
                         }
                         model: parameterData.length
 
                         delegate: Rectangle {
+                            required property int index
                             Layout.fillWidth: true
-                            Layout.preferredHeight: responsiveGaugeCanvas.optimalItemHeight
+                            Layout.preferredHeight: responsiveGaugeScrollView.optimalItemHeight
                             color: "transparent"
                             radius: Style.borderRadius / 2
                             border.color: Style.panel.borderColor
@@ -2119,15 +2149,17 @@ Rectangle {
         id: responsiveTrafficLightCanvas
 
         ScrollView {
+            id: responsiveTrafficScrollView
             objectName: "responsiveTrafficLightGraphRoot"
             anchors.fill: parent
             clip: true
             
-            property int itemsPerRow: Math.max(1, Math.floor(width / 180))
+            property int itemsPerRow: Math.max(1, Math.floor((width > 0 ? width : 360) / 180))
             property int optimalItemHeight: {
-                const count = trafficGraphRepeater ? trafficGraphRepeater.parameterData.length : 0;
+                const containerHeight = height > 0 ? height : 200;
+                const count = trafficGraphRepeater ? trafficGraphRepeater.parameterData.length : 1;
                 const rowCount = Math.max(1, Math.ceil(count / itemsPerRow));
-                return Math.max(100, Math.min(160, (height - 40) / rowCount));
+                return Math.max(100, Math.min(160, (containerHeight - 40) / rowCount));
             }
 
             Item {
@@ -2148,15 +2180,16 @@ Rectangle {
                     Repeater {
                         id: trafficGraphRepeater
                         property var parameterData: {
-                            const loader = responsiveTrafficCanvas.parent;
+                            const loader = responsiveTrafficScrollView.parent;
                             const params = loader && loader.graphParameters ? loader.graphParameters : [];
                             return getParameterData(params) || [];
                         }
                         model: parameterData.length
 
                         delegate: Rectangle {
+                            required property int index
                             Layout.fillWidth: true
-                            Layout.preferredHeight: responsiveTrafficCanvas.optimalItemHeight
+                            Layout.preferredHeight: responsiveTrafficScrollView.optimalItemHeight
                             color: "transparent"
                             radius: Style.borderRadius / 2
                             border.color: Style.panel.borderColor

@@ -110,61 +110,66 @@ Rectangle {
     onHeightChanged: canvas.requestPaint()
 
     Canvas {
-        Canvas {
-            id: canvas
+        id: canvas
 
-            width: parent.width
-            height: parent.height
-            onPaint: {
-                var width = canvas.width;
-                var height = canvas.height;
-                var centerX = width / 2;
-                var centerY = height / 2;
-                var radius = Math.min(width, height) * 0.4;
-                // start angle at the bottom (-90 degrees)
-                var start_angle = -Math.PI - Math.PI / 4;
-                var end_angle = Math.PI / 4;
-                // Draw the gauge background
-                var safeMin = (gaugeGraph.minValue === undefined || gaugeGraph.minValue === null) ? 0 : gaugeGraph.minValue;
-                var safeMax = (gaugeGraph.maxValue === undefined || gaugeGraph.maxValue === null || gaugeGraph.maxValue === safeMin) ? safeMin + 1 : gaugeGraph.maxValue;
-                var safeBandLow = (gaugeGraph.band_low === undefined || gaugeGraph.band_low === null) ? safeMin + (safeMax - safeMin) * 0.1 : Math.max(safeMin, Math.min(safeMax, gaugeGraph.band_low));
-                var safeBandHigh = (gaugeGraph.band_high === undefined || gaugeGraph.band_high === null) ? safeMax - (safeMax - safeMin) * 0.1 : Math.max(safeMin, Math.min(safeMax, gaugeGraph.band_high));
-                var safeValue = (gaugeGraph.value === undefined || gaugeGraph.value === null) ? (safeMin + safeMax) / 2 : Math.max(safeMin, Math.min(safeMax, gaugeGraph.value));
-                ctx.fillStyle = "lightgray";
-                ctx.beginPath();
-                ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
-                ctx.fill();
-                // and the color regions
-                gaugeGraph.draw_color_region(ctx, centerX, centerY, radius, start_angle, end_angle, "#39e600", 0.5, 1);
-                // low
-                gaugeGraph.draw_color_region(ctx, centerX, centerY, radius, start_angle, end_angle, "#39e600", 0.5, 1);
-                gaugeGraph.draw_color_region(ctx, centerX, centerY, radius, start_angle, low_region_end, gaugeGraph.band_low_color, 0.5, 1);
-                var low_region_end = start_angle + (end_angle - start_angle) * (safeBandLow - safeMin) / (safeMax - safeMin);
-                gaugeGraph.draw_color_region(ctx, centerX, centerY, radius, start_angle, low_region_end, gaugeGraph.band_low_color, 0.5, 1);
-                gaugeGraph.draw_color_region(ctx, centerX, centerY, radius, high_region_start, end_angle, gaugeGraph.band_high_color, 0.5, 1);
-                var high_region_start = start_angle + (end_angle - start_angle) * (safeBandHigh - safeMin) / (safeMax - safeMin);
-                gaugeGraph.draw_color_region(ctx, centerX, centerY, radius, high_region_start, end_angle, gaugeGraph.band_high_color, 0.5, 1);
-                gaugeGraph.draw_outline(ctx, centerX, centerY, radius * 2, radius * 2, "black", 2);
-                // draw the ticks
-                gaugeGraph.draw_ticks(ctx, centerX, centerY, radius, 10, 5, "black", true, gaugeGraph.minValue, gaugeGraph.maxValue, start_angle, end_angle);
-                // Draw the gauge value
-                gaugeGraph.draw_ticks(ctx, centerX, centerY, radius, 10, 5, "black", true, safeMin, safeMax, start_angle, end_angle);
-                value_angle = Math.max(start_angle, Math.min(end_angle, value_angle)); // Clamp the angle to the range
-                var value_angle = start_angle + (end_angle - start_angle) * (safeValue - safeMin) / (safeMax - safeMin);
-                ctx.fillStyle = "green";
-                var angle = (value - minValue) / (maxValue - minValue) * Math.PI * 2 - Math.PI / 2;
-                ctx.beginPath();
-                var angle = (safeValue - safeMin) / (safeMax - safeMin) * Math.PI * 2 - Math.PI / 2;
-                ctx.lineTo(centerX + Math.cos(angle) * radius, centerY + Math.sin(angle) * radius);
-                ctx.lineTo(centerX, centerY);
-                ctx.fill();
-                // Draw the title
-                ctx.fillStyle = "black";
-                ctx.textAlign = "center";
-                ctx.fillText(title, centerX, centerY - radius - 10);
-            }
+        width: parent.width
+        height: parent.height
+        onPaint: {
+            var ctx = canvas.getContext("2d");
+            var canvasWidth = canvas.width;
+            var canvasHeight = canvas.height;
+            ctx.clearRect(0, 0, canvasWidth, canvasHeight);
+            
+            // Reserve space for title at top
+            var titleFontSize = Math.max(10, Math.min(14, canvasHeight * 0.1));
+            var titleSpace = titleFontSize + 10;
+            
+            var centerX = canvasWidth / 2;
+            var centerY = titleSpace + (canvasHeight - titleSpace) / 2;
+            var radius = Math.min(canvasWidth, canvasHeight - titleSpace) * 0.38;
+            // start angle at the bottom (-90 degrees)
+            var start_angle = -Math.PI - Math.PI / 4;
+            var end_angle = Math.PI / 4;
+            // Draw the gauge background
+            var safeMin = (gaugeGraph.minValue === undefined || gaugeGraph.minValue === null) ? 0 : gaugeGraph.minValue;
+            var safeMax = (gaugeGraph.maxValue === undefined || gaugeGraph.maxValue === null || gaugeGraph.maxValue === safeMin) ? safeMin + 1 : gaugeGraph.maxValue;
+            var safeBandLow = (gaugeGraph.band_low === undefined || gaugeGraph.band_low === null) ? safeMin + (safeMax - safeMin) * 0.1 : Math.max(safeMin, Math.min(safeMax, gaugeGraph.band_low));
+            var safeBandHigh = (gaugeGraph.band_high === undefined || gaugeGraph.band_high === null) ? safeMax - (safeMax - safeMin) * 0.1 : Math.max(safeMin, Math.min(safeMax, gaugeGraph.band_high));
+            var safeValue = (gaugeGraph.value === undefined || gaugeGraph.value === null) ? (safeMin + safeMax) / 2 : Math.max(safeMin, Math.min(safeMax, gaugeGraph.value));
+            ctx.fillStyle = "lightgray";
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Calculate region boundaries first
+            var low_region_end = start_angle + (end_angle - start_angle) * (safeBandLow - safeMin) / (safeMax - safeMin);
+            var high_region_start = start_angle + (end_angle - start_angle) * (safeBandHigh - safeMin) / (safeMax - safeMin);
+            
+            // Draw color regions
+            gaugeGraph.draw_color_region(ctx, centerX, centerY, radius, start_angle, end_angle, "#39e600", 0.5, 1);
+            gaugeGraph.draw_color_region(ctx, centerX, centerY, radius, start_angle, low_region_end, gaugeGraph.band_low_color, 0.5, 1);
+            gaugeGraph.draw_color_region(ctx, centerX, centerY, radius, high_region_start, end_angle, gaugeGraph.band_high_color, 0.5, 1);
+            gaugeGraph.draw_outline(ctx, centerX, centerY, radius * 2, radius * 2, "black", 2);
+            
+            // draw the ticks
+            gaugeGraph.draw_ticks(ctx, centerX, centerY, radius, 10, 5, "black", true, safeMin, safeMax, start_angle, end_angle);
+            
+            // Draw the gauge value needle
+            var value_angle = start_angle + (end_angle - start_angle) * (safeValue - safeMin) / (safeMax - safeMin);
+            value_angle = Math.max(start_angle, Math.min(end_angle, value_angle)); // Clamp the angle to the range
+            ctx.fillStyle = "green";
+            ctx.beginPath();
+            ctx.lineTo(centerX + Math.cos(value_angle) * radius, centerY + Math.sin(value_angle) * radius);
+            ctx.lineTo(centerX, centerY);
+            ctx.fill();
+            
+            // Draw the title at the top
+            ctx.fillStyle = "black";
+            ctx.font = titleFontSize + "px Arial";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "top";
+            ctx.fillText(title || "", centerX, 5);
         }
-
     }
 
 }

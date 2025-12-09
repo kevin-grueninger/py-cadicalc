@@ -8,14 +8,18 @@ Rectangle {
     default property alias data: container.data
 
     property bool fillParentWidth: true
+    property bool fillParentHeight: false
 
     anchors.left:   fillParentWidth ? parent.left : undefined
     anchors.right:  fillParentWidth ? parent.right : undefined
+    anchors.top:    fillParentHeight ? parent.top : undefined
+    anchors.bottom: fillParentHeight ? parent.bottom : undefined
 
-    implicitHeight: container.childrenRect.height + (2 * Style.defaultPadding)
+    implicitHeight: fillParentHeight ? parent.height : container.childrenRect.height + (2 * Style.defaultPadding)
 
     Layout.fillWidth:      true
-    Layout.preferredHeight: implicitHeight
+    Layout.fillHeight:     fillParentHeight
+    Layout.preferredHeight: fillParentHeight ? -1 : implicitHeight
 
     color:        Style.panel.backgroundColor
     border.color:  Style.panel.borderColor
@@ -28,6 +32,7 @@ Rectangle {
         anchors.left:   parent.left
         anchors.right:  parent.right
         anchors.top:    parent.top
+        anchors.bottom: fillParentHeight ? parent.bottom : undefined
         anchors.margins: Style.defaultPadding
     }
 }
