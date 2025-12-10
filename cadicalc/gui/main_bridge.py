@@ -267,7 +267,7 @@ class MainBridge(Bridge, QObject):
     def get_rules_text(self) -> list[str]:
         """Return the rules as text list."""
         with resource.ResourceManager.instance() as rm:
-            rules = rm["data/rules"]
+            rules = rm.get_resource("data/rules")
             if rules is None:
                 return []
             assert isinstance(rules, list), "Rules must be a list."

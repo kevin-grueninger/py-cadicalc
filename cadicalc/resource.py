@@ -37,35 +37,39 @@ class Resource(Generic[T], ResourceType):
         return self._value
 
 
-LoaderReturnType = ResourceType | CompatibleType
-LoaderFunc = Callable[[], LoaderReturnType]
 
 
-class LaterType(ResourceType):
+
+class LaterType(ResourceType, Generic[T]):
     """Resource type that will be lazily loaded when accessed."""
 
-    def __init__(self, loader: LoaderFunc) -> None:
+    def __init__(self, loader:  Callable[[], T]) -> None:
         self._loader = loader
-        self._value: LoaderReturnType | None = None
+        self._value: T | None = None
 
     @property
-    def value(self) -> LoaderReturnType:
+    def value(self) -> T | None:
         """Return the value of the resource, loading it if necessary."""
         if self._value is None:
-            self._value = self._loader()
+            # unpack resource if needed
+            loaded = self._loader()
+            if isinstance(loaded, Resource):
+                self._value = loaded.value()
+            else:
+                self._value = loaded
         return self._value
 
 
-class DeferredType(ResourceType):
+class DeferredType(ResourceType, Generic[T]):
     """Resource type that will be loaded in a separate thread."""
 
     _thread_pool: ThreadPoolExecutor | None = None
     _thread_pool_lock = threading.Lock()
 
-    def __init__(self, loader: LoaderFunc) -> None:
+    def __init__(self, loader:  Callable[[], T]) -> None:
         self._loader = loader
-        self._future: Future[LoaderReturnType] | None = None
-        self._value: LoaderReturnType | None = None
+        self._future: Future[T] | None = None
+        self._value: T | None = None
         self._error: Exception | None = None
         self._start_loading()
 
@@ -84,7 +88,7 @@ class DeferredType(ResourceType):
     def _start_loading(self) -> None:
         """Start loading the resource in a background thread."""
 
-        def load_with_error_handling() -> LoaderReturnType:
+        def load_with_error_handling() -> T:
             try:
                 result = self._loader()
                 logging.debug("Deferred resource loaded successfully")
@@ -99,7 +103,7 @@ class DeferredType(ResourceType):
         logging.debug("Started deferred loading of resource")
 
     @property
-    def value(self) -> LoaderReturnType:
+    def value(self) -> T:
         """Return the value of the resource, waiting for loading to complete if necessary."""
         if self._value is not None:
             return self._value

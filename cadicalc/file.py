@@ -1697,7 +1697,7 @@ def load_rules():
             register_validator(parameter_name, make_validator(rule_dict["function"], param_names))
 
 
-def load_rule_text():
+def load_rule_text() -> None:
     """Load the rules as text for displaying."""
     with open("resources/data/validators.rule", "r") as file:
         rule_string = file.read()
