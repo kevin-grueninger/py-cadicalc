@@ -787,8 +787,56 @@ Rectangle {
                 objectName: "graphSelector"
                 property var graphList: ["Bar", "Radar", "Gauge", "TrafficLight"]
                 property var selectedParameters: []
+                property var customParameters: []  // Array of custom parameter objects
+                property var parameterOverrides: ({})  // Object mapping param keys to override values
                 fillParentWidth: true
                 fillParentHeight: true
+                
+                // Helper to check if a parameter is custom
+                function isCustomParameter(paramKey) {
+                    return customParameters.some(p => p.param === paramKey);
+                }
+                
+                // Helper to check if a parameter has overrides
+                function hasOverride(paramKey) {
+                    return parameterOverrides.hasOwnProperty(paramKey);
+                }
+                
+                // Add a custom parameter
+                function addCustomParameter(paramData) {
+                    customParameters.push(paramData);
+                    customParametersChanged();
+                    if (selectedParameters.indexOf(paramData.param) === -1) {
+                        selectedParameters.push(paramData.param);
+                        selectedParametersChanged();
+                    }
+                }
+                
+                // Remove a custom parameter
+                function removeCustomParameter(paramKey) {
+                    const idx = customParameters.findIndex(p => p.param === paramKey);
+                    if (idx !== -1) {
+                        customParameters.splice(idx, 1);
+                        customParametersChanged();
+                    }
+                    const selIdx = selectedParameters.indexOf(paramKey);
+                    if (selIdx !== -1) {
+                        selectedParameters.splice(selIdx, 1);
+                        selectedParametersChanged();
+                    }
+                }
+                
+                // Set override for a loaded parameter
+                function setParameterOverride(paramKey, overrideData) {
+                    parameterOverrides[paramKey] = overrideData;
+                    parameterOverridesChanged();
+                }
+                
+                // Remove override for a parameter
+                function removeParameterOverride(paramKey) {
+                    delete parameterOverrides[paramKey];
+                    parameterOverridesChanged();
+                }
 
                 ColumnLayout {
                     anchors.fill: parent
@@ -900,9 +948,12 @@ Rectangle {
                                     required property var modelData
                                     required property int index
                                     
-                                    width: Math.min(paramText.implicitWidth + 20, 150)
+                                    property bool isCustom: graphSelector.isCustomParameter(modelData)
+                                    property bool isOverridden: graphSelector.hasOverride(modelData)
+                                    
+                                    width: Math.min(paramText.implicitWidth + (isCustom ? 30 : 20), 160)
                                     height: 26
-                                    color: Style.accentColor
+                                    color: isCustom ? "#8B5CF6" : (isOverridden ? "#F59E0B" : Style.accentColor)
                                     radius: 13
                                     border.color: Style.borderColor
                                     border.width: 1
@@ -912,13 +963,17 @@ Rectangle {
                                         id: paramHoverArea
                                         anchors.fill: parent
                                         hoverEnabled: true
-                                        onEntered: parent.color = Qt.darker(Style.accentColor, 1.1)
-                                        onExited: parent.color = Style.accentColor
+                                        onEntered: parent.color = Qt.darker(parent.isCustom ? "#8B5CF6" : (parent.isOverridden ? "#F59E0B" : Style.accentColor), 1.1)
+                                        onExited: parent.color = parent.isCustom ? "#8B5CF6" : (parent.isOverridden ? "#F59E0B" : Style.accentColor)
                                         onClicked: {
-                                            var idx = selectedParameters.indexOf(parent.modelData);
-                                            if (idx !== -1) {
-                                                selectedParameters.splice(idx, 1);
-                                                selectedParametersChanged();
+                                            if (parent.isCustom) {
+                                                graphSelector.removeCustomParameter(parent.modelData);
+                                            } else {
+                                                var idx = selectedParameters.indexOf(parent.modelData);
+                                                if (idx !== -1) {
+                                                    selectedParameters.splice(idx, 1);
+                                                    selectedParametersChanged();
+                                                }
                                             }
                                         }
                                         cursorShape: Qt.PointingHandCursor
@@ -927,7 +982,8 @@ Rectangle {
                                     Text {
                                         id: paramText
                                         anchors.centerIn: parent
-                                        text: parent.modelData ? translate.tr(parent.modelData) : ""
+                                        text: (parent.isCustom ? "⚡ " : (parent.isOverridden ? "✏️ " : "")) + 
+                                              (parent.modelData ? (parent.isCustom ? parent.modelData : translate.tr(parent.modelData)) : "")
                                         font.pixelSize: Style.fontSizeSmall
                                         color: "white"
                                         elide: Text.ElideRight
@@ -956,6 +1012,8 @@ Rectangle {
                             anchors.margins: selectedParameters.length > 0 ? 8 : 0
                             
                             property var graphParameters: selectedParameters
+                            property var graphCustomParams: customParameters
+                            property var graphOverrides: parameterOverrides
                             
                             sourceComponent: {
                                 if (selectedParameters.length === 0) return null;
@@ -978,8 +1036,8 @@ Rectangle {
                     objectName: "selectParametersPopup"
                     modal: true
                     closePolicy: Popup.CloseOnPressOutside | Popup.CloseOnEscape
-                    width: 420
-                    height: 450
+                    width: 480
+                    height: 550
                     x: (parent.width - width) / 2
                     y: (parent.height - height) / 2
 
@@ -999,12 +1057,185 @@ Rectangle {
                             color: Style.panel.backgroundColor
                             radius: Style.borderRadius / 2
 
-                            Text {
-                                anchors.centerIn: parent
-                                text: translate.tr("k_select_parameters_for_graph")
-                                font.bold: true
-                                font.pixelSize: Style.fontSizeMedium
-                                color: Style.textColor
+                            RowLayout {
+                                anchors.fill: parent
+                                anchors.margins: Style.smallPadding
+                                
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: translate.tr("k_select_parameters_for_graph")
+                                    font.bold: true
+                                    font.pixelSize: Style.fontSizeMedium
+                                    color: Style.textColor
+                                    horizontalAlignment: Text.AlignHCenter
+                                }
+                                
+                                Rectangle {
+                                    Layout.preferredWidth: 100
+                                    Layout.preferredHeight: 30
+                                    color: addCustomBtn.pressed ? Style.accentColor : Style.button.backgroundColor
+                                    border.color: Style.button.borderColor
+                                    border.width: 1
+                                    radius: Style.borderRadius / 2
+                                    
+                                    Text {
+                                        anchors.centerIn: parent
+                                        text: "➕ Custom"
+                                        color: Style.textColor
+                                        font.pixelSize: Style.fontSizeSmall
+                                    }
+                                    
+                                    MouseArea {
+                                        id: addCustomBtn
+                                        anchors.fill: parent
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: {
+                                            customParameterDialog.editMode = false;
+                                            customParameterDialog.editParamKey = "";
+                                            customParameterDialog.paramName = "";
+                                            customParameterDialog.paramValue = "50";
+                                            customParameterDialog.paramLower = "0";
+                                            customParameterDialog.paramUpper = "100";
+                                            customParameterDialog.paramUnit = "";
+                                            customParameterDialog.open();
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        
+                        // Custom parameters section
+                        Rectangle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: customParamsColumn.implicitHeight + Style.smallPadding * 2
+                            visible: customParameters.length > 0
+                            color: Qt.rgba(139/255, 92/255, 246/255, 0.1)
+                            border.color: "#8B5CF6"
+                            border.width: 1
+                            radius: Style.borderRadius / 2
+                            
+                            ColumnLayout {
+                                id: customParamsColumn
+                                anchors.fill: parent
+                                anchors.margins: Style.smallPadding
+                                spacing: 2
+                                
+                                Text {
+                                    text: "⚡ Custom Parameters"
+                                    font.bold: true
+                                    font.pixelSize: Style.fontSizeSmall
+                                    color: "#8B5CF6"
+                                }
+                                
+                                Repeater {
+                                    model: customParameters
+                                    
+                                    Rectangle {
+                                        id: customParamDelegate
+                                        required property var modelData
+                                        required property int index
+                                        Layout.fillWidth: true
+                                        height: 32
+                                        color: customItemArea.containsMouse ? Style.panel.backgroundColor : "transparent"
+                                        radius: Style.borderRadius / 2
+                                        
+                                        MouseArea {
+                                            id: customItemArea
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                        }
+                                        
+                                        RowLayout {
+                                            anchors.fill: parent
+                                            anchors.leftMargin: Style.defaultPadding
+                                            anchors.rightMargin: Style.smallPadding
+                                            spacing: Style.smallPadding
+                                            
+                                            CheckBox {
+                                                checked: selectedParameters.indexOf(customParamDelegate.modelData.param) !== -1
+                                                onCheckedChanged: {
+                                                    const paramKey = customParamDelegate.modelData.param;
+                                                    if (checked) {
+                                                        if (selectedParameters.indexOf(paramKey) === -1) {
+                                                            selectedParameters.push(paramKey);
+                                                            selectedParametersChanged();
+                                                        }
+                                                    } else {
+                                                        const idx = selectedParameters.indexOf(paramKey);
+                                                        if (idx !== -1) {
+                                                            selectedParameters.splice(idx, 1);
+                                                            selectedParametersChanged();
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                            
+                                            Text {
+                                                Layout.fillWidth: true
+                                                text: customParamDelegate.modelData.param + " (" + customParamDelegate.modelData.actualCurrentValue + " " + customParamDelegate.modelData.unit + ")"
+                                                color: Style.textColor
+                                                font.pixelSize: Style.fontSizeSmall
+                                                elide: Text.ElideRight
+                                            }
+                                            
+                                            // Edit button
+                                            Rectangle {
+                                                width: 24
+                                                height: 24
+                                                color: editCustomBtn.containsMouse ? Style.highlightColor : "transparent"
+                                                radius: 4
+                                                
+                                                Text {
+                                                    anchors.centerIn: parent
+                                                    text: "✏️"
+                                                    font.pixelSize: 12
+                                                }
+                                                
+                                                MouseArea {
+                                                    id: editCustomBtn
+                                                    anchors.fill: parent
+                                                    hoverEnabled: true
+                                                    cursorShape: Qt.PointingHandCursor
+                                                    onClicked: {
+                                                        const data = customParamDelegate.modelData;
+                                                        customParameterDialog.editMode = true;
+                                                        customParameterDialog.editParamKey = data.param;
+                                                        customParameterDialog.paramName = data.param;
+                                                        customParameterDialog.paramValue = String(data.actualCurrentValue);
+                                                        customParameterDialog.paramLower = String(data.actualLowerValue);
+                                                        customParameterDialog.paramUpper = String(data.actualUpperValue);
+                                                        customParameterDialog.paramUnit = data.unit;
+                                                        customParameterDialog.open();
+                                                    }
+                                                }
+                                            }
+                                            
+                                            // Delete button
+                                            Rectangle {
+                                                width: 24
+                                                height: 24
+                                                color: deleteCustomBtn.containsMouse ? "#EF4444" : "transparent"
+                                                radius: 4
+                                                
+                                                Text {
+                                                    anchors.centerIn: parent
+                                                    text: "×"
+                                                    font.pixelSize: 14
+                                                    font.bold: true
+                                                    color: deleteCustomBtn.containsMouse ? "white" : Style.textColor
+                                                }
+                                                
+                                                MouseArea {
+                                                    id: deleteCustomBtn
+                                                    anchors.fill: parent
+                                                    hoverEnabled: true
+                                                    cursorShape: Qt.PointingHandCursor
+                                                    onClicked: graphSelector.removeCustomParameter(customParamDelegate.modelData.param)
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
                             }
                         }
 
@@ -1020,12 +1251,15 @@ Rectangle {
                                 spacing: 2
                                 
                                 delegate: Rectangle {
+                                    id: loadedParamDelegate
                                     required property var modelData
                                     width: parametersListView.width
                                     height: 35
                                     color: checkBox.checked ? Style.highlightColor : 
                                            (checkBoxArea.containsMouse ? Style.panel.backgroundColor : "transparent")
                                     radius: Style.borderRadius / 2
+                                    
+                                    property bool hasOverride: graphSelector.hasOverride(modelData)
 
                                     MouseArea {
                                         id: checkBoxArea
@@ -1033,28 +1267,83 @@ Rectangle {
                                         hoverEnabled: true
                                         onClicked: checkBox.toggle()
                                     }
+                                    
+                                    RowLayout {
+                                        anchors.fill: parent
+                                        anchors.rightMargin: Style.smallPadding
+                                        spacing: 0
 
-                                    CheckBox {
-                                        id: checkBox
-                                        objectName: modelData ? "parameterCheckBox_" + modelData : "parameterCheckBox"
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        anchors.left: parent.left
-                                        anchors.leftMargin: Style.defaultPadding
-                                        text: translate.tr(modelData)
-                                        checked: selectedParameters.indexOf(modelData) !== -1
-                                        font.pixelSize: Style.fontSizeDefault
-                                        
-                                        onCheckedChanged: {
-                                            if (checked) {
-                                                if (selectedParameters.indexOf(modelData) === -1) {
-                                                    selectedParameters.push(modelData);
-                                                    selectedParametersChanged();
+                                        CheckBox {
+                                            id: checkBox
+                                            objectName: loadedParamDelegate.modelData ? "parameterCheckBox_" + loadedParamDelegate.modelData : "parameterCheckBox"
+                                            Layout.fillWidth: true
+                                            text: translate.tr(loadedParamDelegate.modelData) + (loadedParamDelegate.hasOverride ? " ✏️" : "")
+                                            checked: selectedParameters.indexOf(loadedParamDelegate.modelData) !== -1
+                                            font.pixelSize: Style.fontSizeDefault
+                                            
+                                            onCheckedChanged: {
+                                                const key = loadedParamDelegate.modelData;
+                                                if (checked) {
+                                                    if (selectedParameters.indexOf(key) === -1) {
+                                                        selectedParameters.push(key);
+                                                        selectedParametersChanged();
+                                                    }
+                                                } else {
+                                                    var index = selectedParameters.indexOf(key);
+                                                    if (index !== -1) {
+                                                        selectedParameters.splice(index, 1);
+                                                        selectedParametersChanged();
+                                                    }
                                                 }
-                                            } else {
-                                                var index = selectedParameters.indexOf(modelData);
-                                                if (index !== -1) {
-                                                    selectedParameters.splice(index, 1);
-                                                    selectedParametersChanged();
+                                            }
+                                        }
+                                        
+                                        // Edit/Override button
+                                        Rectangle {
+                                            Layout.preferredWidth: 28
+                                            Layout.preferredHeight: 28
+                                            color: editOverrideBtn.containsMouse ? Style.highlightColor : "transparent"
+                                            radius: 4
+                                            
+                                            Text {
+                                                anchors.centerIn: parent
+                                                text: loadedParamDelegate.hasOverride ? "🔄" : "✏️"
+                                                font.pixelSize: 12
+                                            }
+                                            
+                                            MouseArea {
+                                                id: editOverrideBtn
+                                                anchors.fill: parent
+                                                hoverEnabled: true
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: {
+                                                    const paramKey = loadedParamDelegate.modelData;
+                                                    const existingOverride = graphSelector.parameterOverrides[paramKey];
+                                                    
+                                                    // Get current values from mainBridge or fallback
+                                                    let currentData = null;
+                                                    if (mainBridge && mainBridge.get_parameter_info) {
+                                                        try {
+                                                            const response = mainBridge.get_parameter_info([paramKey]);
+                                                            if (Array.isArray(response) && response.length > 0) {
+                                                                currentData = response[0];
+                                                            }
+                                                        } catch (e) {}
+                                                    }
+                                                    if (!currentData) {
+                                                        currentData = createPlaceholderParameterData(paramKey);
+                                                    }
+                                                    
+                                                    // Use override values if they exist, otherwise current data
+                                                    customParameterDialog.editMode = true;
+                                                    customParameterDialog.isOverrideMode = true;
+                                                    customParameterDialog.editParamKey = paramKey;
+                                                    customParameterDialog.paramName = paramKey;
+                                                    customParameterDialog.paramValue = String(existingOverride ? existingOverride.actualCurrentValue : (currentData.actualCurrentValue || 0));
+                                                    customParameterDialog.paramLower = String(existingOverride ? existingOverride.actualLowerValue : (currentData.actualLowerValue || currentData.lowerBound || 0));
+                                                    customParameterDialog.paramUpper = String(existingOverride ? existingOverride.actualUpperValue : (currentData.actualUpperValue || currentData.upperBound || 100));
+                                                    customParameterDialog.paramUnit = existingOverride ? existingOverride.unit : (currentData.unit || "");
+                                                    customParameterDialog.open();
                                                 }
                                             }
                                         }
@@ -1074,12 +1363,43 @@ Rectangle {
                                 anchors.margins: Style.smallPadding
 
                                 Text {
-                                    text: "Selected: " + selectedParameters.length
+                                    text: "Selected: " + selectedParameters.length + 
+                                          (customParameters.length > 0 ? " (" + customParameters.length + " custom)" : "") +
+                                          (Object.keys(parameterOverrides).length > 0 ? " (" + Object.keys(parameterOverrides).length + " modified)" : "")
                                     color: Style.textColor
                                     font.pixelSize: Style.fontSizeSmall
                                 }
 
                                 Item { Layout.fillWidth: true }
+                                
+                                Rectangle {
+                                    visible: Object.keys(parameterOverrides).length > 0
+                                    width: clearOverridesText.implicitWidth + 16
+                                    height: 28
+                                    color: clearOverridesBtn.containsMouse ? "#EF4444" : "transparent"
+                                    border.color: "#EF4444"
+                                    border.width: 1
+                                    radius: Style.borderRadius / 2
+                                    
+                                    Text {
+                                        id: clearOverridesText
+                                        anchors.centerIn: parent
+                                        text: "Clear Overrides"
+                                        color: clearOverridesBtn.containsMouse ? "white" : "#EF4444"
+                                        font.pixelSize: Style.fontSizeSmall
+                                    }
+                                    
+                                    MouseArea {
+                                        id: clearOverridesBtn
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: {
+                                            graphSelector.parameterOverrides = {};
+                                            parameterOverridesChanged();
+                                        }
+                                    }
+                                }
 
                                 CButton {
                                     text: translate.tr("k_close")
@@ -1087,6 +1407,270 @@ Rectangle {
                                 }
                             }
                         }
+                    }
+                }
+                
+                // Custom Parameter Dialog
+                Popup {
+                    id: customParameterDialog
+                    modal: true
+                    closePolicy: Popup.CloseOnEscape
+                    width: 360
+                    height: 380
+                    x: (parent.width - width) / 2
+                    y: (parent.height - height) / 2
+                    
+                    property bool editMode: false
+                    property bool isOverrideMode: false
+                    property string editParamKey: ""
+                    property string paramName: ""
+                    property string paramValue: "50"
+                    property string paramLower: "0"
+                    property string paramUpper: "100"
+                    property string paramUnit: ""
+                    
+                    // Validation
+                    property bool isValid: {
+                        const name = paramName.trim();
+                        const val = parseFloat(paramValue);
+                        const lower = parseFloat(paramLower);
+                        const upper = parseFloat(paramUpper);
+                        
+                        if (name.length === 0 && !isOverrideMode) return false;
+                        if (isNaN(val) || isNaN(lower) || isNaN(upper)) return false;
+                        if (lower >= upper) return false;
+                        return true;
+                    }
+                    
+                    background: Rectangle {
+                        color: Style.backgroundColor
+                        border.color: Style.panel.borderColor
+                        border.width: 2
+                        radius: Style.borderRadius
+                    }
+                    
+                    contentItem: ColumnLayout {
+                        spacing: Style.defaultPadding
+                        
+                        // Title
+                        Text {
+                            Layout.fillWidth: true
+                            text: customParameterDialog.isOverrideMode ? "Override Parameter" : 
+                                  (customParameterDialog.editMode ? "Edit Custom Parameter" : "Add Custom Parameter")
+                            font.bold: true
+                            font.pixelSize: Style.fontSizeMedium
+                            color: Style.textColor
+                            horizontalAlignment: Text.AlignHCenter
+                        }
+                        
+                        // Parameter Name
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 4
+                            visible: !customParameterDialog.isOverrideMode
+                            
+                            Text {
+                                text: "Parameter Name"
+                                font.pixelSize: Style.fontSizeSmall
+                                color: Style.textColor
+                            }
+                            
+                            CTextField {
+                                id: paramNameField
+                                Layout.fillWidth: true
+                                placeholderText: "e.g., glucose_level"
+                                text: customParameterDialog.paramName
+                                enabled: !customParameterDialog.editMode
+                                onTextChanged: customParameterDialog.paramName = text
+                            }
+                        }
+                        
+                        // Show name for override mode
+                        Text {
+                            visible: customParameterDialog.isOverrideMode
+                            Layout.fillWidth: true
+                            text: "Overriding: " + translate.tr(customParameterDialog.editParamKey)
+                            font.pixelSize: Style.fontSizeDefault
+                            font.bold: true
+                            color: "#F59E0B"
+                            horizontalAlignment: Text.AlignHCenter
+                        }
+                        
+                        // Current Value
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 4
+                            
+                            Text {
+                                text: "Current Value"
+                                font.pixelSize: Style.fontSizeSmall
+                                color: Style.textColor
+                            }
+                            
+                            CTextField {
+                                id: paramValueField
+                                Layout.fillWidth: true
+                                placeholderText: "50"
+                                text: customParameterDialog.paramValue
+                                validator: DoubleValidator { bottom: -999999; top: 999999 }
+                                onTextChanged: customParameterDialog.paramValue = text
+                            }
+                        }
+                        
+                        // Lower/Upper Bounds Row
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: Style.defaultPadding
+                            
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: 4
+                                
+                                Text {
+                                    text: "Lower Bound"
+                                    font.pixelSize: Style.fontSizeSmall
+                                    color: Style.textColor
+                                }
+                                
+                                CTextField {
+                                    id: paramLowerField
+                                    Layout.fillWidth: true
+                                    placeholderText: "0"
+                                    text: customParameterDialog.paramLower
+                                    validator: DoubleValidator { bottom: -999999; top: 999999 }
+                                    onTextChanged: customParameterDialog.paramLower = text
+                                }
+                            }
+                            
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: 4
+                                
+                                Text {
+                                    text: "Upper Bound"
+                                    font.pixelSize: Style.fontSizeSmall
+                                    color: Style.textColor
+                                }
+                                
+                                CTextField {
+                                    id: paramUpperField
+                                    Layout.fillWidth: true
+                                    placeholderText: "100"
+                                    text: customParameterDialog.paramUpper
+                                    validator: DoubleValidator { bottom: -999999; top: 999999 }
+                                    onTextChanged: customParameterDialog.paramUpper = text
+                                }
+                            }
+                        }
+                        
+                        // Unit
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 4
+                            
+                            Text {
+                                text: "Unit (optional)"
+                                font.pixelSize: Style.fontSizeSmall
+                                color: Style.textColor
+                            }
+                            
+                            CTextField {
+                                id: paramUnitField
+                                Layout.fillWidth: true
+                                placeholderText: "e.g., mg/dL, mmol/L"
+                                text: customParameterDialog.paramUnit
+                                onTextChanged: customParameterDialog.paramUnit = text
+                            }
+                        }
+                        
+                        // Validation message
+                        Text {
+                            Layout.fillWidth: true
+                            visible: !customParameterDialog.isValid && (paramNameField.text.length > 0 || paramValueField.text.length > 0)
+                            text: {
+                                const lower = parseFloat(customParameterDialog.paramLower);
+                                const upper = parseFloat(customParameterDialog.paramUpper);
+                                if (lower >= upper) return "⚠️ Lower bound must be less than upper bound";
+                                if (customParameterDialog.paramName.trim().length === 0 && !customParameterDialog.isOverrideMode) return "⚠️ Parameter name is required";
+                                return "⚠️ Please enter valid numeric values";
+                            }
+                            color: "#EF4444"
+                            font.pixelSize: Style.fontSizeSmall
+                            horizontalAlignment: Text.AlignHCenter
+                        }
+                        
+                        Item { Layout.fillHeight: true }
+                        
+                        // Buttons
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: Style.defaultPadding
+                            
+                            CButton {
+                                Layout.fillWidth: true
+                                text: translate.tr("k_cancel")
+                                onClicked: customParameterDialog.close()
+                            }
+                            
+                            // Reset button for overrides
+                            CButton {
+                                Layout.fillWidth: true
+                                visible: customParameterDialog.isOverrideMode && graphSelector.hasOverride(customParameterDialog.editParamKey)
+                                text: "Reset to Original"
+                                onClicked: {
+                                    graphSelector.removeParameterOverride(customParameterDialog.editParamKey);
+                                    customParameterDialog.close();
+                                }
+                            }
+                            
+                            CButton {
+                                Layout.fillWidth: true
+                                text: customParameterDialog.editMode ? translate.tr("k_save") : translate.tr("k_add")
+                                enabled: customParameterDialog.isValid
+                                onClicked: {
+                                    const val = parseFloat(customParameterDialog.paramValue);
+                                    const lower = parseFloat(customParameterDialog.paramLower);
+                                    const upper = parseFloat(customParameterDialog.paramUpper);
+                                    const range = upper - lower;
+                                    const normalizedValue = range > 0 ? (val - lower) / range : 0.5;
+                                    
+                                    const paramData = {
+                                        param: customParameterDialog.isOverrideMode ? customParameterDialog.editParamKey : customParameterDialog.paramName.trim(),
+                                        paramDisplay: customParameterDialog.isOverrideMode ? customParameterDialog.editParamKey : customParameterDialog.paramName.trim(),
+                                        actualCurrentValue: val,
+                                        actualLowerValue: lower,
+                                        actualUpperValue: upper,
+                                        currentValue: Math.max(0, Math.min(1, normalizedValue)),
+                                        lowerBound: lower,
+                                        upperBound: upper,
+                                        unit: customParameterDialog.paramUnit.trim(),
+                                        isCustom: !customParameterDialog.isOverrideMode
+                                    };
+                                    
+                                    if (customParameterDialog.isOverrideMode) {
+                                        // Set override for loaded parameter
+                                        graphSelector.setParameterOverride(customParameterDialog.editParamKey, paramData);
+                                    } else if (customParameterDialog.editMode) {
+                                        // Update existing custom parameter
+                                        const idx = customParameters.findIndex(p => p.param === customParameterDialog.editParamKey);
+                                        if (idx !== -1) {
+                                            customParameters[idx] = paramData;
+                                            customParametersChanged();
+                                        }
+                                    } else {
+                                        // Add new custom parameter
+                                        graphSelector.addCustomParameter(paramData);
+                                    }
+                                    
+                                    customParameterDialog.isOverrideMode = false;
+                                    customParameterDialog.close();
+                                }
+                            }
+                        }
+                    }
+                    
+                    onClosed: {
+                        isOverrideMode = false;
                     }
                 }
             }
@@ -2008,7 +2592,9 @@ Rectangle {
                         property var parameterData: {
                             const loader = responsiveBarScrollView.parent;
                             const params = loader && loader.graphParameters ? loader.graphParameters : [];
-                            return getParameterData(params) || [];
+                            const customParams = loader && loader.graphCustomParams ? loader.graphCustomParams : [];
+                            const overrides = loader && loader.graphOverrides ? loader.graphOverrides : {};
+                            return getParameterData(params, customParams, overrides) || [];
                         }
                         model: parameterData.length
 
@@ -2059,7 +2645,9 @@ Rectangle {
                 values: {
                     var loader = parent.parent;
                     var params = loader.graphParameters || [];
-                    var data = getParameterData(params);
+                    var customParams = loader.graphCustomParams || [];
+                    var overrides = loader.graphOverrides || {};
+                    var data = getParameterData(params, customParams, overrides);
                     if (!data || data.length === 0) return [];
                     return data.map((item) => {
                         return item.currentValue !== undefined ? item.currentValue : 0.5;
@@ -2069,7 +2657,9 @@ Rectangle {
                 labels: {
                     var loader = parent.parent;
                     var params = loader.graphParameters || [];
-                    var data = getParameterData(params);
+                    var customParams = loader.graphCustomParams || [];
+                    var overrides = loader.graphOverrides || {};
+                    var data = getParameterData(params, customParams, overrides);
                     if (!data || data.length === 0) return [];
                     return data.map((item) => item.paramDisplay || item.param || "");
                 }
@@ -2114,7 +2704,9 @@ Rectangle {
                         property var parameterData: {
                             const loader = responsiveGaugeScrollView.parent;
                             const params = loader && loader.graphParameters ? loader.graphParameters : [];
-                            return getParameterData(params) || [];
+                            const customParams = loader && loader.graphCustomParams ? loader.graphCustomParams : [];
+                            const overrides = loader && loader.graphOverrides ? loader.graphOverrides : {};
+                            return getParameterData(params, customParams, overrides) || [];
                         }
                         model: parameterData.length
 
@@ -2182,7 +2774,9 @@ Rectangle {
                         property var parameterData: {
                             const loader = responsiveTrafficScrollView.parent;
                             const params = loader && loader.graphParameters ? loader.graphParameters : [];
-                            return getParameterData(params) || [];
+                            const customParams = loader && loader.graphCustomParams ? loader.graphCustomParams : [];
+                            const overrides = loader && loader.graphOverrides ? loader.graphOverrides : {};
+                            return getParameterData(params, customParams, overrides) || [];
                         }
                         model: parameterData.length
 
@@ -2213,16 +2807,26 @@ Rectangle {
     }
 
     // Unified function to get parameter data that all components should use
-    function getParameterData(keys) {
+    // Now supports custom parameters and parameter overrides from graphSelector
+    function getParameterData(keys, customParams, overrides) {
         if (!keys || keys.length === 0) {
             return [];
         }
+        
+        // Default to empty if not provided (for backwards compatibility)
+        customParams = customParams || [];
+        overrides = overrides || {};
+        
+        // Separate custom keys from loaded keys
+        const customKeys = customParams.map(p => p.param);
+        const loadedKeys = keys.filter(k => !customKeys.includes(k));
 
         let result = [];
 
-        if (mainBridge && mainBridge.get_parameter_info) {
+        // Get data for loaded parameters
+        if (loadedKeys.length > 0 && mainBridge && mainBridge.get_parameter_info) {
             try {
-                const response = mainBridge.get_parameter_info(keys);
+                const response = mainBridge.get_parameter_info(loadedKeys);
                 if (Array.isArray(response)) {
                     result = response.filter((entry) => entry !== null && entry !== undefined);
                 }
@@ -2231,13 +2835,43 @@ Rectangle {
             }
         }
 
-        if (!result || result.length === 0) {
-            result = keys.map((key) => createPlaceholderParameterData(key));
+        if (result.length === 0 && loadedKeys.length > 0) {
+            result = loadedKeys.map((key) => createPlaceholderParameterData(key));
         }
-
-        return result.map((entry, index) => {
-            const key = entry.param || keys[index] || "";
-            const translatedLabel = translate && translate.tr ? translate.tr("k_" + key) : "";
+        
+        // Process loaded parameters with potential overrides
+        let processedResult = result.map((entry, index) => {
+            const key = entry.param || loadedKeys[index] || "";
+            
+            // Check if there's an override for this parameter
+            const override = overrides[key];
+            if (override) {
+                // Apply override values
+                const range = override.actualUpperValue - override.actualLowerValue;
+                const normalizedValue = range > 0 ? (override.actualCurrentValue - override.actualLowerValue) / range : 0.5;
+                
+                return {
+                    param: key,
+                    paramDisplay: translate && translate.tr ? translate.tr(key) : key,
+                    currentValue: Math.max(0, Math.min(1, normalizedValue)),
+                    medianValue: 0.5,
+                    lowerValue: 0,
+                    upperValue: 1,
+                    actualCurrentValue: override.actualCurrentValue,
+                    actualMedianValue: undefined,
+                    actualLowerValue: override.actualLowerValue,
+                    actualUpperValue: override.actualUpperValue,
+                    lowerBound: override.actualLowerValue,
+                    upperBound: override.actualUpperValue,
+                    isWithinBounds: override.actualCurrentValue >= override.actualLowerValue && override.actualCurrentValue <= override.actualUpperValue,
+                    unit: override.unit || entry.unit || "",
+                    description: entry.description || "",
+                    isOverridden: true
+                };
+            }
+            
+            // No override - use original data
+            const translatedLabel = translate && translate.tr ? translate.tr(key) : "";
             const actualLower = entry.actualLowerValue !== undefined ? entry.actualLowerValue : entry.lowerBound;
             const actualUpper = entry.actualUpperValue !== undefined ? entry.actualUpperValue : entry.upperBound;
             const actualMedian = entry.actualMedianValue !== undefined ? entry.actualMedianValue : entry.medianValue;
@@ -2259,8 +2893,35 @@ Rectangle {
                 isWithinBounds: entry.isWithinBounds !== undefined ? entry.isWithinBounds : true,
                 unit: entry.unit !== undefined ? entry.unit : "",
                 description: entry.description !== undefined ? entry.description : "",
+                isOverridden: false
             };
         });
+        
+        // Add custom parameters
+        for (const customParam of customParams) {
+            if (keys.includes(customParam.param)) {
+                processedResult.push({
+                    param: customParam.param,
+                    paramDisplay: customParam.param,  // Use raw name for custom params
+                    currentValue: customParam.currentValue !== undefined ? customParam.currentValue : 0.5,
+                    medianValue: 0.5,
+                    lowerValue: 0,
+                    upperValue: 1,
+                    actualCurrentValue: customParam.actualCurrentValue,
+                    actualMedianValue: undefined,
+                    actualLowerValue: customParam.actualLowerValue,
+                    actualUpperValue: customParam.actualUpperValue,
+                    lowerBound: customParam.lowerBound || customParam.actualLowerValue,
+                    upperBound: customParam.upperBound || customParam.actualUpperValue,
+                    isWithinBounds: customParam.actualCurrentValue >= customParam.actualLowerValue && customParam.actualCurrentValue <= customParam.actualUpperValue,
+                    unit: customParam.unit || "",
+                    description: "",
+                    isCustom: true
+                });
+            }
+        }
+        
+        return processedResult;
     }
 
     function createPlaceholderParameterData(key) {

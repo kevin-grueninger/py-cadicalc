@@ -157,11 +157,38 @@ Rectangle {
             // Draw the gauge value needle
             var value_angle = start_angle + (end_angle - start_angle) * (safeValue - safeMin) / (safeMax - safeMin);
             value_angle = Math.max(start_angle, Math.min(end_angle, value_angle)); // Clamp the angle to the range
-            ctx.fillStyle = "green";
+            
+            // Draw needle as a filled triangle
+            var needleLength = radius * 0.85;
+            var needleWidth = radius * 0.08;
+            var tipX = centerX + Math.cos(value_angle) * needleLength;
+            var tipY = centerY + Math.sin(value_angle) * needleLength;
+            var baseAngle1 = value_angle + Math.PI / 2;
+            var baseAngle2 = value_angle - Math.PI / 2;
+            var base1X = centerX + Math.cos(baseAngle1) * needleWidth;
+            var base1Y = centerY + Math.sin(baseAngle1) * needleWidth;
+            var base2X = centerX + Math.cos(baseAngle2) * needleWidth;
+            var base2Y = centerY + Math.sin(baseAngle2) * needleWidth;
+            
+            ctx.fillStyle = "#333333";
+            ctx.strokeStyle = "#000000";
+            ctx.lineWidth = 1;
             ctx.beginPath();
-            ctx.lineTo(centerX + Math.cos(value_angle) * radius, centerY + Math.sin(value_angle) * radius);
-            ctx.lineTo(centerX, centerY);
+            ctx.moveTo(base1X, base1Y);
+            ctx.lineTo(tipX, tipY);
+            ctx.lineTo(base2X, base2Y);
+            ctx.closePath();
             ctx.fill();
+            ctx.stroke();
+            
+            // Draw center circle
+            ctx.fillStyle = "#555555";
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, needleWidth * 1.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = "#333333";
+            ctx.lineWidth = 2;
+            ctx.stroke();
             
             // Draw the title at the top
             ctx.fillStyle = "black";
