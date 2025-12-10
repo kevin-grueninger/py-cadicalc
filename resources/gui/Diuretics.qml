@@ -60,6 +60,7 @@ ContentRect {
                 fillParentWidth: false
                 drug: diuretics.torasemide
                 editable: editable
+                dosageUnit: "mg/d"
                 rows: 1
                 columns: 6
                 onValueChanged: function(updatedDrug) {
@@ -88,6 +89,7 @@ ContentRect {
                 fillParentWidth: false
                 drug: diuretics.furosemide
                 editable: editable
+                dosageUnit: "mg/d"
                 rows: 1
                 columns: 6
                 onValueChanged: function(updatedDrug) {
@@ -115,6 +117,7 @@ ContentRect {
                 fillParentWidth: false
                 drug: diuretics.thiazide_diuretics
                 editable: editable
+                dosageUnit: "mg/d"
                 rows: 1
                 columns: 6
                 onValueChanged: function(updatedDrug) {

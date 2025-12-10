@@ -10,6 +10,7 @@ ContentRect {
     property bool editable: true
     property int columns: 2
     property int rows: 1
+    property string dosageUnit: ""  // Unit to display after dosage (e.g., "mg/d")
 
     signal valueChanged(var value)
 
@@ -22,7 +23,7 @@ ContentRect {
         id: mainLayout
 
         anchors.fill: parent
-        columns: 6
+        columns: drugCell.dosageUnit ? 7 : 6  // Add column for unit if specified
         rowSpacing: Style.smallMargin
         columnSpacing: Style.defaultMargin // Name
 
@@ -70,10 +71,21 @@ ContentRect {
             id: dosageField
 
             objectName: "dosageField"
-            Layout.fillWidth: true
+            Layout.fillWidth: drugCell.dosageUnit ? false : true
+            Layout.preferredWidth: drugCell.dosageUnit ? 60 : -1
             Layout.preferredHeight: Style.inputFieldHeight
             text: (drug && drug.dosage && typeof drug.dosage.value !== "undefined") ? String(drug.dosage.value) : translate.tr("k_na")
             enabled: editable
+        }
+
+        // Dosage unit label (only shown if dosageUnit is set)
+        Text {
+            visible: drugCell.dosageUnit !== ""
+            text: drugCell.dosageUnit
+            color: Style.textColor
+            font.pixelSize: Style.defaultFontSize
+            Layout.preferredWidth: visible ? 35 : 0
+            Layout.alignment: Qt.AlignVCenter | Qt.AlignLeft
         }
 
         Connections {

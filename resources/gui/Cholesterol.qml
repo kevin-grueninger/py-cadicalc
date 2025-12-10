@@ -21,7 +21,7 @@ ContentRect {
         anchors.right: parent.right
         anchors.top: parent.top
 
-        columns: 2
+        columns: 3
         rowSpacing: Style.smallMargin
         columnSpacing: Style.defaultMargin
 
@@ -55,6 +55,14 @@ ContentRect {
             }
         }
 
+        Text {
+            text: "mg/dL"
+            color: Style.textColor
+            font.pixelSize: Style.defaultFontSize
+            Layout.preferredWidth: 45
+            Layout.alignment: Qt.AlignVCenter
+        }
+
         TText {
             key: "k_cholesterol_ldl"
             font.bold: true
@@ -85,6 +93,14 @@ ContentRect {
             }
         }
 
+        Text {
+            text: "mg/dL"
+            color: Style.textColor
+            font.pixelSize: Style.defaultFontSize
+            Layout.preferredWidth: 45
+            Layout.alignment: Qt.AlignVCenter
+        }
+
         TText {
             key: "k_cholesterol_total"
             font.bold: true
@@ -113,6 +129,14 @@ ContentRect {
                     cholesterolComponent.valueChanged(cholesterol);
                 }
             }
+        }
+
+        Text {
+            text: "mg/dL"
+            color: Style.textColor
+            font.pixelSize: Style.defaultFontSize
+            Layout.preferredWidth: 45
+            Layout.alignment: Qt.AlignVCenter
         }
 
     }

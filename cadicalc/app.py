@@ -85,6 +85,19 @@ class App:
 
         # Register GUI resources
         rm.add_resource("gui/main", "resources/gui/Main.qml")
+        
+        # Load units data for drug dosages and parameter units
+        try:
+            with open("resources/data/units.json", encoding="utf-8") as units_file:
+                units_data = ujson.load(units_file)
+            rm.add_resource("data/units", resource.Resource(units_data))
+            logging.debug("Units data loaded with %d drug units and %d parameter units", 
+                         len(units_data.get("drug_units", {})), 
+                         len(units_data.get("parameter_units", {})))
+        except Exception as e:
+            logging.error("Failed to load units data: %s", e)
+            rm.add_resource("data/units", resource.Resource({"drug_units": {}, "parameter_units": {}}))
+        
         # Load clinical data using deferred loading to avoid blocking startup
         try:
             # Try eager loading first for small files

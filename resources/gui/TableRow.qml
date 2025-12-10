@@ -13,6 +13,57 @@ Rectangle {
     property bool isValid: true
     property bool editable: true
     property string errorMessage: ""
+    property string unit: getUnitForField(name)  // Auto-lookup unit from field name
+
+    // Get unit for a field based on its name (translation key)
+    function getUnitForField(fieldName) {
+        // Remove k_ prefix if present
+        var cleanName = fieldName.startsWith("k_") ? fieldName.substring(2) : fieldName;
+        cleanName = cleanName.toLowerCase();
+        
+        // Unit mappings for common medical parameters
+        var unitMap = {
+            // Lab values
+            "sodium": "mmol/L",
+            "creatinine": "µmol/L",
+            "egfr": "mL/min/1.73m²",
+            "cystatin_c": "mg/L",
+            "gdf_15": "ng/L",
+            "total_bilirubin": "mg/dL",
+            "alt": "U/L",
+            "ast": "U/L",
+            "troponin_t_hs_ctnt": "pg/mL",
+            "nt_probnp": "ng/L",
+            "st2": "ng/mL",
+            "hs_crp": "mg/dL",
+            "hemoglobin": "g/dL",
+            
+            // Vitals and measurements
+            "height": "cm",
+            "weight": "kg",
+            "bmi": "kg/m²",
+            "lvef": "%",
+            "age": "years",
+            
+            // Medications
+            "ezetimibe": "mg/d",
+            
+            // Time
+            "time_since_first_event": "months"
+        };
+        
+        // Check for exact match
+        if (unitMap[cleanName])
+            return unitMap[cleanName];
+        
+        // Check for partial matches
+        for (var key in unitMap) {
+            if (cleanName.includes(key))
+                return unitMap[key];
+        }
+        
+        return "";
+    }
 
     signal tableRowChanged(var value)
     signal validationError(var errorReport)
@@ -407,15 +458,30 @@ Rectangle {
     Component {
         id: numberComponent
 
-        NumberComponent {
-            anchors.fill: parent
-            value: valueLoader.value["value"] !== null ? valueLoader.value["value"] : null
-            editable: tableRow.editable
-            // Configure based on the type
-            decimalPlaces: valueLoader.value["qt_type"] === "double" ? 2 : 0
-            onValueEdited: function(numValue) {
-                valueLoader.value["value"] = numValue;
-                tableRowChanged(valueLoader.value);
+        RowLayout {
+            spacing: Style.smallMargin
+
+            NumberComponent {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                value: valueLoader.value["value"] !== null ? valueLoader.value["value"] : null
+                editable: tableRow.editable
+                // Configure based on the type
+                decimalPlaces: valueLoader.value["qt_type"] === "double" ? 2 : 0
+                onValueEdited: function(numValue) {
+                    valueLoader.value["value"] = numValue;
+                    tableRowChanged(valueLoader.value);
+                }
+            }
+
+            Text {
+                visible: tableRow.unit !== ""
+                text: tableRow.unit
+                color: Style.textColor
+                font.family: Style.fontFamily
+                font.pixelSize: Style.fontSizeDefault
+                Layout.preferredWidth: visible ? implicitWidth : 0
+                Layout.alignment: Qt.AlignVCenter
             }
         }
 
