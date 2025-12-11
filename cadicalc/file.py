@@ -1359,12 +1359,14 @@ class SaveFile:
         if archive is not None:
             with archive.open("patient.toml") as f:
                 doc = tomlkit.parse(f.read())
-                self.patient_data = patient.Patient.from_toml(doc)
+                doc = toml_to_builtin(doc)  # Convert tomlkit types to Python builtins
+                self.patient_data = patient.Patient.from_toml(cast(dict, doc))
         else:
             with zipfile.ZipFile(self.save_path, "r") as zf:
                 with zf.open("patient.toml") as f:
                     doc = tomlkit.parse(f.read())
-                    self.patient_data = patient.Patient.from_toml(doc)
+                    doc = toml_to_builtin(doc)  # Convert tomlkit types to Python builtins
+                    self.patient_data = patient.Patient.from_toml(cast(dict, doc))
 
     def _load_resource_files(self, file_list: list[ZipPath] | None = None) -> None:
         """Load the resource files from the save file."""
