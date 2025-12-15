@@ -280,7 +280,8 @@
         "sodium_mmol_l": "Sodium (mmol/L)",
         "nt_probnp_ng_l": "NT-proBNP (ng/L)",
         "hs_ctn_t_ng_l": "hs-cTnT (ng/L)",
-        "hs_st2_ng_l": "hs-ST2 (ng/L)"
+        "hs_st2_ng_l": "hs-ST2 (ng/L)",
+        "k_export_html": "Export to HTML"
     },
     "de-de": {
         "k_no": "Nein",

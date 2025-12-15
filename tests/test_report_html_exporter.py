@@ -60,3 +60,78 @@ def test_export_report_embeds_local_image(tmp_path: Path) -> None:
     html_content = destination.read_text(encoding="utf-8")
     assert "data:image/png;base64" in html_content
     assert result.warnings == []
+
+
+def test_export_report_graph_section_with_data(tmp_path: Path) -> None:
+    """Verify that graph sections render parameter data as a table."""
+    destination = tmp_path / "report_graph.html"
+    report_data = {
+        "title": "Report With Graph",
+        "sections": [
+            {
+                "name": "Patient Parameters",
+                "type": "graph",
+                "content": {
+                    "graphType": "Bar",
+                    "selectedParameters": ["age", "bmi"],
+                    "parameterData": [
+                        {
+                            "key": "age",
+                            "actualCurrentValue": 65,
+                            "actualLowerValue": 18,
+                            "actualUpperValue": 100,
+                            "unit": "years",
+                        },
+                        {
+                            "key": "bmi",
+                            "actualCurrentValue": 28.5,
+                            "actualLowerValue": 18.5,
+                            "actualUpperValue": 30,
+                            "unit": "kg/m²",
+                        },
+                    ],
+                },
+            }
+        ],
+    }
+
+    result = export_report_to_html(report_data, destination)
+
+    assert destination.exists()
+    html_content = destination.read_text(encoding="utf-8")
+    assert "Patient Parameters" in html_content
+    assert "📊 Graph Type:" in html_content
+    assert "Bar" in html_content
+    assert "age" in html_content
+    assert "65" in html_content
+    assert "18 - 100" in html_content
+    assert "years" in html_content
+    assert "bmi" in html_content
+    assert "28.50" in html_content
+    assert result.warnings == []
+
+
+def test_export_report_graph_section_empty_parameters(tmp_path: Path) -> None:
+    """Verify that graph sections with no parameters show appropriate message."""
+    destination = tmp_path / "report_empty_graph.html"
+    report_data = {
+        "title": "Report With Empty Graph",
+        "sections": [
+            {
+                "name": "Empty Graph",
+                "type": "graph",
+                "content": {
+                    "graphType": "Radar",
+                    "selectedParameters": [],
+                    "parameterData": [],
+                },
+            }
+        ],
+    }
+
+    result = export_report_to_html(report_data, destination)
+
+    assert destination.exists()
+    html_content = destination.read_text(encoding="utf-8")
+    assert "No parameters selected" in html_content
+    assert result.warnings == []

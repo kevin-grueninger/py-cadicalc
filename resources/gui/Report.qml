@@ -51,7 +51,8 @@ Rectangle {
             sectionType: "graph",
             sectionHeight: 300,
             imageSource: "",
-            imageFileName: ""
+            imageFileName: "",
+            content: null  // Initialize content property for all section types
         };
         listModel.append(newSection);
     }
@@ -110,23 +111,41 @@ Rectangle {
         for (let i = 0; i < listModel.count; i++) {
             const item = listModel.get(i);
             if (item.sectionId === sectionId) {
+                // Debug: log the content being retrieved
+                console.log("getSectionContent for", sectionId, "type:", item.sectionType, "content:", item.content);
+                
                 // Return whatever content is stored in the model
                 if (item.content !== undefined && item.content !== null) {
-                    // For objects (images, scores), return as-is
+                    // For strings, check if it's JSON-serialized content (graph/score sections)
+                    if (typeof item.content === 'string' && item.content !== "") {
+                        // Try to parse as JSON (for graph/score sections stored as JSON strings)
+                        if (item.sectionType === "graph" || item.sectionType === "score") {
+                            try {
+                                const parsed = JSON.parse(item.content);
+                                console.log("Parsed JSON content for", item.sectionType, "section");
+                                return parsed;
+                            } catch (e) {
+                                // Not valid JSON, return as plain text
+                                console.log("Content is not JSON, returning as text");
+                                return item.content;
+                            }
+                        }
+                        // For text sections, return the string directly
+                        return item.content;
+                    }
+                    // For objects (images), return as-is
                     if (typeof item.content === 'object') {
                         // Convert to plain JavaScript object to ensure proper serialization
                         try {
                             // Parse and stringify to ensure it's a plain object
                             const contentStr = JSON.stringify(item.content);
-                            return JSON.parse(contentStr);
+                            const parsed = JSON.parse(contentStr);
+                            console.log("Returning parsed object content:", contentStr);
+                            return parsed;
                         } catch (e) {
                             console.warn("Failed to serialize content for section", sectionId, ":", e);
                             return item.content;
                         }
-                    }
-                    // For strings (text), return directly
-                    if (typeof item.content === 'string' && item.content !== "") {
-                        return item.content;
                     }
                 }
                 
@@ -135,6 +154,18 @@ Rectangle {
                     return {
                         imageSource: item.imageSource || "",
                         imageFileName: item.imageFileName || ""
+                    };
+                }
+                
+                // Fallback for graph type - return empty graph content structure
+                if (item.sectionType === "graph") {
+                    console.log("Graph section has no content saved, returning empty structure");
+                    return {
+                        graphType: "Bar",
+                        selectedParameters: [],
+                        customParameters: [],
+                        parameterOverrides: {},
+                        parameterData: []
                     };
                 }
                 
@@ -759,6 +790,22 @@ Rectangle {
                                 return enhancedTextEditor;
                         }
                     }
+                    
+                    onLoaded: {
+                        // Set up save callback for graph sections
+                        if (reportSection.sectionType === "graph" && item) {
+                            console.log("Setting up graph save callback for section", reportSection.sectionId);
+                            item.saveCallback = function(graphContent) {
+                                console.log("Graph callback triggered, saving content");
+                                // Serialize as JSON string - ListModel cannot store complex nested objects
+                                const contentString = JSON.stringify(graphContent);
+                                console.log("Serialized graph content:", contentString.substring(0, 200));
+                                reportSection.updateModelProperty("content", contentString);
+                            };
+                            // Trigger initial save now that callback is set
+                            item.saveGraphContent();
+                        }
+                    }
                         
                     Behavior on opacity {
                         NumberAnimation { duration: 150 }
@@ -791,6 +838,21 @@ Rectangle {
                 property var parameterOverrides: ({})  // Object mapping param keys to override values
                 fillParentWidth: true
                 fillParentHeight: true
+                
+                // Callback to save content to parent - set by parent Loader
+                property var saveCallback: null
+                
+                // Save content when component is ready and whenever properties change
+                Component.onCompleted: {
+                    // Initial save with delay to ensure component is fully loaded
+                    saveContentTimer.start();
+                }
+                
+                Timer {
+                    id: saveContentTimer
+                    interval: 100
+                    onTriggered: graphSelector.saveGraphContent()
+                }
                 
                 // Helper to check if a parameter is custom
                 function isCustomParameter(paramKey) {
@@ -838,6 +900,39 @@ Rectangle {
                     parameterOverridesChanged();
                 }
 
+                // Save graph content to the model for export
+                function saveGraphContent() {
+                    // Guard: ensure graphTypeSelector is available
+                    if (!graphTypeSelector || typeof graphTypeSelector.currentText === 'undefined') {
+                        console.log("saveGraphContent: graphTypeSelector not ready yet");
+                        return;
+                    }
+                    
+                    // Guard: ensure saveCallback is set
+                    if (!saveCallback) {
+                        console.log("saveGraphContent: saveCallback not set yet");
+                        return;
+                    }
+                    
+                    // Get the actual parameter data for export
+                    const paramData = report.getParameterData(selectedParameters, customParameters, parameterOverrides);
+                    
+                    const graphContent = {
+                        graphType: graphTypeSelector.currentText || "Bar",
+                        selectedParameters: selectedParameters.slice(), // Copy array
+                        customParameters: JSON.parse(JSON.stringify(customParameters)), // Deep copy
+                        parameterOverrides: JSON.parse(JSON.stringify(parameterOverrides)), // Deep copy
+                        parameterData: paramData // Include actual values for export
+                    };
+                    console.log("Saving graph content:", JSON.stringify(graphContent, null, 2));
+                    saveCallback(graphContent);
+                }
+
+                // Watch for property changes and save content
+                onSelectedParametersChanged: saveGraphContent()
+                onCustomParametersChanged: saveGraphContent()
+                onParameterOverridesChanged: saveGraphContent()
+
                 ColumnLayout {
                     anchors.fill: parent
                     spacing: Style.defaultPadding
@@ -876,6 +971,7 @@ Rectangle {
                                     background: Rectangle { color: "transparent" }
                                     onCurrentIndexChanged: {
                                         console.log("Selected graph type:", graphTypeSelector.currentText);
+                                        graphSelector.saveGraphContent(); // Save when graph type changes
                                     }
                                 }
                             }
