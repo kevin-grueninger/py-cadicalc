@@ -4,7 +4,7 @@ import logging
 from datetime import date
 from enum import Enum
 from functools import lru_cache
-from typing import Any, Dict, List, Optional, Type, TypeVar, Union, cast
+from typing import Any, Dict, List, Optional, Type, TypeVar, Union, cast, get_origin, get_args
 
 from ..patient import (
     BloodPressure,
@@ -736,13 +736,20 @@ class DictToData:
             return None
 
         enum_value = data.get("value")
-        
+
         # Handle None/null values for Optional[Enum] types
         if enum_value is None:
             return None
-            
-        # Split long line to satisfy linter
-        enum_type = getattr(expected_type, "__origin__", expected_type) if expected_type else None
+
+        # Unwrap Optional[Enum] types (Union[EnumType, None]) to get the actual enum class
+        enum_type = expected_type
+        if expected_type is not None and get_origin(expected_type) is Union:
+            # This is an Optional type, extract the non-None type
+            args = get_args(expected_type)
+            for arg in args:
+                if arg is not type(None):
+                    enum_type = arg
+                    break
 
         if enum_type is None:
             logging.warning("Enum type cannot be None")

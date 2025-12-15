@@ -21,8 +21,8 @@ ApplicationWindow {
     }
 
     visible: true
-    width: 800
-    height: 600
+    width: 1600
+    height: 900
     title: "Cadicalc"
 
     Rectangle {
@@ -129,21 +129,21 @@ ApplicationWindow {
 
                 }
 
-                Button {
-                    id: graphButton
+                // Button {
+                //     id: graphButton
 
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    onClicked: {
-                        mainLoader.source = "Graph.qml";
-                    }
+                //     Layout.fillWidth: true
+                //     Layout.fillHeight: true
+                //     onClicked: {
+                //         mainLoader.source = "Graph.qml";
+                //     }
 
-                    contentItem: TText {
-                        anchors.centerIn: parent
-                        key: "k_graph"
-                    }
+                //     contentItem: TText {
+                //         anchors.centerIn: parent
+                //         key: "k_graph"
+                //     }
 
-                }
+                // }
 
                 Button {
                     id: clinicalDataButton

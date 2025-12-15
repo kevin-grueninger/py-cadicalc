@@ -189,6 +189,11 @@ Rectangle {
         Rectangle {
             id: fieldRect
 
+            // Property for nested context - bound by parent Loader when inside complexTypeComponent
+            property var componentValue: null
+            // Resolve actual value: use componentValue if set (nested), otherwise valueLoader.value (direct)
+            property var resolvedValue: componentValue !== null ? componentValue : valueLoader.value
+
             width: parent.width
             color: Style.fieldBackgroundColor
             border.color: tableRow.isValid ? Style.borderColor : Style.borderColorError
@@ -202,11 +207,13 @@ Rectangle {
                 anchors.fill: parent
                 anchors.margins: Style.defaultPadding
                 editable: tableRow.editable
-                text: valueLoader.value["value"] ? valueLoader.value["value"].toString() : translate.tr("k_na")
+                text: fieldRect.resolvedValue && fieldRect.resolvedValue["value"] !== undefined && fieldRect.resolvedValue["value"] !== null ? fieldRect.resolvedValue["value"].toString() : translate.tr("k_na")
                 border.width: 0
                 onValueChanged: {
-                    valueLoader.value["value"] = text;
-                    tableRowChanged(valueLoader.value);
+                    if (fieldRect.resolvedValue) {
+                        fieldRect.resolvedValue["value"] = text;
+                        tableRowChanged(fieldRect.resolvedValue);
+                    }
                 }
             }
 
@@ -220,6 +227,11 @@ Rectangle {
         Rectangle {
             id: stringFieldRect
 
+            // Property for nested context - bound by parent Loader when inside complexTypeComponent
+            property var componentValue: null
+            // Resolve actual value: use componentValue if set (nested), otherwise valueLoader.value (direct)
+            property var resolvedValue: componentValue !== null ? componentValue : valueLoader.value
+
             width: parent.width
             color: Style.fieldBackgroundColor
             border.color: Style.borderColor
@@ -232,14 +244,16 @@ Rectangle {
 
                 anchors.fill: parent
                 anchors.margins: Style.defaultPadding
-                text: valueLoader.value["value"] ? valueLoader.value["value"].toString() : translate.tr("k_na")
+                text: stringFieldRect.resolvedValue && stringFieldRect.resolvedValue["value"] !== undefined && stringFieldRect.resolvedValue["value"] !== null ? stringFieldRect.resolvedValue["value"].toString() : translate.tr("k_na")
                 font.family: Style.fontFamily
                 font.pixelSize: Style.fontSizeDefault
                 readOnly: !tableRow.editable
                 verticalAlignment: TextInput.AlignVCenter
                 onEditingFinished: {
-                    valueLoader.value["value"] = text;
-                    tableRowChanged(valueLoader.value);
+                    if (stringFieldRect.resolvedValue) {
+                        stringFieldRect.resolvedValue["value"] = text;
+                        tableRowChanged(stringFieldRect.resolvedValue);
+                    }
                 }
             }
 
@@ -284,18 +298,24 @@ Rectangle {
                         sourceComponent: valueLoader.getValueType(itemValue)
 
                         onLoaded: {
-                            // Connect value changes from the loaded component
+                            // Bind the nested itemValue to the loaded component
                             if (item) {
+                                // Set the componentValue property which nested components should use
+                                if (item.hasOwnProperty("componentValue")) {
+                                    item.componentValue = Qt.binding(function() { return itemLoader.itemValue; });
+                                }
+                                
+                                // Connect value changes from the loaded component
                                 // Different components use different signal names
                                 if (item.hasOwnProperty("valueChanged")) {
                                     item.valueChanged.connect(function() {
-                                        valueLoader.value.dict[modelKey] = itemValue;
+                                        valueLoader.value.dict[modelKey] = itemLoader.itemValue;
                                         tableRowChanged(valueLoader.value);
                                     });
                                 } else if (item.hasOwnProperty("valueEdited")) {
                                     item.valueEdited.connect(function(newValue) {
-                                        itemValue.value = newValue;
-                                        valueLoader.value.dict[modelKey] = itemValue;
+                                        itemLoader.itemValue.value = newValue;
+                                        valueLoader.value.dict[modelKey] = itemLoader.itemValue;
                                         tableRowChanged(valueLoader.value);
                                     });
                                 }
@@ -459,18 +479,25 @@ Rectangle {
         id: numberComponent
 
         RowLayout {
+            // Property for nested context - bound by parent Loader when inside complexTypeComponent
+            property var componentValue: null
+            // Resolve actual value: use componentValue if set (nested), otherwise valueLoader.value (direct)
+            property var resolvedValue: componentValue !== null ? componentValue : valueLoader.value
+
             spacing: Style.smallMargin
 
             NumberComponent {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                value: valueLoader.value["value"] !== null ? valueLoader.value["value"] : null
+                value: parent.resolvedValue && parent.resolvedValue["value"] !== undefined ? parent.resolvedValue["value"] : null
                 editable: tableRow.editable
                 // Configure based on the type
-                decimalPlaces: valueLoader.value["qt_type"] === "double" ? 2 : 0
+                decimalPlaces: parent.resolvedValue && parent.resolvedValue["qt_type"] === "double" ? 2 : 0
                 onValueEdited: function(numValue) {
-                    valueLoader.value["value"] = numValue;
-                    tableRowChanged(valueLoader.value);
+                    if (parent.resolvedValue) {
+                        parent.resolvedValue["value"] = numValue;
+                        tableRowChanged(parent.resolvedValue);
+                    }
                 }
             }
 

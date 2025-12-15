@@ -7,7 +7,7 @@ import inspect
 import logging
 from datetime import date
 from enum import Enum
-from typing import get_args, get_origin
+from typing import Union, get_args, get_origin
 
 import aenum
 from PySide6.QtCore import QObject, Slot
@@ -159,10 +159,12 @@ class CreatePatientBridge(Bridge, QObject):
         This focuses on the structure needed for TableRow to select the correct component,
         without pre-filling with default values.
         """
-        # Handle Union/Optional types
-        if get_origin(field_type) is get_args:
+        # Handle Union/Optional types (e.g., Optional[bool] = Union[bool, None])
+        if get_origin(field_type) is Union:
             child_type = util.get_optional_type(field_type)
-            return self._create_type_info_from_field_type(field, child_type)
+            if child_type is not None:
+                return self._create_type_info_from_field_type(field, child_type)
+            # If we can't extract child type, fall through to default handling
 
         # Handle enum types
         if inspect.isclass(field_type) and issubclass(field_type, (Enum, aenum.Enum)):
