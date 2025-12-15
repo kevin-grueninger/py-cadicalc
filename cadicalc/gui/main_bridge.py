@@ -16,6 +16,7 @@ from ..patient import Patient
 from ..patient.parameters import Parameters
 from ..translate import translate_text
 from .core import Bridge
+from .parameter_utils import get_parameter_info
 
 
 class MainBridge(Bridge, QObject):
@@ -337,6 +338,28 @@ class MainBridge(Bridge, QObject):
         if not matches:
             return []
         return matches if isinstance(matches, list) else [matches]
+
+    @Slot(list, result="QVariantList")  # type: ignore
+    def get_parameter_info(self, keys: list[str]) -> list[dict]:
+        """Get parameter information for graph display in reports.
+
+        Retrieves parameter data including actual patient values (if available),
+        clinical data bounds, and normalized values for graph display.
+
+        Args:
+            keys: List of parameter keys to retrieve info for.
+
+        Returns:
+            List of dictionaries containing parameter information suitable
+            for Report.qml graph components.
+        """
+        try:
+            result = get_parameter_info(keys)
+            logging.debug("get_parameter_info returning %d items for %d keys", len(result), len(keys))
+            return result
+        except Exception as e:
+            logging.error("get_parameter_info error: %s", e, exc_info=True)
+            return []
 
 
 class TopbarBridge(Bridge, QObject):

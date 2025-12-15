@@ -2923,15 +2923,23 @@ Rectangle {
         if (loadedKeys.length > 0 && mainBridge && mainBridge.get_parameter_info) {
             try {
                 const response = mainBridge.get_parameter_info(loadedKeys);
-                if (Array.isArray(response)) {
-                    result = response.filter((entry) => entry !== null && entry !== undefined);
+                // QVariantList from Python appears as 'object' not 'array' in QML
+                // Check length property instead of Array.isArray()
+                if (response && response.length > 0) {
+                    // Convert to array (QVariantList may not pass Array.isArray)
+                    result = Array.from(response).filter((entry) => entry !== null && entry !== undefined);
                 }
             } catch (error) {
                 console.error("Report.qml - failed to retrieve parameter data:", error);
             }
+        } else if (loadedKeys.length > 0) {
+            // Log warning when get_parameter_info is not available
+            console.warn("Report.qml - mainBridge.get_parameter_info not available, using fallback placeholder data. Graph values will be centered.");
         }
 
         if (result.length === 0 && loadedKeys.length > 0) {
+            // Log warning when falling back to placeholder data
+            console.warn("Report.qml - get_parameter_info returned empty, using fallback placeholder data for keys:", JSON.stringify(loadedKeys));
             result = loadedKeys.map((key) => createPlaceholderParameterData(key));
         }
         
